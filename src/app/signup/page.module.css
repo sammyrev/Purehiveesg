@@ -1,0 +1,565 @@
+.page {
+  position: fixed;
+  inset: 0;
+  height: 100dvh;
+  min-height: 0;
+  display: flex;
+  overflow: hidden;
+  overscroll-behavior: none;
+  background: #f8f6f4;
+  color: #120048;
+}
+
+.brandPanel {
+  flex: 0 0 620px;
+  height: 100%;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding: 48px 56px;
+  background: #0e1036;
+  color: #fff;
+}
+
+.brandHeader {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: fit-content;
+  color: #fff;
+  text-decoration: none;
+}
+
+.brandLogo {
+  display: block;
+  flex: 0 0 34px;
+  width: 34px;
+  height: 32px;
+}
+
+.brandLogo img,
+.evidencePhoto img,
+.badge img,
+.processItem > img,
+.checkboxVisual img {
+  display: block;
+}
+
+.brandName {
+  color: #fff;
+  font-family: "Bricolage Grotesque", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  font-size: 18px;
+  font-weight: 500;
+  letter-spacing: -0.2px;
+  line-height: 24px;
+}
+
+.brandContent {
+  margin-top: auto;
+}
+
+.illustration {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 16px;
+  padding-left: 40px;
+}
+
+.evidenceCard,
+.coverageCard {
+  background: #fff;
+  border-radius: 16px;
+  box-shadow: 0 24px 48px -12px rgb(18 0 71 / 16%);
+}
+
+.evidenceCard {
+  width: 360px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+}
+
+.evidenceRow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.evidencePhoto {
+  display: flex;
+  flex: 0 0 56px;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  overflow: hidden;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #dee8ff 0%, #fce8d4 71.429%);
+}
+
+.evidenceDetails {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.evidenceDetails strong,
+.evidenceDetails span,
+.coverageLabel,
+.badge,
+.field,
+.field input,
+.field small,
+.termsRow,
+.submitButton,
+.loginPrompt,
+.formMessage {
+  font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+}
+
+.evidenceDetails strong {
+  color: #120048;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 18px;
+  white-space: nowrap;
+}
+
+.evidenceDetails span {
+  color: #8b879a;
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 16px;
+  white-space: nowrap;
+}
+
+.badgeRow {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.badge {
+  display: flex;
+  height: 24px;
+  align-items: center;
+  gap: 6px;
+  padding: 0 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 16px;
+  white-space: nowrap;
+}
+
+.verifiedBadge {
+  background: #d7f6ec;
+  color: #05664d;
+}
+
+.contractBadge {
+  background: #fde9d3;
+  color: #775e43;
+}
+
+.coverageCard {
+  width: 300px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px;
+}
+
+.coverageLabel {
+  color: #55516a;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 16px;
+}
+
+.coverageValue {
+  color: #120048;
+  font-family: "Bricolage Grotesque", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  font-size: 32px;
+  font-weight: 500;
+  letter-spacing: -0.5px;
+  line-height: 36px;
+}
+
+.progressTrack {
+  display: block;
+  width: 268px;
+  height: 8px;
+  overflow: hidden;
+  border-radius: 99px;
+  background: #f3f2f6;
+}
+
+.progressValue {
+  display: block;
+  width: 96%;
+  height: 8px;
+  border-radius: 99px;
+  background: #0fa37c;
+}
+
+.brandCopy {
+  margin-top: 40px;
+}
+
+.brandCopy h1 {
+  margin: 0;
+  color: #fff;
+  font-family: "Bricolage Grotesque", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  font-size: 48px;
+  font-weight: 500;
+  letter-spacing: -1.5px;
+  line-height: 52px;
+}
+
+.brandCopy p {
+  max-width: 520px;
+  margin: 16px 0 0;
+  color: #c2d5ff;
+  font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+  font-size: 16px;
+  font-weight: 400;
+  letter-spacing: 0;
+  line-height: 24px;
+}
+
+.processRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 32px;
+}
+
+.processItem {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.processPill {
+  display: flex;
+  height: 30px;
+  align-items: center;
+  justify-content: center;
+  padding: 6px 12px;
+  border: 1px solid #c2d5ff;
+  border-radius: 999px;
+  background: #fff;
+  color: #fff;
+  font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 16px;
+  white-space: nowrap;
+}
+
+.processPill.capture {
+  width: 82px;
+}
+
+.processPill.verify {
+  width: 68px;
+}
+
+.processPill.map {
+  width: 52px;
+}
+
+.processPill.report {
+  width: 75px;
+}
+
+.formArea {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 100%;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: auto;
+  padding: 48px;
+  background: #f8f6f4;
+}
+
+.form {
+  width: min(420px, 100%);
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.formHeader {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.formHeader h2 {
+  margin: 0;
+  color: #120048;
+  font-family: "Bricolage Grotesque", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  font-size: 28px;
+  font-weight: 500;
+  letter-spacing: -0.5px;
+  line-height: 34px;
+}
+
+.formHeader p {
+  margin: 0;
+  color: #55516a;
+  font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 20px;
+}
+
+.fields {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  color: #120048;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 18px;
+}
+
+.field input {
+  width: 100%;
+  height: 44px;
+  padding: 0 14px;
+  border: 1px solid #cfccda;
+  border-radius: 10px;
+  outline: 0;
+  background: #fff;
+  color: #120048;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 20px;
+  transition: border-color 160ms ease, box-shadow 160ms ease;
+}
+
+.field input::placeholder {
+  color: #120048;
+  opacity: 1;
+}
+
+.field input:focus {
+  border-color: #407bff;
+  box-shadow: 0 0 0 3px rgb(64 123 255 / 18%);
+}
+
+.field small {
+  color: #8b879a;
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 16px;
+}
+
+.termsRow {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  color: #55516a;
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 16px;
+  cursor: pointer;
+}
+
+.checkbox {
+  position: relative;
+  display: block;
+  flex: 0 0 22px;
+  width: 22px;
+  height: 22px;
+}
+
+.checkbox input {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.checkboxVisual {
+  display: flex;
+  width: 22px;
+  height: 22px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 6px;
+  background: #407bff;
+}
+
+.checkbox input:not(:checked) + .checkboxVisual {
+  border: 1px solid #cfccda;
+  background: #fff;
+}
+
+.checkbox input:not(:checked) + .checkboxVisual img {
+  display: none;
+}
+
+.submitButton {
+  width: 100%;
+  height: 48px;
+  padding: 0 24px;
+  border: 0;
+  border-radius: 999px;
+  background: #407bff;
+  color: #fff;
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 20px;
+  cursor: pointer;
+  transition: background-color 160ms ease, transform 160ms ease;
+}
+
+.submitButton:hover {
+  background: #2f66e8;
+}
+
+.submitButton:active {
+  transform: translateY(1px);
+}
+
+.submitButton:focus-visible,
+.brandHeader:focus-visible,
+.loginPrompt a:focus-visible {
+  outline: 3px solid rgb(64 123 255 / 35%);
+  outline-offset: 3px;
+}
+
+.formMessage {
+  margin: -8px 0 0;
+  color: #05664d;
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.loginPrompt {
+  display: flex;
+  justify-content: center;
+  gap: 4px;
+  margin: 0;
+  color: #55516a;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 20px;
+}
+
+.loginPrompt a {
+  color: #2f66e8;
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.loginPrompt a:hover {
+  text-decoration: underline;
+}
+
+@media (max-width: 1180px) {
+  .brandPanel {
+    flex-basis: 50%;
+    padding-right: 40px;
+    padding-left: 40px;
+  }
+
+  .illustration {
+    padding-left: 0;
+  }
+
+  .evidenceCard {
+    width: min(360px, 100%);
+  }
+
+  .brandCopy h1 {
+    font-size: 42px;
+    line-height: 46px;
+  }
+
+  .processRow {
+    gap: 5px;
+  }
+
+  .processItem {
+    gap: 5px;
+  }
+}
+
+@media (max-width: 900px) {
+  .page {
+    position: relative;
+    inset: auto;
+    height: 100dvh;
+    min-height: 0;
+    flex-direction: column;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior-y: none;
+  }
+
+  .brandPanel,
+  .formArea {
+    height: auto;
+    min-height: auto;
+  }
+
+  .brandPanel {
+    flex-basis: auto;
+    padding: 32px 24px 40px;
+  }
+
+  .brandContent {
+    margin-top: 56px;
+  }
+
+  .brandCopy h1 {
+    font-size: clamp(36px, 8vw, 48px);
+    line-height: 1.08;
+  }
+
+  .formArea {
+    padding: 64px 24px 72px;
+  }
+}
+
+@media (max-width: 560px) {
+  .badgeRow {
+    flex-wrap: wrap;
+  }
+
+  .coverageCard,
+  .progressTrack {
+    width: 100%;
+  }
+
+  .brandCopy p {
+    font-size: 15px;
+    line-height: 22px;
+  }
+
+  .processRow {
+    flex-wrap: wrap;
+  }
+}
