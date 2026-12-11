@@ -40,11 +40,11 @@ function Icon({ name, size = 18, strokeWidth = 1.8 }: { name: IconName; size?: n
 }
 
 const primaryNav = [
-  { label: "Dashboard", icon: "grid" as IconName }, { label: "Sites", icon: "sites" as IconName },
+  { label: "Dashboard", icon: "grid" as IconName, href: "/dashboard" }, { label: "Sites", icon: "sites" as IconName, href: "/sites" },
   { label: "Evidence", icon: "clipboard" as IconName, count: "12" }, { label: "Issues", icon: "alert" as IconName, count: "5" },
   { label: "Contracts", icon: "contract" as IconName }, { label: "Reports", icon: "file" as IconName },
 ];
-const workspaceNav = [{ label: "Audit history", icon: "activity" as IconName }, { label: "Team & roles", icon: "team" as IconName }, { label: "Settings", icon: "settings" as IconName }];
+const workspaceNav = [{ label: "Audit history", icon: "activity" as IconName }, { label: "Team & roles", icon: "team" as IconName, href: "/team" }, { label: "Settings", icon: "settings" as IconName }];
 const stats = [
   { label: "Active sites", value: "12", copy: "2 added this month", iconSrc: "/assets/dashboard/active-sites.svg", tone: "brand" },
   { label: "Evidence submitted", value: "486", copy: "+14% vs last week", iconSrc: "/assets/dashboard/evidence-submitted.svg", tone: "brand" },
@@ -65,9 +65,9 @@ const gapRows = [
   { title: "Monthly carpet extraction", meta: "One Riverside · Riverside Estates", count: "18 records submitted by operatives", progress: 100, tone: "success" },
 ];
 const reviewItems = [
-  { title: "Washroom clean — L2", meta: "Canary Wharf Tower", byline: "J. Bello · 08:42" },
-  { title: "Spill cleared — lobby", meta: "One Riverside", byline: "G. Kowalski · 07:15" },
-  { title: "Bins emptied — Block C", meta: "Harbour Medical", byline: "M. Reid · Yesterday" },
+  { title: "Washroom clean — L2", meta: "Canary Wharf Tower", byline: "J. Bello · 08:42", imageSrc: "/assets/dashboard/review-washroom.png" },
+  { title: "Spill cleared — lobby", meta: "One Riverside", byline: "G. Kowalski · 07:15", imageSrc: "/assets/dashboard/review-lobby.png" },
+  { title: "Bins emptied — Block C", meta: "Harbour Medical", byline: "M. Reid · Yesterday", imageSrc: "/assets/dashboard/review-waste-station.png" },
 ];
 const sites = [
   { name: "Canary Wharf Tower", company: "Meridian Facilities", coverage: 84, issues: "3 open", last: "08:42 today", tone: "warning" },
@@ -86,8 +86,9 @@ const activity = [
   { icon: "file" as IconName, tone: "neutral", text: "Adaeze O. exported November report · Meridian", time: "Yesterday" },
 ];
 
-function NavItem({ label, icon, count, active = false }: { label: string; icon: IconName; count?: string; active?: boolean }) {
-  return <button className={`${styles.navItem} ${active ? styles.navItemActive : ""}`} type="button"><Icon name={icon} size={20} /><span>{label}</span>{count ? <small>{count}</small> : null}</button>;
+function NavItem({ label, icon, count, href, active = false }: { label: string; icon: IconName; count?: string; href?: string; active?: boolean }) {
+  const content = <><Icon name={icon} size={20} /><span>{label}</span>{count ? <small>{count}</small> : null}</>;
+  return href ? <Link className={`${styles.navItem} ${active ? styles.navItemActive : ""}`} href={href}>{content}</Link> : <button className={`${styles.navItem} ${active ? styles.navItemActive : ""}`} type="button">{content}</button>;
 }
 function CardHeader({ title, copy, link }: { title: string; copy?: string; link?: string }) {
   return <div className={styles.cardHeader}><div><h2>{title}</h2>{copy ? <p>{copy}</p> : null}</div>{link ? <button className={styles.cardLink} type="button">{link}<Icon name="chevron-right" size={14} /></button> : null}</div>;
@@ -116,7 +117,7 @@ export default function DashboardPage() {
         <div className={styles.columns}>
           <div className={styles.leftColumn}>
             <section className={styles.card}><CardHeader title="Requirements without enough verified evidence this period" link="View all 9" /><div className={styles.gapList}>{gapRows.map((row) => <div className={styles.gapRow} key={row.title}><span className={`${styles.gapIcon} ${styles[`tone${row.tone}`]}`}><Icon name="alert" size={18} /></span><span className={styles.gapCopy}><strong>{row.title}</strong><small>{row.meta}</small></span><span className={styles.gapProgress}><small>{row.count}</small><span><i className={styles[`progress${row.tone}`]} style={{ width: `${row.progress}%` }} /></span></span><button className={styles.outlineButton} type="button">Resolve</button></div>)}</div></section>
-            <section className={styles.card}><CardHeader title="Review queue" copy="18 records submitted by operatives" link="Review queue" /><div className={styles.reviewGrid}>{reviewItems.map((item) => <article className={styles.reviewItem} key={item.title}><div className={styles.photoPlaceholder}><Icon name="image" size={24} /></div><strong>{item.title}</strong><small>{item.meta}</small><span>{item.byline}</span></article>)}</div></section>
+            <section className={styles.card}><CardHeader title="Review queue" copy="18 records submitted by operatives" link="Review queue" /><div className={styles.reviewGrid}>{reviewItems.map((item) => <article className={styles.reviewItem} key={item.title}><div className={styles.photoPlaceholder}><img className={styles.reviewImage} src={item.imageSrc} alt={`${item.title} evidence`} /></div><strong>{item.title}</strong><small>{item.meta}</small><span>{item.byline}</span></article>)}</div></section>
             <section className={`${styles.card} ${styles.tableCard}`}><CardHeader title="Sites at a glance" copy="Coverage = verified evidence ÷ evidence required this period" link="All sites" /><div className={styles.table}><div className={styles.tableHeader}><span>Site</span><span>Evidence coverage</span><span>Open issues</span><span>Last evidence</span></div>{sites.map((site) => <div className={styles.tableRow} key={site.name}><span className={styles.siteCell}><strong>{site.name}</strong><small>{site.company}</small></span><span className={styles.coverageCell}><strong>{site.coverage}%</strong><span className={styles.progressTrack}><i className={styles[`progress${site.tone}`]} style={{ width: `${site.coverage}%` }} /></span></span><span>{site.issues}</span><span>{site.last}</span></div>)}</div></section>
           </div>
           <div className={styles.rightColumn}>

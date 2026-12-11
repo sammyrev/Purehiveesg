@@ -11,8 +11,9 @@
 .workspaceCopy small, .userCopy small { color: #8b879a; font-size: 12px; line-height: 16px; }
 .navGroup { display: flex; flex-direction: column; gap: 4px; margin-top: 12px; }
 .navLabel { padding: 8px 12px 4px; color: #8b879a; font-size: 11px; font-weight: 500; letter-spacing: 0.8px; line-height: 14px; text-transform: uppercase; }
-.navItem { display: flex; width: 100%; height: 40px; align-items: center; gap: 12px; padding: 0 12px; border: 0; border-radius: 10px; background: transparent; color: #55516a; cursor: pointer; font: 500 14px/18px "Helvetica Neue", Helvetica, Arial, sans-serif; text-align: left; }
+.navItem { display: flex; width: 100%; height: 40px; align-items: center; gap: 12px; padding: 0 12px; border: 0; border-radius: 10px; background: transparent; color: #55516a; cursor: pointer; font: 500 14px/18px "Helvetica Neue", Helvetica, Arial, sans-serif; text-align: left; text-decoration: none; }
 .navItem:hover, .navItemActive { background: #eff4ff; color: #120048; }
+.navItemActive .icon { color: #407bff; }
 .navItem span { flex: 1; }
 .navItem small { padding: 2px 8px; border-radius: 999px; background: #f3f2f6; color: #55516a; font-size: 12px; line-height: 16px; }
 .sidebarSpacer { min-height: 12px; flex: 1; }
@@ -94,7 +95,8 @@
 .outlineButton:hover { background: #f8f6f4; }
 .reviewGrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
 .reviewItem { display: flex; min-width: 0; flex-direction: column; gap: 2px; padding: 10px; border-radius: 14px; background: #f8f6f4; }
-.photoPlaceholder { display: flex; width: 100%; height: 120px; align-items: center; justify-content: center; margin-bottom: 4px; border-radius: 12px; background: linear-gradient(148deg, #dee8ff 0%, #fce8d4 71.429%); color: #8b879a; }
+.photoPlaceholder { display: flex; width: 100%; height: 120px; align-items: center; justify-content: center; margin-bottom: 4px; overflow: hidden; border-radius: 12px; background: #f1ede8; color: #8b879a; }
+.reviewImage { display: block; width: 100%; height: 100%; object-fit: cover; }
 .reviewItem strong { overflow: hidden; color: #120048; font-size: 14px; font-weight: 500; line-height: 18px; text-overflow: ellipsis; white-space: nowrap; }
 .reviewItem small, .reviewItem span { overflow: hidden; color: #55516a; font-size: 12px; line-height: 16px; text-overflow: ellipsis; white-space: nowrap; }
 .reviewItem span { color: #8b879a; }
