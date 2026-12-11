@@ -2,6 +2,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import styles from "./page.module.css";
 
@@ -13,6 +14,7 @@ const processSteps = [
 ] as const;
 
 export default function SignUpPage() {
+  const router = useRouter();
   const [agreed, setAgreed] = useState(true);
   const [formMessage, setFormMessage] = useState("");
 
@@ -24,7 +26,7 @@ export default function SignUpPage() {
       return;
     }
 
-    setFormMessage("Thanks — your account request is ready to be reviewed.");
+    router.push("/onboarding?step=1");
   };
 
   return (
