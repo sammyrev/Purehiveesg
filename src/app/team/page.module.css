@@ -41,21 +41,23 @@
 .rolesHeader h2 { margin: 0; color: #120048; font-size: 16px; font-weight: 500; line-height: 20px; }
 .rolesHeader p { margin: 2px 0 0; color: #55516a; font-size: 12px; line-height: 16px; }
 .permissionTable { overflow: hidden; margin-top: 16px; border: 1px solid #e4e2eb; border-radius: 14px; }
-.permissionHeader, .permissionRow { display: grid; grid-template-columns: minmax(0, 1fr) 166px 166px 166px; align-items: center; column-gap: 0; padding-right: 20px; padding-left: 20px; }
-.permissionHeader { min-height: 40px; background: #f1ede8; color: #8b879a; font: 500 12px/16px "Helvetica Neue", Helvetica, Arial, sans-serif; text-transform: uppercase; }
-.permissionHeader span:not(:first-child) { text-align: center; }
-.permissionRow { min-height: 45px; border-top: 1px solid #e4e2eb; color: #120048; font-size: 14px; line-height: 20px; }
+.permissionHeader, .permissionRow { display: flex; align-items: center; gap: 16px; padding-right: 20px; padding-left: 20px; }
+.permissionHeader { min-height: 40px; border-bottom: 1px solid #e4e2eb; background: #f1ede8; color: #8b879a; font: 500 12px/16px "Helvetica Neue", Helvetica, Arial, sans-serif; text-transform: uppercase; }
+.permissionHeader > span:first-child, .permissionRow > span:first-child { min-width: 0; flex: 1 1 auto; }
+.permissionHeader > span:not(:first-child), .permissionCell { width: 150px; flex: 0 0 150px; }
+.permissionRow { min-height: 45px; padding-top: 10px; padding-bottom: 10px; border-bottom: 1px solid #e4e2eb; color: #120048; font-size: 14px; line-height: 20px; }
+.permissionRow:last-child { border-bottom: 0; }
 .permissionRow > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.permissionRow > span:not(:first-child) { display: flex; align-items: center; justify-content: center; }
-.checkPill { width: 24px; height: 24px; border-radius: 999px; background: #d7f6ec; }
-.checkPill img { display: block; width: 14px; height: 14px; margin: 5px; }
+.permissionCell { display: flex; align-items: center; overflow: hidden; }
+.checkPill { display: inline-flex; width: 24px; height: 24px; align-items: center; justify-content: center; border-radius: 999px; background: #d7f6ec; }
+.checkPill img { display: block; }
 .permissionDash { color: #8b879a; }
-.scopePill { display: inline-flex; height: 24px; align-items: center; gap: 6px; padding: 0 10px; border-radius: 999px; background: #dce6ff; color: #264a99; font-size: 12px; line-height: 16px; white-space: nowrap; }
+.scopePill { display: inline-flex; height: 24px; align-items: center; gap: 6px; padding: 0 10px; border-radius: 999px; background: #dfe9ff; color: #264a99; font: 500 12px/16px "Helvetica Neue", Helvetica, Arial, sans-serif; white-space: nowrap; }
 .scopePill img { display: block; }
 
 @media (max-width: 1100px) {
   .memberHeader, .memberRow { grid-template-columns: minmax(260px, 1fr) 130px 120px 120px 100px 24px; }
-  .permissionHeader, .permissionRow { grid-template-columns: minmax(300px, 1fr) 140px 140px 140px; }
+  .permissionHeader > span:not(:first-child), .permissionCell { width: 140px; flex-basis: 140px; }
 }
 
 @media (max-width: 850px) {

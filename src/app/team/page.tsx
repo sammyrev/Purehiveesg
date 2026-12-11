@@ -70,10 +70,15 @@ function NavItem({ label, icon, count, href, active = false }: { label: string; 
 }
 
 function PermissionValue({ value }: { value: PermissionValue }) {
-  if (value === "check") return <span className={styles.checkPill}><img src="/assets/team/check.svg" alt="Allowed" /></span>;
-  if (value === "own-sites") return <span className={styles.scopePill}><img src="/assets/team/dot-scope.svg" alt="" />Own sites</span>;
-  if (value === "own-records") return <span className={styles.scopePill}><img src="/assets/team/dot-scope.svg" alt="" />Own records</span>;
-  return <span className={styles.permissionDash}>—</span>;
+  const content = value === "check"
+    ? <span className={styles.checkPill}><img src="/assets/team/check.svg" alt="Allowed" /></span>
+    : value === "own-sites"
+      ? <span className={styles.scopePill}><img src="/assets/team/dot-scope.svg" alt="" />Own sites</span>
+      : value === "own-records"
+        ? <span className={styles.scopePill}><img src="/assets/team/dot-scope.svg" alt="" />Own records</span>
+        : <span className={styles.permissionDash}>—</span>;
+
+  return <span className={styles.permissionCell}>{content}</span>;
 }
 
 export default function TeamPage() {
