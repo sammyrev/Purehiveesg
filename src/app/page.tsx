@@ -478,22 +478,6 @@ export default function Home() {
         </div>
       </header>
 
-      <aside className={styles.devBanner} role="status" aria-live="polite">
-        <div className={styles.devBannerInner}>
-          <span className={styles.devBannerPulse} aria-hidden="true" />
-          <p className={styles.devBannerCopy}>
-            <strong>Dashboard development is under way</strong>
-            <span>
-              The PureHive dashboard is being built now. Apply as a Founding Partner to help shape it before
-              wider release.
-            </span>
-          </p>
-          <a className={styles.devBannerAction} href="#apply" onClick={() => handleCtaClick("dev_banner")}>
-            Apply early
-          </a>
-        </div>
-      </aside>
-
       <section className={styles.hero} aria-labelledby="hero-title">
         <div className={`${styles.torus} ${styles.leftTorus}`} aria-hidden="true">
           <img className={styles.torusBase} src="/assets/hero/torus-base.png" alt="" />
@@ -543,7 +527,7 @@ export default function Home() {
                 <span className={styles.heroMobileTab}>Evidence capture</span>
               </div>
               <div className={`${styles.heroMobileFolder} ${styles.heroMobileFolderLive}`}>
-                <span className={styles.heroMobileLiveTitle}>Dashboard</span>
+                <span className={styles.heroMobileLiveTitle}>Proposed capture</span>
                 <div className={styles.heroMobileHexRow}>
                   {heroHexagons.map((hexagon, index) => (
                     <svg
@@ -559,7 +543,7 @@ export default function Home() {
                   ))}
                 </div>
                 <p className={styles.heroMobileCaption}>
-                  Dashboard development is under way
+                  We&apos;re designing structured, timestamped records
                 </p>
               </div>
             </div>
@@ -591,10 +575,10 @@ export default function Home() {
           <div className={`${styles.visualCard} ${styles.liveCard}`}>
             <img src="/assets/hero/card-live.svg" alt="" />
             <div className={styles.liveCardContent}>
-              <span className={styles.liveLabel}>Dashboard</span>
+              <span className={styles.liveLabel}>Proposed capture</span>
               <span className={styles.activeStatus}>
                 <img src="/assets/hero/check-circle.svg" alt="" />
-                Under way
+                In design
               </span>
             </div>
           </div>
@@ -612,7 +596,7 @@ export default function Home() {
             ))}
           </div>
           <p className={styles.visualCaption}>
-            Dashboard development is under way
+            We&apos;re designing structured, timestamped records
           </p>
         </div>
       </section>
