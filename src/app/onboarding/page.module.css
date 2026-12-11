@@ -200,7 +200,7 @@
 }
 
 .field input,
-.selectWrap,
+.selectButton,
 .periodButton {
   width: 100%;
   height: 44px;
@@ -222,7 +222,7 @@
 }
 
 .field input:focus,
-.selectWrap:focus-within {
+.selectButton:focus {
   border-color: #407bff;
   box-shadow: 0 0 0 3px rgb(64 123 255 / 12%);
 }
@@ -235,28 +235,78 @@
   line-height: 16px;
 }
 
-.selectWrap {
+.customSelect {
   position: relative;
+}
+
+.selectButton {
   display: flex;
   align-items: center;
+  justify-content: space-between;
+  padding: 0 14px;
+  cursor: pointer;
+  text-align: left;
 }
 
-.selectWrap select {
-  width: 100%;
-  height: 100%;
-  padding: 0 42px 0 14px;
-  border: 0;
-  outline: none;
-  appearance: none;
-  background: transparent;
-  color: inherit;
-  font: inherit;
+.selectButtonOpen {
+  border-color: #407bff;
+  box-shadow: 0 0 0 3px rgb(64 123 255 / 12%);
 }
 
-.selectWrap .icon {
+.selectButton .icon {
+  transition: transform 160ms ease;
+}
+
+.selectButtonOpen .icon {
+  transform: rotate(180deg);
+}
+
+.selectPlaceholder {
+  color: #8b879a;
+}
+
+.selectMenu {
   position: absolute;
-  right: 14px;
-  pointer-events: none;
+  z-index: 30;
+  top: calc(100% + 6px);
+  right: 0;
+  left: 0;
+  display: flex;
+  max-height: 220px;
+  flex-direction: column;
+  gap: 2px;
+  overflow-y: auto;
+  padding: 6px;
+  border: 1px solid #cfccda;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 12px 28px -8px rgb(18 0 71 / 22%);
+}
+
+.selectOption {
+  display: flex;
+  width: 100%;
+  min-height: 38px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #120048;
+  cursor: pointer;
+  font: 400 14px/20px "Helvetica Neue", Helvetica, Arial, sans-serif;
+  text-align: left;
+}
+
+.selectOption:hover,
+.selectOptionSelected {
+  background: #eff4ff;
+}
+
+.selectOptionSelected .icon {
+  color: #407bff;
 }
 
 .logoUpload {
@@ -338,31 +388,36 @@
 }
 
 .periodOptions {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  display: flex;
+  align-items: center;
   gap: 8px;
 }
 
 .periodButton {
-  height: 40px;
+  width: auto;
+  height: 32px;
+  padding: 0 14px;
+  border-color: #e4e2eb;
+  border-radius: 999px;
   cursor: pointer;
   color: #55516a;
-  font-size: 13px;
+  font-size: 12px;
+  line-height: 16px;
 }
 
 .periodSelected {
-  border-color: #407bff;
-  background: #eff4ff;
-  color: #120048;
-  box-shadow: inset 0 0 0 1px #407bff;
+  border-color: #0e1036;
+  background: #0e1036;
+  color: #fff;
+  box-shadow: none;
 }
 
 .privacyNote {
   display: flex;
   gap: 12px;
   padding: 14px;
-  border-radius: 14px;
-  background: #f1ede8;
+  border-radius: 12px;
+  background: #dfe9ff;
 }
 
 .privacyIcon,
@@ -375,12 +430,16 @@
   justify-content: center;
   border-radius: 9px;
   background: #eff4ff;
+  color: #264a99;
+}
+
+.roleIcon {
   color: #407bff;
 }
 
 .privacyNote strong {
   display: block;
-  color: #120048;
+  color: #264a99;
   font-size: 14px;
   font-weight: 500;
   line-height: 18px;
@@ -419,16 +478,16 @@
 .backButton,
 .skipButton {
   height: 40px;
-  padding: 0 12px;
+  padding: 0 18px;
   background: transparent;
-  color: #55516a;
+  color: #2f66e8;
   font-size: 14px;
   font-weight: 500;
 }
 
 .backButton:hover,
 .skipButton:hover {
-  color: #120048;
+  color: #264a99;
 }
 
 .primaryButton,

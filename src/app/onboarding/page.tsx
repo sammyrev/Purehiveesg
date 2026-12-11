@@ -2,10 +2,11 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import styles from "./page.module.css";
 
 type Step = 1 | 2 | 3 | 4;
+type SelectOption = { label: string; value: string };
 type IconName =
   | "arrow-right"
   | "building"
@@ -79,17 +80,77 @@ function Stepper({ step, onStepClick }: { step: Step; onStepClick: (value: Step)
   );
 }
 
-function SelectField({ label, value, onChange, children, id }: { label: string; value: string; onChange: (value: string) => void; children: ReactNode; id: string }) {
+function SelectField({ label, value, onChange, options, id }: { label: string; value: string; onChange: (value: string) => void; options: readonly SelectOption[]; id: string }) {
+  const [open, setOpen] = useState(false);
+  const fieldRef = useRef<HTMLDivElement>(null);
+  const labelId = `${id}-label`;
+  const selectedOption = options.find((option) => option.value === value);
+
+  useEffect(() => {
+    if (!open) {
+      return;
+    }
+
+    const handlePointerDown = (event: PointerEvent) => {
+      if (fieldRef.current && !fieldRef.current.contains(event.target as Node)) {
+        setOpen(false);
+      }
+    };
+
+    document.addEventListener("pointerdown", handlePointerDown);
+    return () => document.removeEventListener("pointerdown", handlePointerDown);
+  }, [open]);
+
+  const chooseOption = (nextValue: string) => {
+    onChange(nextValue);
+    setOpen(false);
+  };
+
   return (
-    <label className={styles.field} htmlFor={id}>
-      <span>{label}</span>
-      <span className={styles.selectWrap}>
-        <select id={id} value={value} onChange={(event) => onChange(event.target.value)}>
-          {children}
-        </select>
+    <div className={`${styles.field} ${styles.customSelect}`} ref={fieldRef}>
+      <span id={labelId}>{label}</span>
+      <button
+        className={`${styles.selectButton} ${open ? styles.selectButtonOpen : ""}`}
+        type="button"
+        id={id}
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        aria-label={`${label}: ${selectedOption?.label ?? "Select an option"}`}
+        onClick={() => setOpen((current) => !current)}
+        onKeyDown={(event) => {
+          if (event.key === "ArrowDown" || event.key === "Enter" || event.key === " ") {
+            event.preventDefault();
+            setOpen(true);
+          }
+          if (event.key === "Escape") {
+            setOpen(false);
+          }
+        }}
+      >
+        <span className={!selectedOption?.value ? styles.selectPlaceholder : ""}>{selectedOption?.label ?? "Select an option"}</span>
         <Icon name="chevron-down" size={18} />
-      </span>
-    </label>
+      </button>
+      {open ? (
+        <div className={styles.selectMenu} role="listbox" aria-labelledby={labelId}>
+          {options.map((option) => {
+            const selected = option.value === value;
+            return (
+              <button
+                className={`${styles.selectOption} ${selected ? styles.selectOptionSelected : ""}`}
+                key={`${id}-${option.value || "empty"}`}
+                type="button"
+                role="option"
+                aria-selected={selected}
+                onClick={() => chooseOption(option.value)}
+              >
+                <span>{option.label}</span>
+                {selected ? <Icon name="check" size={16} /> : null}
+              </button>
+            );
+          })}
+        </div>
+      ) : null}
+    </div>
   );
 }
 
@@ -115,7 +176,7 @@ export default function OnboardingPage() {
   const [workspaceName, setWorkspaceName] = useState("Brightway Cleaning");
   const [workspaceSlug, setWorkspaceSlug] = useState("brightway");
   const [region, setRegion] = useState("United Kingdom (London)");
-  const [period, setPeriod] = useState("Weekly");
+  const [period, setPeriod] = useState("Monthly");
   const [invites, setInvites] = useState([
     { id: 1, email: "tunde.adeyemi@brightwaycleaning.co.uk", role: "Supervisor" },
     { id: 2, email: "j.bello@brightwaycleaning.co.uk", role: "Operative" },
@@ -236,14 +297,10 @@ function CompanyProfile({ companyName, companyNumber, companySize, sector, phone
         <Field label="Company name" id="company-name" value={companyName} onChange={onCompanyName} />
         <div className={styles.fieldRow}>
           <Field label="Companies House number" id="company-number" value={companyNumber} onChange={onCompanyNumber} optional />
-          <SelectField label="Company size" id="company-size" value={companySize} onChange={onCompanySize}>
-            <option>1–10 staff</option><option>11–50 staff</option><option>51–250 staff</option><option>250+ staff</option>
-          </SelectField>
+          <SelectField label="Company size" id="company-size" value={companySize} onChange={onCompanySize} options={["1–10 staff", "11–50 staff", "51–250 staff", "250+ staff"].map((option) => ({ label: option, value: option }))} />
         </div>
         <div className={styles.fieldRow}>
-          <SelectField label="Main sector" id="main-sector" value={sector} onChange={onSector}>
-            <option>Commercial &amp; office cleaning</option><option>Healthcare cleaning</option><option>Education cleaning</option><option>Facilities management</option>
-          </SelectField>
+          <SelectField label="Main sector" id="main-sector" value={sector} onChange={onSector} options={["Commercial & office cleaning", "Healthcare cleaning", "Education cleaning", "Facilities management"].map((option) => ({ label: option, value: option }))} />
           <Field label="Phone" id="phone" value={phone} onChange={onPhone} type="tel" />
         </div>
         <Field label="Registered address" id="registered-address" value={address} onChange={onAddress} />
@@ -265,7 +322,7 @@ function Workspace({ workspaceName, workspaceSlug, region, period, onWorkspaceNa
       <div className={styles.formBody}>
         <Field label="Workspace name" id="workspace-name" value={workspaceName} onChange={onWorkspaceName} />
         <Field label="Workspace address" id="workspace-address" value={workspaceSlug} onChange={onWorkspaceSlug} note={`Your team signs in at ${workspaceSlug || "workspace"}.purehive.app`} />
-        <SelectField label="Data storage region" id="storage-region" value={region} onChange={onRegion}><option>United Kingdom (London)</option><option>European Union (Dublin)</option></SelectField>
+        <SelectField label="Data storage region" id="storage-region" value={region} onChange={onRegion} options={["United Kingdom (London)", "European Union (Dublin)"].map((option) => ({ label: option, value: option }))} />
         <div className={styles.periodField}><span>Default reporting period</span><div className={styles.periodOptions}>{["Weekly", "Monthly", "Custom"].map((option) => <button key={option} className={`${styles.periodButton} ${period === option ? styles.periodSelected : ""}`} type="button" onClick={() => onPeriod(option)}>{option}</button>)}</div></div>
         <div className={styles.privacyNote}><span className={styles.privacyIcon}><Icon name="shield" size={18} /></span><div><strong>Your workspace is private</strong><p>Only people you invite can see its sites, contracts and evidence. Other companies on PureHive can never access your records.</p></div></div>
       </div>
@@ -287,13 +344,13 @@ function InviteTeam({ invites, inviteCount, onInvite, onAdd, onRemove, onSkip }:
         <div className={styles.invites}>
           {invites.map((invite) => <div className={styles.inviteRow} key={invite.id}>
             <label className={`${styles.field} ${styles.emailField}`} htmlFor={`invite-email-${invite.id}`}><span>Email</span><input id={`invite-email-${invite.id}`} type="email" value={invite.email} placeholder="name@company.co.uk" onChange={(event) => onInvite(invite.id, "email", event.target.value)} /></label>
-            <SelectField label="Role" id={`invite-role-${invite.id}`} value={invite.role} onChange={(value) => onInvite(invite.id, "role", value)}><option value="">Select role</option><option>Supervisor</option><option>Operative</option></SelectField>
+            <SelectField label="Role" id={`invite-role-${invite.id}`} value={invite.role} onChange={(value) => onInvite(invite.id, "role", value)} options={[{ label: "Select role", value: "" }, { label: "Supervisor", value: "Supervisor" }, { label: "Operative", value: "Operative" }]} />
             <button className={styles.removeButton} type="button" onClick={() => onRemove(invite.id)} aria-label="Remove invite"><Icon name="x" size={18} /></button>
           </div>)}
         </div>
         <button className={styles.addButton} type="button" onClick={onAdd}><Icon name="plus" size={17} />Add another person</button>
       </div>
-      <Footer stepLabel="Step 3 of 3" action={`Send ${inviteCount} invite${inviteCount === 1 ? "" : "s"}`} secondaryAction="Skip for now" onSecondary={onSkip} />
+      <Footer action={`Send ${inviteCount} invite${inviteCount === 1 ? "" : "s"}`} secondaryAction="Skip for now" onSecondary={onSkip} />
     </>
   );
 }
@@ -302,8 +359,10 @@ function RoleCard({ icon, title, copy }: { icon: IconName; title: string; copy: 
   return <div className={styles.roleCard}><span className={styles.roleIcon}><Icon name={icon} size={18} /></span><strong>{title}</strong><p>{copy}</p></div>;
 }
 
-function Footer({ stepLabel, action, onBack, secondaryAction, onSecondary }: { stepLabel: string; action: string; onBack?: () => void; secondaryAction?: string; onSecondary?: () => void }) {
-  return <><div className={styles.divider} /><div className={styles.cardFooter}><span>{stepLabel}</span><div className={styles.footerActions}>{onBack ? <button className={styles.backButton} type="button" onClick={onBack}>Back</button> : null}{secondaryAction ? <button className={styles.skipButton} type="button" onClick={onSecondary}>{secondaryAction}</button> : null}<button className={styles.primaryButton} type="submit">{action}<Icon name="arrow-right" size={18} /></button></div></div></>;
+function Footer({ stepLabel, action, onBack, secondaryAction, onSecondary }: { stepLabel?: string; action: string; onBack?: () => void; secondaryAction?: string; onSecondary?: () => void }) {
+  const secondaryButton = secondaryAction ? <button className={styles.skipButton} type="button" onClick={onSecondary}>{secondaryAction}</button> : null;
+
+  return <><div className={styles.divider} /><div className={styles.cardFooter}>{stepLabel ? <span>{stepLabel}</span> : secondaryButton}<div className={styles.footerActions}>{onBack ? <button className={styles.backButton} type="button" onClick={onBack}>Back</button> : null}{stepLabel ? secondaryButton : null}<button className={styles.primaryButton} type="submit">{action}<Icon name="arrow-right" size={18} /></button></div></div></>;
 }
 
 function ReadyScreen() {
