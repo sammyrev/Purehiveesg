@@ -71,8 +71,8 @@
 .evidenceRow { display: flex; width: 100%; min-height: 80px; align-items: center; gap: 16px; padding: 12px 20px; border: 0; border-bottom: 1px solid #e4e2eb; background: #fff; color: inherit; cursor: pointer; font: inherit; text-align: left; }
 .evidenceRow:hover { background: #fbfaf9; }
 .evidenceRowLast { border-bottom: 0; }
-.photoPlaceholder { display: inline-flex; width: 56px; height: 56px; flex: 0 0 56px; align-items: center; justify-content: center; border-radius: 12px; background: linear-gradient(135deg, #dee8ff 0%, #fce8d4 71.429%); }
-.photoPlaceholder img { display: block; width: 24px; height: 24px; }
+.photoPlaceholder { display: inline-flex; width: 56px; height: 56px; flex: 0 0 56px; align-items: center; justify-content: center; overflow: hidden; border-radius: 12px; background: #f1ede8; }
+.evidencePhoto { display: block; width: 100%; height: 100%; object-fit: cover; }
 .evidenceCopy { display: flex; min-width: 0; flex: 1; flex-direction: column; gap: 2px; overflow: hidden; white-space: nowrap; }
 .evidenceCopy strong { overflow: hidden; color: #120048; font-size: 14px; font-weight: 500; line-height: 18px; text-overflow: ellipsis; }
 .evidenceCopy small { overflow: hidden; color: #8b879a; font-size: 12px; line-height: 16px; text-overflow: ellipsis; }
