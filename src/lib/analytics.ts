@@ -18,6 +18,11 @@ export function trackEvent(eventName: string, params?: EventParams): void {
   window.gtag("event", eventName, params ?? {});
 }
 
+export function trackCtaClick(location: string, action: "signup" | "login"): void {
+  trackEvent("landing_cta_click", { location, action });
+}
+
+/** @deprecated Prefer trackCtaClick — kept for older callers. */
 export function trackFoundingPartnerClick(location: string): void {
   trackEvent("founding_partner_cta_click", { location });
 }

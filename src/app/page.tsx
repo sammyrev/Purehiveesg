@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useEffect, useId, useRef, useState, type CSSProperties, type FormEvent } from "react";
 import { apiUrl } from "@/lib/api";
 import {
+  trackCtaClick,
   trackDetailsSubmission,
   trackFormStart,
   trackFoundingPartnerClick,
@@ -16,7 +17,7 @@ import styles from "./page.module.css";
 const navigationItems = [
   { label: "Problem", href: "#problem" },
   { label: "How it works", href: "#how-it-works" },
-  { label: "Programme", href: "#programme" },
+  { label: "Features", href: "#features" },
 ];
 
 const heroHexagons = [1, 2, 3, 4, 5];
@@ -54,6 +55,15 @@ type ApplicationResponse = {
   message?: string;
   data?: { id?: string };
 };
+
+const dashboardHighlights = [
+  { label: "Sites", value: "All locations in one workspace" },
+  { label: "Evidence", value: "Submitted work & photos" },
+  { label: "Issues", value: "Outstanding corrective actions" },
+  { label: "Verification", value: "Evidence awaiting review" },
+  { label: "Contracts", value: "Missing requirement proof" },
+  { label: "Reports", value: "Client-ready PDF exports" },
+];
 
 function reveal(delayMs = 0) {
   return {
@@ -199,8 +209,12 @@ export default function Home() {
     }
   };
 
-  const handleCtaClick = (location: string) => {
+  const handleFoundingPartnerClick = (location: string) => {
     trackFoundingPartnerClick(location);
+  };
+
+  const handleCtaClick = (location: string, action: "signup" | "login") => {
+    trackCtaClick(location, action);
   };
 
   const handleInitialApplicationSubmit = async (event: FormEvent<HTMLFormElement>) => {
@@ -414,23 +428,35 @@ export default function Home() {
             ))}
           </div>
 
-          <a
-            className={styles.createAccount}
-            href="#apply"
-            onClick={() => {
-              closeMenu();
-              handleCtaClick("header");
-            }}
-          >
-            <img
-              src="/assets/arrow-forward-circle.svg"
-              alt=""
-              aria-hidden="true"
-              width={12}
-              height={12}
-            />
-            <span>Become a Founding Partner</span>
-          </a>
+          <div className={styles.headerActions}>
+            <Link
+              className={styles.loginLink}
+              href="/login"
+              onClick={() => {
+                closeMenu();
+                handleCtaClick("header", "login");
+              }}
+            >
+              Log in
+            </Link>
+            <Link
+              className={styles.createAccount}
+              href="/signup"
+              onClick={() => {
+                closeMenu();
+                handleCtaClick("header", "signup");
+              }}
+            >
+              <img
+                src="/assets/arrow-forward-circle.svg"
+                alt=""
+                aria-hidden="true"
+                width={12}
+                height={12}
+              />
+              <span>Sign up</span>
+            </Link>
+          </div>
 
           <button
             className={styles.menuToggle}
@@ -458,23 +484,35 @@ export default function Home() {
               </a>
             ))}
           </div>
-          <a
-            className={styles.mobileCreateAccount}
-            href="#apply"
-            onClick={() => {
-              closeMenu();
-              handleCtaClick("mobile_header");
-            }}
-          >
-            <img
-              src="/assets/arrow-forward-circle.svg"
-              alt=""
-              aria-hidden="true"
-              width={12}
-              height={12}
-            />
-            <span>Become a Founding Partner</span>
-          </a>
+          <div className={styles.mobileAuthActions}>
+            <Link
+              className={styles.mobileLoginLink}
+              href="/login"
+              onClick={() => {
+                closeMenu();
+                handleCtaClick("mobile_header", "login");
+              }}
+            >
+              Log in
+            </Link>
+            <Link
+              className={styles.mobileCreateAccount}
+              href="/signup"
+              onClick={() => {
+                closeMenu();
+                handleCtaClick("mobile_header", "signup");
+              }}
+            >
+              <img
+                src="/assets/arrow-forward-circle.svg"
+                alt=""
+                aria-hidden="true"
+                width={12}
+                height={12}
+              />
+              <span>Sign up</span>
+            </Link>
+          </div>
         </div>
       </header>
 
@@ -506,13 +544,21 @@ export default function Home() {
             </span>
           </p>
           <div className={styles.heroActions} {...reveal(220)}>
-            <a className={styles.primaryAction} href="#apply" onClick={() => handleCtaClick("hero_primary")}>
+            <Link
+              className={styles.primaryAction}
+              href="/signup"
+              onClick={() => handleCtaClick("hero_primary", "signup")}
+            >
               <img src="/assets/hero/arrow-forward-circle.svg" alt="" aria-hidden="true" />
-              <span>JOIN EARLY ACCESS</span>
-            </a>
-            <a className={styles.secondaryAction} href="#how-it-works">
-              <span>See What We&apos;re Building</span>
-            </a>
+              <span>Create your workspace</span>
+            </Link>
+            <Link
+              className={styles.secondaryAction}
+              href="/login"
+              onClick={() => handleCtaClick("hero_secondary", "login")}
+            >
+              <span>Log in to dashboard</span>
+            </Link>
           </div>
           <p className={styles.heroApplicationNote} {...reveal(260)}>
             Early-stage programme. There is no cost to apply.
@@ -527,7 +573,7 @@ export default function Home() {
                 <span className={styles.heroMobileTab}>Evidence capture</span>
               </div>
               <div className={`${styles.heroMobileFolder} ${styles.heroMobileFolderLive}`}>
-                <span className={styles.heroMobileLiveTitle}>Proposed capture</span>
+                <span className={styles.heroMobileLiveTitle}>Live capture</span>
                 <div className={styles.heroMobileHexRow}>
                   {heroHexagons.map((hexagon, index) => (
                     <svg
@@ -543,7 +589,7 @@ export default function Home() {
                   ))}
                 </div>
                 <p className={styles.heroMobileCaption}>
-                  We&apos;re designing structured, timestamped records
+                  Structured, timestamped records from the job
                 </p>
               </div>
             </div>
@@ -575,10 +621,10 @@ export default function Home() {
           <div className={`${styles.visualCard} ${styles.liveCard}`}>
             <img src="/assets/hero/card-live.svg" alt="" />
             <div className={styles.liveCardContent}>
-              <span className={styles.liveLabel}>Proposed capture</span>
+              <span className={styles.liveLabel}>Live capture</span>
               <span className={styles.activeStatus}>
                 <img src="/assets/hero/check-circle.svg" alt="" />
-                In design
+                Verified
               </span>
             </div>
           </div>
@@ -596,7 +642,7 @@ export default function Home() {
             ))}
           </div>
           <p className={styles.visualCaption}>
-            We&apos;re designing structured, timestamped records
+            Structured, timestamped records from the job
           </p>
         </div>
       </section>
@@ -609,18 +655,18 @@ export default function Home() {
           </h2>
           <p className={styles.pressureDescription}>
             <span>
-              Commercial cleaning businesses generate evidence every day, cleaning records, photographs,
-              inspections, attendance information, corrective actions and compliance records.
+              Commercial cleaning businesses generate evidence every day — cleaning records, photographs,
+              inspections, corrective actions and compliance records.
             </span>
             <span>
-              But that evidence can become scattered across paper forms, WhatsApp, spreadsheets, emails and
+              But that evidence often ends up scattered across paper forms, WhatsApp, spreadsheets, emails and
               different systems.
             </span>
             <span>
-              When a client, auditor or procurement team asks for proof, businesses can spend valuable time
+              When a client, auditor or procurement team asks for proof, teams spend valuable time
               finding, organising and rebuilding evidence.
             </span>
-            <strong>We believe there is a better way.</strong>
+            <strong>PureHive brings it together in one place.</strong>
           </p>
         </div>
 
@@ -630,8 +676,8 @@ export default function Home() {
             <div className={styles.pressureCardCopy}>
               <h3>Evidence matters</h3>
               <p>
-                Procurement and contract management increasingly demand demonstrable evidence of supplier
-                performance, compliance and wider outcomes.
+                Procurement and contract management demand demonstrable evidence of supplier
+                performance, compliance and completed work.
               </p>
             </div>
           </article>
@@ -694,14 +740,14 @@ export default function Home() {
         <a
           className={`${styles.primaryAction} ${styles.phaseAction}`}
           href="#apply"
-          onClick={() => handleCtaClick("phase")}
+          onClick={() => handleFoundingPartnerClick("phase")}
           {...reveal(140)}
         >
           <img src="/assets/hero/arrow-forward-circle.svg" alt="" aria-hidden="true" />
           <span>Become a Founding Partner</span>
         </a>
 
-        <div className={styles.phaseTimeline} aria-label="Proposed PureHive product journey: Capture, Organise, Report" {...reveal(180)}>
+        <div className={styles.phaseTimeline} aria-label="PureHive product journey: Capture, Organise, Report" {...reveal(180)}>
           <img className={`${styles.phaseLine} ${styles.phaseLineOne}`} src="/assets/phases/phase-line-one.svg" alt="" />
           <img className={`${styles.phaseLine} ${styles.phaseLineTwo}`} src="/assets/phases/phase-line-two.svg" alt="" />
 
@@ -747,7 +793,7 @@ export default function Home() {
         </aside>
       </section>
 
-      <section className={styles.audienceSection} id="programme" aria-labelledby="audience-title">
+      <section className={styles.audienceSection} id="features" aria-labelledby="audience-title">
         <div className={`${styles.audienceTorus} ${styles.audienceTorusRight}`} aria-hidden="true">
           <img className={styles.audienceTorusBase} src="/assets/audience/audience-base.png" alt="" />
           <div className={styles.audienceTorusColor} />
@@ -769,15 +815,15 @@ export default function Home() {
           alt="A cleaning team standing together in a bright workplace"
           {...reveal(80)}
         />
-        <a
+        <Link
           className={`${styles.primaryAction} ${styles.audienceAction}`}
-          href="#apply"
-          onClick={() => handleCtaClick("audience")}
+          href="/signup"
+          onClick={() => handleCtaClick("audience", "signup")}
           {...reveal(140)}
         >
           <img src="/assets/hero/arrow-forward-circle.svg" alt="" aria-hidden="true" />
-          <span>Become a Founding Partner</span>
-        </a>
+          <span>Create your workspace</span>
+        </Link>
 
         <div className={styles.audienceBand} {...reveal(200)}>
           <div className={styles.designedForCard}>
@@ -807,46 +853,36 @@ export default function Home() {
         </div>
       </section>
 
-      <section className={styles.partnersSection} id="become-a-partner" aria-labelledby="partners-title">
+      <section className={styles.partnersSection} id="dashboard" aria-labelledby="partners-title">
         <img className={`${styles.partnersSpec} ${styles.partnersSpecLeft}`} src="/assets/partners/partners-spec.png" alt="" aria-hidden="true" />
         <img className={`${styles.partnersSpec} ${styles.partnersSpecRight}`} src="/assets/partners/partners-spec.png" alt="" aria-hidden="true" />
 
         <h2 className={styles.partnersTitle} id="partners-title" {...reveal()}>
-          <span>Help shape it, <em>before</em></span>
-          <span>everyone else uses it</span>
+          <span>Your dashboard, </span>
+          <span>without the clutter</span>
         </h2>
         <p className={styles.partnersSubtitle} {...reveal(80)}>
-          We&apos;re not building PureHive in isolation. We&apos;re inviting a small number of UK cleaning and
-          facilities-service businesses to help us understand real evidence challenges, review proposed
-          workflows and shape the platform before wider release.
+          See your sites, submitted evidence, outstanding issues, items awaiting verification and
+          missing contract evidence — then navigate between them without unnecessary steps.
+          Mobile-friendly for operatives recording work on site.
         </p>
-        <a
+        <Link
           className={`${styles.primaryAction} ${styles.partnersAction}`}
-          href="#apply"
-          onClick={() => handleCtaClick("partners")}
+          href="/signup"
+          onClick={() => handleCtaClick("dashboard", "signup")}
           {...reveal(140)}
         >
           <img src="/assets/hero/arrow-forward-circle.svg" alt="" aria-hidden="true" />
-          <span>JOIN EARLY ACCESS</span>
-        </a>
+          <span>Open your dashboard</span>
+        </Link>
 
-        <div className={styles.pricingTable} {...reveal(180)}>
-          <div className={styles.pricingRow}>
-            <span>Cost to apply</span>
-            <strong className={styles.pricingNone}>None</strong>
-          </div>
-          <div className={styles.pricingRow}>
-            <span>Programme pricing</span>
-            <strong className={styles.pricingTbc}>TBC</strong>
-          </div>
-          <div className={styles.pricingRow}>
-            <span>Access</span>
-            <strong className={styles.pricingEarly}>Early / priority</strong>
-          </div>
-          <div className={styles.pricingRow}>
-            <span>Input on features</span>
-            <strong className={styles.pricingDirect}>Direct</strong>
-          </div>
+        <div className={`${styles.pricingTable} ${styles.dashboardTable}`} {...reveal(180)}>
+          {dashboardHighlights.map((item) => (
+            <div className={styles.pricingRow} key={item.label}>
+              <span>{item.label}</span>
+              <strong className={styles.featureValue}>{item.value}</strong>
+            </div>
+          ))}
         </div>
 
         <div className={styles.partnersPhotoFrame} {...reveal(240)}>
@@ -1106,10 +1142,11 @@ export default function Home() {
           <nav className={styles.footerNavigation} aria-label="Footer navigation">
             <a href="#problem">Problem</a>
             <a href="#how-it-works">How it works</a>
-            <a href="#programme">Programme</a>
+            <a href="#features">Features</a>
+            <a href="#apply">Apply</a>
             <a href="#privacy-policy">Privacy Policy</a>
           </nav>
-          <p className={styles.footerCopyright}>© 2026 PUREHIVE · EARLY-STAGE / PRE-PILOT</p>
+          <p className={styles.footerCopyright}>© 2026 PUREHIVE ESG</p>
         </div>
         <div className={styles.footerTrust}>
           <p>PUREHIVEESG LTD — UK registered company</p>

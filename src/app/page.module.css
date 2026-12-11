@@ -15,7 +15,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 308px;
+  gap: clamp(48px, 12vw, 220px);
   width: 100%;
   height: 100%;
   padding: 24px 154px 24px 146px;
@@ -23,8 +23,30 @@
 
 .logo,
 .menu,
+.headerActions,
 .createAccount {
   flex: 0 0 auto;
+}
+
+.headerActions {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.loginLink {
+  color: #0e1036;
+  font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+  font-size: 16.5px;
+  font-weight: 400;
+  letter-spacing: -0.48px;
+  line-height: 24px;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.loginLink:hover {
+  color: #264a99;
 }
 
 .logo {
@@ -653,11 +675,14 @@ button.waitlistInputWrap:focus-visible,
 }
 
 .menuItem:focus-visible,
+.loginLink:focus-visible,
 .createAccount:focus-visible,
 .logo:focus-visible,
 .menuToggle:focus-visible,
 .mobileMenuItem:focus-visible,
-.mobileCreateAccount:focus-visible {
+.mobileLoginLink:focus-visible,
+.mobileCreateAccount:focus-visible,
+.getStartedLogin:focus-visible {
   outline: 2px solid #407bff;
   outline-offset: 3px;
 }
@@ -826,6 +851,7 @@ button.waitlistInputWrap:focus-visible,
   }
 
   .menu,
+  .headerActions,
   .createAccount {
     display: none;
   }
@@ -880,6 +906,24 @@ button.waitlistInputWrap:focus-visible,
     text-decoration: none;
   }
 
+  .mobileAuthActions {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+    margin-top: 12px;
+  }
+
+  .mobileLoginLink {
+    color: #0e1036;
+    font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+    font-size: 18px;
+    font-weight: 400;
+    letter-spacing: -0.48px;
+    line-height: 24px;
+    text-decoration: none;
+  }
+
   .mobileCreateAccount {
     display: inline-flex;
     align-items: center;
@@ -887,7 +931,7 @@ button.waitlistInputWrap:focus-visible,
     align-self: center;
     gap: 8px;
     min-height: 52px;
-    margin-top: 12px;
+    margin-top: 0;
     padding: 12px 24px;
     border-radius: 24px;
     background: linear-gradient(180deg, #ffcf99 24.576%, #997c5c 204.24%);
@@ -1884,11 +1928,245 @@ button.waitlistInputWrap:focus-visible,
   white-space: normal;
 }
 
+.phaseSectionJourney {
+  display: flex;
+  flex-direction: column;
+  height: auto;
+  min-height: 0;
+  padding: 80px clamp(24px, 8vw, 146px) 96px;
+  box-sizing: border-box;
+}
+
+.phaseSectionJourney .phaseIntro {
+  position: relative;
+  z-index: 3;
+  max-width: 680px;
+}
+
+.phaseSectionJourney .phaseTitle,
+.phaseSectionJourney .phaseSubtitle,
+.phaseSectionJourney .phaseAction {
+  position: relative;
+  top: auto;
+  left: auto;
+}
+
+.phaseSectionJourney .phaseTitle {
+  white-space: normal;
+}
+
+.phaseSectionJourney .phaseSubtitle {
+  width: auto;
+  max-width: 580px;
+  margin-top: 24px;
+}
+
+.phaseSectionJourney .phaseAction {
+  margin-top: 28px;
+  width: max-content;
+  max-width: 100%;
+}
+
+.journeyGrid {
+  position: relative;
+  z-index: 3;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 28px;
+  width: 100%;
+  max-width: 1160px;
+  margin: 72px auto 0;
+}
+
+.journeyStep {
+  color: #ffffff;
+}
+
+.journeyNumber {
+  display: block;
+  color: rgb(203 214 239 / 55%);
+  font-family: "Bricolage Grotesque", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  font-size: 48px;
+  font-weight: 500;
+  font-variation-settings: "opsz" 14, "wdth" 100;
+  letter-spacing: -1.44px;
+  line-height: 1;
+}
+
+.journeyStep h3 {
+  margin: 12px 0 0;
+  font-family: "Bricolage Grotesque", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  font-size: 28px;
+  font-weight: 500;
+  font-variation-settings: "opsz" 14, "wdth" 100;
+  letter-spacing: -0.84px;
+  line-height: 1.15;
+}
+
+.journeyStep p {
+  margin: 14px 0 0;
+  color: #120048;
+  font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+  font-size: 16px;
+  font-weight: 300;
+  letter-spacing: -0.48px;
+  line-height: 1.35;
+}
+
+.phaseRoles {
+  position: relative;
+  z-index: 3;
+  width: min(100%, 360px);
+  margin: 56px 0 0 auto;
+  padding: 22px 20px 24px;
+  box-sizing: border-box;
+  overflow: hidden;
+  border-radius: 16px;
+  background: rgb(255 255 255 / 80%);
+}
+
+.phaseRoles .phaseFutureHeading {
+  position: relative;
+  top: auto;
+  left: auto;
+  width: 100%;
+  height: auto;
+  min-height: 48px;
+  margin: 0;
+  padding: 12px 18px;
+  box-sizing: border-box;
+}
+
+.phaseRoles ul {
+  margin: 18px 0 0;
+  padding-left: 22px;
+  color: #120048;
+  font-family: "Bricolage Grotesque", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  font-size: 18px;
+  font-weight: 500;
+  letter-spacing: -0.54px;
+  line-height: 1.55;
+}
+
+.phaseRoles p {
+  margin: 16px 0 0;
+  color: #986326;
+  font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+  font-size: 15px;
+  font-weight: 300;
+  letter-spacing: -0.48px;
+  line-height: 1.35;
+}
+
+.dashboardTable .pricingRow {
+  gap: 16px;
+  align-items: flex-start;
+  min-height: 64px;
+  padding: 12px 0;
+}
+
+.dashboardTable .pricingRow > span {
+  flex: 0 0 auto;
+  padding-top: 4px;
+}
+
+.featureValue {
+  display: block !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  max-width: 240px;
+  padding: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  color: #aac3f9 !important;
+  font-size: 16px !important;
+  font-weight: 400 !important;
+  letter-spacing: -0.32px !important;
+  line-height: 1.35 !important;
+  text-align: right;
+  white-space: normal !important;
+}
+
+.getStartedCard {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.getStartedCard h3 {
+  margin: 0;
+  color: #120048;
+  font-family: "Bricolage Grotesque", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  font-size: 28px;
+  font-weight: 500;
+  letter-spacing: -0.84px;
+  line-height: 1.2;
+}
+
+.getStartedCard > p {
+  margin: 0;
+  color: #120048;
+  font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+  font-size: 16px;
+  font-weight: 300;
+  letter-spacing: -0.48px;
+  line-height: 1.4;
+}
+
+.getStartedActions {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 14px;
+}
+
+.getStartedActions .waitlistSubmit {
+  margin-top: 8px;
+  text-decoration: none;
+  box-sizing: border-box;
+}
+
+.getStartedLogin {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  color: #264a99;
+  font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+  font-size: 16px;
+  font-weight: 400;
+  letter-spacing: -0.32px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+@media (max-width: 1100px) {
+  .journeyGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
 @media (max-width: 860px) {
   .phaseSection {
     height: auto;
     min-height: 0;
     padding: 64px 20px;
+  }
+
+  .phaseSectionJourney {
+    padding: 64px 20px;
+  }
+
+  .journeyGrid {
+    grid-template-columns: 1fr;
+    gap: 28px;
+    margin-top: 48px;
+  }
+
+  .phaseRoles {
+    width: 100%;
+    max-width: 360px;
+    margin: 36px 0 0;
   }
 
   .phaseTorus {
@@ -2519,10 +2797,13 @@ button.waitlistInputWrap:focus-visible,
 
 .partnersSection {
   position: relative;
-  height: 822px;
+  height: auto;
+  min-height: 980px;
   overflow: hidden;
+  padding-bottom: 80px;
   background: #0e1036;
   color: #ffffff;
+  box-sizing: border-box;
 }
 
 .partnersSpec {
@@ -3651,6 +3932,29 @@ button.waitlistInputWrap {
     padding: 0;
   }
 
+  .phaseSectionJourney {
+    height: auto;
+    padding: 72px clamp(24px, 5vw, 64px) 80px;
+  }
+
+  .phaseSectionJourney .phaseTitle {
+    top: auto;
+    font-size: clamp(40px, 5.5vw, 56px);
+    line-height: 1.05;
+  }
+
+  .phaseSectionJourney .phaseSubtitle {
+    top: auto;
+    width: auto;
+    margin-top: 20px;
+    font-size: clamp(18px, 2.4vw, 22px);
+  }
+
+  .phaseSectionJourney .phaseAction {
+    top: auto;
+    margin-top: 24px;
+  }
+
   .phaseTorusBase,
   .phaseTorusSpec {
     top: -54.5833vw;
@@ -4154,6 +4458,22 @@ button.waitlistInputWrap {
     padding: 0;
   }
 
+  .phaseSectionJourney {
+    height: auto;
+    padding: 72px clamp(32px, 6vw, 120px) 88px;
+  }
+
+  .phaseSectionJourney .phaseTitle {
+    top: auto;
+    font-size: clamp(48px, 4vw, 60px);
+    line-height: 1.05;
+  }
+
+  .phaseSectionJourney .phaseSubtitle,
+  .phaseSectionJourney .phaseAction {
+    top: auto;
+  }
+
   .phaseTorus {
     opacity: 0.58;
   }
@@ -4442,11 +4762,12 @@ button.waitlistInputWrap {
   }
 }
 
-/* Keep the founding-partners section on the same reduced desktop scale as
+/* Keep the dashboard section on the same reduced desktop scale as
    the pressure and audience sections. */
 @media (min-width: 1025px) and (max-width: 1600px) {
   .partnersSection {
-    height: 720px;
+    height: auto;
+    min-height: 860px;
   }
 
   .partnersTitle {
