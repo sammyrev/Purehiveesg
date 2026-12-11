@@ -2,7 +2,7 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import shell from "../dashboard/page.module.css";
 import styles from "./page.module.css";
 
@@ -48,6 +48,7 @@ const members = [
   { initials: "GK", name: "Grace Kowalski", email: "g.kowalski@brightwaycleaning.co.uk", role: "Operative", sites: "2 sites", lastActive: "Today, 07:58", status: "Active" },
   { initials: "MR", name: "Marcus Reid", email: "m.reid@brightwaycleaning.co.uk", role: "Operative", sites: "St Anne's School", lastActive: "—", status: "Invited" },
 ] as const;
+const actionOptions = ["Edit member", "Manage sites", "Remove member"] as const;
 
 const permissions = [
   ["Company profile & workspace settings", "check", "—", "—"],
@@ -85,7 +86,23 @@ export default function TeamPage() {
   const [activeTab, setActiveTab] = useState<"members" | "pending" | "roles">("members");
   const [query, setQuery] = useState("");
   const [openRole, setOpenRole] = useState<string | null>(null);
+  const [openActions, setOpenActions] = useState<string | null>(null);
   const [roles, setRoles] = useState<Record<string, string>>(() => Object.fromEntries(members.map((member) => [member.email, member.role])));
+  const openRoleCellRef = useRef<HTMLDivElement | null>(null);
+  const openActionCellRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!openRole && !openActions) return;
+
+    const handlePointerDown = (event: PointerEvent) => {
+      if (event.target instanceof Node && (openRoleCellRef.current?.contains(event.target) || openActionCellRef.current?.contains(event.target))) return;
+      setOpenRole(null);
+      setOpenActions(null);
+    };
+
+    document.addEventListener("pointerdown", handlePointerDown);
+    return () => document.removeEventListener("pointerdown", handlePointerDown);
+  }, [openActions, openRole]);
 
   const filteredMembers = useMemo(() => members.filter((member) => {
     const matchesTab = activeTab !== "pending" || member.status === "Invited";
@@ -116,10 +133,13 @@ export default function TeamPage() {
           <div className={styles.memberHeader}><span>Name</span><span>Role</span><span>Sites</span><span>Last active</span><span>Status</span><span /></div>
           {filteredMembers.map((member) => <div className={styles.memberRow} key={member.email}>
             <div className={styles.memberIdentity}><span className={styles.avatar}>{member.initials}</span><span><strong>{member.name}</strong><small>{member.email}</small></span></div>
-            <div className={styles.roleCell}><button className={styles.roleButton} type="button" aria-haspopup="listbox" aria-expanded={openRole === member.email} onClick={() => setOpenRole((current) => current === member.email ? null : member.email)}><span>{roles[member.email]}</span><img src="/assets/team/chevron-down.svg" alt="" /></button>{openRole === member.email ? <div className={styles.roleMenu} role="listbox">{["Admin", "Supervisor", "Operative"].map((role) => <button key={role} type="button" role="option" aria-selected={roles[member.email] === role} onClick={() => { setRoles((current) => ({ ...current, [member.email]: role })); setOpenRole(null); }}>{role}</button>)}</div> : null}</div>
+            <div className={styles.roleCell} ref={openRole === member.email ? openRoleCellRef : undefined}><button className={styles.roleButton} type="button" aria-haspopup="listbox" aria-expanded={openRole === member.email} onClick={() => setOpenRole((current) => current === member.email ? null : member.email)}><span>{roles[member.email]}</span><img src="/assets/team/chevron-down.svg" alt="" /></button>{openRole === member.email ? <div className={styles.roleMenu} role="listbox">{["Admin", "Supervisor", "Operative"].map((role) => <button key={role} type="button" role="option" aria-selected={roles[member.email] === role} onClick={() => { setRoles((current) => ({ ...current, [member.email]: role })); setOpenRole(null); }}>{role}</button>)}</div> : null}</div>
             <span className={styles.cellText}>{member.sites}</span><span className={styles.cellText}>{member.lastActive}</span>
             <span className={`${styles.statusBadge} ${member.status === "Invited" ? styles.statusInvited : styles.statusActive}`}><img src={member.status === "Invited" ? "/assets/team/dot-invited.svg" : "/assets/team/dot-active.svg"} alt="" />{member.status}</span>
-            <button className={styles.moreButton} type="button" aria-label={`More actions for ${member.name}`}><img src="/assets/team/more.svg" alt="" /></button>
+            <div className={styles.actionCell} ref={openActions === member.email ? openActionCellRef : undefined}>
+              <button className={styles.moreButton} type="button" aria-label={`More actions for ${member.name}`} aria-expanded={openActions === member.email} onClick={() => { setOpenActions((current) => current === member.email ? null : member.email); setOpenRole(null); }}><img src="/assets/team/more.svg" alt="" /></button>
+              {openActions === member.email ? <div className={styles.actionMenu} role="menu">{actionOptions.map((option) => <button key={option} type="button" role="menuitem" onClick={() => setOpenActions(null)}>{option}</button>)}</div> : null}
+            </div>
           </div>)}
           {filteredMembers.length === 0 ? <div className={styles.emptyState}>No team members match your search.</div> : null}
         </section>
