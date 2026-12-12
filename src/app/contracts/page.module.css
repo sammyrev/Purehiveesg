@@ -1,0 +1,66 @@
+.content { display: flex; flex-direction: column; gap: 24px; padding: 32px 40px 40px; }
+.pageHeader { display: flex; width: 100%; align-items: flex-end; justify-content: space-between; gap: 24px; }
+.pageHeader h1 { margin: 0; color: #120048; font-family: "Bricolage Grotesque", "Helvetica Neue", Helvetica, Arial, sans-serif; font-size: 28px; font-weight: 500; letter-spacing: -0.5px; line-height: 34px; }
+.pageHeader p { margin: 4px 0 0; color: #55516a; font-size: 14px; line-height: 20px; }
+.primaryButton { display: inline-flex; height: 40px; align-items: center; gap: 8px; padding: 0 18px; border: 0; border-radius: 999px; background: #407bff; color: #fff; cursor: pointer; font: 500 14px/18px inherit; text-decoration: none; }
+.primaryButton:hover { background: #2f66e8; }
+.filters { display: flex; width: 100%; align-items: center; gap: 8px; }
+.filterChips { display: flex; align-items: center; gap: 8px; }
+.filterChip { display: inline-flex; height: 32px; align-items: center; padding: 0 14px; border: 1px solid #e4e2eb; border-radius: 999px; background: #fff; color: #55516a; cursor: pointer; font: 500 12px/16px inherit; white-space: nowrap; }
+.filterChip:hover { background: #f8f6f4; }
+.filterChipActive { border-color: #0e1036; background: #0e1036; color: #fff; }
+.filterChipActive:hover { background: #0e1036; }
+.filterSpacer { min-width: 8px; flex: 1; }
+.contractSearch { display: flex; width: 260px; height: 40px; flex: 0 0 260px; align-items: center; gap: 8px; padding: 0 12px; border: 1px solid #cfccda; border-radius: 10px; background: #fff; color: #8b879a; }
+.contractSearch input { min-width: 0; flex: 1; border: 0; outline: 0; background: transparent; color: #120048; font: 400 14px/20px inherit; }
+.contractSearch input::placeholder { color: #8b879a; }
+.contractGrid { display: grid; width: 100%; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.contractCard { display: flex; min-width: 0; min-height: 228px; flex-direction: column; gap: 14px; padding: 20px; border: 1px solid #e4e2eb; border-radius: 16px; background: #fff; color: #120048; cursor: pointer; outline: 0; text-decoration: none; transition: border-color 140ms ease, box-shadow 140ms ease, transform 140ms ease; }
+.contractCard:hover, .contractCard:focus-visible { border-color: #c7d7ff; box-shadow: 0 10px 24px -18px rgb(18 0 71 / 35%); transform: translateY(-1px); }
+.contractHeader { display: flex; min-width: 0; align-items: center; gap: 12px; }
+.contractIcon { display: inline-flex; width: 44px; height: 44px; flex: 0 0 44px; align-items: center; justify-content: center; border-radius: 13px; background: #fde9d3; color: #c26a00; }
+.contractTitle { display: flex; min-width: 0; flex: 1; flex-direction: column; gap: 2px; }
+.contractTitle strong { display: -webkit-box; overflow: hidden; color: #120048; font-family: "Bricolage Grotesque", "Helvetica Neue", Helvetica, Arial, sans-serif; font-size: 16px; font-weight: 500; line-height: 22px; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.contractTitle small { overflow: hidden; color: #8b879a; font-size: 12px; line-height: 16px; text-overflow: ellipsis; white-space: nowrap; }
+.statusBadge { display: inline-flex; height: 24px; flex: 0 0 auto; align-items: center; gap: 6px; padding: 0 10px; border-radius: 999px; font-size: 12px; font-weight: 500; line-height: 16px; white-space: nowrap; }
+.statusBadge i { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.statusActive { background: #d7f6ec; color: #05664d; }
+.statusDraft { background: #f3f2f6; color: #55516a; }
+.contractStats { display: flex; gap: 24px; align-items: flex-start; }
+.contractStats > span { display: flex; min-width: 0; flex-direction: column; gap: 2px; }
+.contractStats small { color: #8b879a; font-size: 12px; line-height: 16px; }
+.contractStats strong { color: #120048; font-size: 16px; font-weight: 500; line-height: 20px; white-space: nowrap; }
+.coverage { display: flex; flex-direction: column; gap: 6px; margin-top: auto; }
+.coverage > div { display: flex; align-items: center; justify-content: space-between; gap: 10px; color: #55516a; font-size: 12px; font-weight: 500; line-height: 16px; }
+.coverage strong { color: #120048; font-weight: 500; }
+.progressTrack { display: block; width: 100%; height: 8px; overflow: hidden; border-radius: 999px; background: #f3f2f6; }
+.progressTrack i { display: block; height: 100%; min-width: 2px; border-radius: 999px; }
+.progressWarning { background: #ffb246; }
+.progressSuccess { background: #0fa37c; }
+.progressDanger { background: #d82b18; }
+.contractNotice { display: flex; min-width: 0; min-height: 32px; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 10px; font-size: 12px; font-weight: 500; line-height: 16px; }
+.contractNotice svg { flex: 0 0 auto; }
+.contractNotice span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.noticeDanger { background: #fde5e1; color: #b42318; }
+.noticeSuccess { background: #d7f6ec; color: #05664d; }
+.noticeDraft { background: #f3f2f6; color: #55516a; }
+.emptyState { grid-column: 1 / -1; padding: 40px 20px; border: 1px solid #e4e2eb; border-radius: 16px; background: #fff; color: #8b879a; text-align: center; }
+
+@media (max-width: 1180px) {
+  .content { padding-right: 24px; padding-left: 24px; }
+  .contractGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 820px) {
+  .pageHeader { align-items: flex-start; flex-direction: column; }
+  .primaryButton { width: 100%; justify-content: center; }
+}
+
+@media (max-width: 620px) {
+  .content { padding: 24px 16px 32px; }
+  .filters { align-items: stretch; flex-direction: column; }
+  .filterChips { width: 100%; overflow-x: auto; }
+  .filterSpacer { display: none; }
+  .contractSearch { width: 100%; flex-basis: 40px; }
+  .contractGrid { grid-template-columns: 1fr; }
+}

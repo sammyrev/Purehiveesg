@@ -1,0 +1,94 @@
+.content { display: flex; min-width: 0; flex-direction: column; gap: 24px; padding: 32px 40px 40px; }
+.detailsView { display: flex; min-width: 0; flex-direction: column; gap: 24px; }
+.detailsHeader { display: flex; min-width: 0; align-items: center; justify-content: space-between; gap: 24px; }
+.detailsIdentity { display: flex; min-width: 0; align-items: center; gap: 16px; }
+.requirementIcon { display: inline-flex; width: 56px; height: 56px; flex: 0 0 56px; align-items: center; justify-content: center; border-radius: 16px; background: #eff4ff; color: #407bff; }
+.detailsIdentity > div { min-width: 0; }
+.detailsTitleRow { display: flex; min-width: 0; align-items: center; gap: 10px; }
+.detailsTitleRow h1 { margin: 0; overflow: hidden; color: #120048; font-family: "Bricolage Grotesque", "Helvetica Neue", Helvetica, Arial, sans-serif; font-size: 28px; font-weight: 500; letter-spacing: -0.5px; line-height: 34px; text-overflow: ellipsis; white-space: nowrap; }
+.detailsIdentity p { margin: 6px 0 0; overflow: hidden; color: #55516a; font-size: 14px; line-height: 20px; text-overflow: ellipsis; white-space: nowrap; }
+.partialBadge, .statusBadge { display: inline-flex; align-items: center; gap: 6px; border-radius: 999px; white-space: nowrap; }
+.partialBadge { height: 24px; padding: 0 10px; background: #fff1db; color: #996000; font-size: 12px; font-weight: 500; line-height: 16px; }
+.partialBadge i, .statusBadge i { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.editRequirement { display: inline-flex; height: 40px; flex: 0 0 auto; align-items: center; gap: 8px; padding: 0 18px; border: 1px solid #cfccda; border-radius: 999px; background: #fff; color: #120048; cursor: pointer; font: 500 14px/18px inherit; text-decoration: none; }
+.editRequirement:hover { background: #f8f6f4; }
+.coverageCard, .linkedCard, .specCard { min-width: 0; border: 1px solid #e4e2eb; border-radius: 16px; background: #fff; }
+.coverageCard { height: 148px; padding: 20px 24px; }
+.coverageHeader { display: flex; align-items: flex-start; justify-content: space-between; gap: 20px; }
+.coverageHeader h2, .cardHeader h2, .specCard h2 { margin: 0; color: #120048; font-family: "Bricolage Grotesque", "Helvetica Neue", Helvetica, Arial, sans-serif; font-size: 18px; font-weight: 500; letter-spacing: -0.2px; line-height: 24px; }
+.coverageHeader p, .cardHeader p { margin: 2px 0 0; color: #8b879a; font-size: 12px; line-height: 16px; }
+.coverageHeader > span { padding-top: 10px; color: #55516a; font-size: 12px; line-height: 16px; }
+.calendar { display: grid; grid-template-columns: repeat(31, minmax(0, 1fr)); gap: 4px; height: 48px; margin-top: 14px; }
+.calendarDay { display: flex; min-width: 0; height: 48px; flex-direction: column; align-items: center; gap: 4px; padding: 0; border: 0; background: transparent; color: #8b879a; cursor: pointer; font: inherit; }
+.calendarDay > span { display: block; width: 100%; height: 28px; border: 1px solid #cfccda; border-radius: 4px; background: #fff; }
+.calendarDay small { font-size: 11px; line-height: 16px; }
+.calendarVerified > span { border-color: #49a781; background: #12a57c; }
+.calendarMissing > span { border-color: #d34432; background: #d82b18; }
+.calendarClosed > span { border-color: #f3f2f6; background: #f3f2f6; }
+.calendarMissing small { color: #d82b18; }
+.calendarSelected > span { box-shadow: 0 0 0 2px rgb(64 123 255 / 18%); }
+.detailColumns { display: grid; grid-template-columns: minmax(0, 728px) minmax(300px, 360px); align-items: start; justify-content: space-between; gap: 24px; }
+.linkedCard { height: 435px; padding: 20px 24px 24px; }
+.cardHeader { display: flex; min-width: 0; align-items: center; justify-content: space-between; gap: 12px; }
+.cardHeader > div:first-child { min-width: 0; }
+.siteTabs { display: flex; flex: 0 0 auto; align-items: center; gap: 8px; }
+.siteTabs button { display: inline-flex; height: 32px; align-items: center; padding: 0 14px; border: 1px solid #e4e2eb; border-radius: 999px; background: #fff; color: #55516a; cursor: pointer; font: 500 12px/16px inherit; }
+.siteTabs button:hover { background: #f8f6f4; }
+.siteTabs .siteTabActive { border-color: #0e1036; background: #0e1036; color: #fff; }
+.evidenceTable { display: flex; min-width: 0; flex-direction: column; margin-top: 16px; overflow: hidden; border: 1px solid #e4e2eb; border-radius: 14px; }
+.evidenceTableHeader, .evidenceRow { display: grid; grid-template-columns: 90px 56px 150px 60px 100px 100px; column-gap: 16px; align-items: center; padding: 0 20px; }
+.evidenceTableHeader { height: 41px; flex: 0 0 41px; background: #f1ede8; color: #8b879a; font-size: 11px; line-height: 16px; }
+.evidenceRow { min-height: 61px; border-top: 1px solid #e4e2eb; color: #55516a; font-size: 12px; line-height: 20px; }
+.evidenceRow > span { min-width: 0; }
+.dayCell { color: #120048; font-weight: 500; }
+.evidenceCell { display: block; min-width: 0; overflow: hidden; }
+.evidenceInner { display: flex; width: 174px; min-width: 174px; align-items: center; gap: 8px; }
+.photoThumb { display: inline-flex; width: 40px; height: 40px; flex: 0 0 40px; align-items: center; justify-content: center; border-radius: 8px; background: linear-gradient(135deg, #e2ebff 0%, #fde9d3 100%); color: #8b879a; }
+.evidenceInner > span:last-child { display: flex; min-width: 0; flex-direction: column; gap: 0; }
+.evidenceInner strong { color: #120048; font-size: 12px; font-weight: 500; line-height: 18px; }
+.evidenceInner small { color: #8b879a; font-size: 10px; line-height: 16px; white-space: nowrap; }
+.recordedCell { display: flex; min-width: 0; align-items: center; gap: 8px; overflow: hidden; white-space: nowrap; }
+.recordedCell > span:last-child { overflow: hidden; text-overflow: ellipsis; }
+.personAvatar { display: inline-flex; width: 24px; height: 24px; flex: 0 0 24px; align-items: center; justify-content: center; border-radius: 999px; background: #ffcf99; color: #775e43; font-size: 11px; font-weight: 500; line-height: 16px; }
+.emptyEvidence { display: flex; width: 198px; align-items: center; gap: 8px; overflow: hidden; }
+.emptyEvidence strong { color: #d82b18; font-size: 12px; font-weight: 500; line-height: 18px; white-space: nowrap; }
+.emptyEvidence button { padding: 0; border: 0; background: transparent; color: #407bff; cursor: pointer; font: 500 11px/16px inherit; white-space: nowrap; }
+.emptyEvidence button:hover { color: #2f66e8; }
+.statusBadge { height: 24px; padding: 0 10px; font-size: 11px; font-weight: 500; line-height: 16px; }
+.statusPending { background: #fff1db; color: #996000; }
+.statusVerified { background: #d7f6ec; color: #286d5a; }
+.statusMissing { background: #fde5e1; color: #b53a2e; }
+.specCard { min-height: 388px; padding: 20px 24px; }
+.specCard h2 { margin-bottom: 8px; }
+.specRow { display: grid; grid-template-columns: 120px minmax(0, 1fr); min-height: 54px; align-items: center; gap: 12px; border-bottom: 1px solid #e4e2eb; }
+.specRow:last-child { border-bottom: 0; }
+.specRow > span { color: #8b879a; font-size: 12px; line-height: 16px; }
+.specRow > strong { color: #120048; font-size: 12px; font-weight: 500; line-height: 18px; }
+.specChips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.specChips span { display: inline-flex; height: 24px; align-items: center; padding: 0 9px; border-radius: 999px; background: #f3f2f6; color: #55516a; font-size: 11px; line-height: 15px; white-space: nowrap; }
+
+@media (max-width: 1180px) {
+  .content { padding-right: 24px; padding-left: 24px; }
+  .detailColumns { grid-template-columns: minmax(0, 1fr) 320px; }
+}
+
+@media (max-width: 900px) {
+  .detailsHeader { align-items: flex-start; flex-direction: column; }
+  .editRequirement { align-self: flex-start; }
+  .detailColumns { grid-template-columns: 1fr; }
+  .specCard { min-height: auto; }
+}
+
+@media (max-width: 620px) {
+  .content { padding: 24px 16px 32px; }
+  .detailsIdentity { align-items: flex-start; }
+  .detailsTitleRow { align-items: flex-start; flex-direction: column; gap: 6px; }
+  .detailsIdentity p { white-space: normal; }
+  .coverageCard { height: auto; }
+  .coverageHeader { align-items: flex-start; flex-direction: column; gap: 4px; }
+  .coverageHeader > span { padding-top: 0; }
+  .calendar { min-width: 1062px; }
+  .coverageCard { overflow-x: auto; }
+  .linkedCard { min-width: 728px; }
+  .detailColumns { overflow-x: auto; }
+}

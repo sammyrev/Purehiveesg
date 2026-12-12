@@ -1,0 +1,68 @@
+.content { display: flex; flex-direction: column; gap: 24px; padding: 32px 40px 40px; }
+.pageHeader { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; }
+.pageHeader h1 { margin: 0; color: #120048; font-family: "Bricolage Grotesque", "Helvetica Neue", Helvetica, Arial, sans-serif; font-size: 28px; font-weight: 500; letter-spacing: -0.5px; line-height: 34px; }
+.pageHeader p { margin: 4px 0 0; color: #55516a; font-size: 14px; line-height: 20px; }
+.exportButton { display: inline-flex; height: 40px; align-items: center; gap: 8px; padding: 0 18px; border: 1px solid #cfccda; border-radius: 999px; background: #fff; color: #120048; cursor: pointer; font: 500 14px/18px inherit; }
+.exportButton:hover { background: #f8f6f4; }
+.filterRow { display: flex; min-width: 0; align-items: center; gap: 8px; }
+.filterChips { display: flex; align-items: center; gap: 8px; }
+.filterChip { display: inline-flex; height: 32px; align-items: center; padding: 0 14px; border: 1px solid #e4e2eb; border-radius: 999px; background: #fff; color: #55516a; cursor: pointer; font: 500 12px/16px inherit; text-decoration: none; white-space: nowrap; }
+.filterChip:hover { background: #f8f6f4; }
+.filterChipActive { border-color: #0e1036; background: #0e1036; color: #fff; }
+.filterChipActive:hover { background: #0e1036; }
+.filterSpacer { min-width: 12px; flex: 1; }
+.dateWrap { position: relative; }
+.dateButton { display: inline-flex; height: 40px; align-items: center; gap: 8px; padding: 0 12px; border: 1px solid #cfccda; border-radius: 10px; background: #fff; color: #120048; cursor: pointer; font: 500 14px/18px inherit; }
+.dateButton:hover { background: #f8f6f4; }
+.dateMenu { position: absolute; z-index: 10; top: calc(100% + 6px); right: 0; display: flex; min-width: 160px; flex-direction: column; gap: 2px; padding: 6px; border: 1px solid #cfccda; border-radius: 12px; background: #fff; box-shadow: 0 12px 28px -8px rgb(18 0 71 / 22%); }
+.dateMenu button { padding: 9px 10px; border: 0; border-radius: 8px; background: transparent; color: #120048; cursor: pointer; font: 400 13px/18px inherit; text-align: left; }
+.dateMenu button:hover, .dateMenu button[aria-selected="true"] { background: #eff4ff; }
+.statsGrid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+.statCard { display: flex; min-width: 0; flex-direction: column; gap: 12px; padding: 20px; border: 1px solid #e4e2eb; border-radius: 16px; background: #fff; }
+.statLabel { display: flex; min-width: 0; align-items: center; gap: 10px; color: #55516a; font-size: 14px; font-weight: 500; line-height: 18px; }
+.statLabel > span:last-child { min-width: 0; }
+.statIconTile { display: inline-flex; width: 36px; height: 36px; flex: 0 0 36px; align-items: center; justify-content: center; overflow: hidden; border-radius: 10px; background: #eff4ff; color: #407bff; }
+.statCard > strong { color: #120048; font-family: "Bricolage Grotesque", "Helvetica Neue", Helvetica, Arial, sans-serif; font-size: 32px; font-weight: 500; letter-spacing: -0.5px; line-height: 36px; }
+.statCard > small { color: #8b879a; font-size: 12px; line-height: 16px; }
+.closedTable { display: flex; min-width: 0; flex-direction: column; overflow: hidden; border: 1px solid #e4e2eb; border-radius: 16px; background: #fff; }
+.closedTableRow { display: grid; min-width: 900px; grid-template-columns: 72px minmax(250px, 1fr) 140px 140px 130px 120px 90px; align-items: center; gap: 16px; padding: 14px 20px; border-bottom: 1px solid #e4e2eb; color: #55516a; font-size: 14px; line-height: 20px; text-decoration: none; }
+.closedTableRow:last-child { border-bottom: 0; }
+.closedTableRow:not(.closedTableHeader) { cursor: pointer; transition: background-color 140ms ease; }
+.closedTableRow:not(.closedTableHeader):hover { background: #f8f6f4; }
+.closedTableRow:not(.closedTableHeader):focus-visible { position: relative; z-index: 1; outline: 2px solid #407bff; outline-offset: -2px; }
+.closedTableHeader { min-height: 44px; padding-top: 12px; padding-bottom: 12px; background: #f1ede8; color: #8b879a; font-size: 12px; font-weight: 500; line-height: 16px; }
+.idCell { width: 72px; color: #8b879a; font-size: 12px; font-weight: 500; line-height: 16px; }
+.issueCell { min-width: 0; }
+.personCell, .closedCell, .durationCell, .statusCell { min-width: 0; }
+.issueCopy { display: flex; min-width: 0; flex-direction: column; gap: 2px; }
+.issueCopy strong { overflow: hidden; color: #120048; font-size: 14px; font-weight: 500; line-height: 18px; text-overflow: ellipsis; white-space: nowrap; }
+.issueCopy small { overflow: hidden; color: #8b879a; font-size: 12px; line-height: 16px; text-overflow: ellipsis; white-space: nowrap; }
+.person { display: inline-flex; min-width: 0; align-items: center; gap: 8px; color: #55516a; white-space: nowrap; }
+.avatar { display: inline-flex; width: 24px; height: 24px; flex: 0 0 24px; align-items: center; justify-content: center; border-radius: 999px; background: #ffcf99; color: #775e43; font-size: 12px; font-weight: 500; line-height: 16px; }
+.closedCell { color: #55516a; font-size: 14px; line-height: 20px; }
+.durationCell { color: #120048; font-size: 14px; font-weight: 500; line-height: 18px; }
+.durationWarning { color: #985e12; }
+.resolvedBadge { display: inline-flex; height: 24px; align-items: center; gap: 6px; padding: 0 10px; border-radius: 999px; background: #d7f6ec; color: #05664d; font-size: 12px; font-weight: 500; line-height: 16px; white-space: nowrap; }
+.resolvedBadge i { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.emptyState { padding: 36px 20px; color: #8b879a; text-align: center; }
+
+@media (max-width: 1180px) {
+  .content { padding-right: 24px; padding-left: 24px; }
+  .statsGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 820px) {
+  .pageHeader { align-items: flex-start; flex-direction: column; }
+  .exportButton { width: 100%; justify-content: center; }
+  .filterRow { align-items: flex-start; flex-wrap: wrap; }
+  .filterSpacer { display: none; }
+  .dateWrap { margin-left: auto; }
+}
+@media (max-width: 620px) {
+  .content { padding: 24px 16px 32px; }
+  .statsGrid { grid-template-columns: 1fr; gap: 10px; }
+  .filterRow { flex-direction: column; }
+  .filterChips { width: 100%; }
+  .dateWrap, .dateButton { width: 100%; }
+  .dateButton { justify-content: space-between; }
+  .closedTable { overflow-x: auto; }
+}

@@ -3,6 +3,8 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
+import DemoSkeleton from "@/components/DemoSkeleton";
+import { useDemoLoading } from "@/lib/use-demo-loading";
 import { SiteTabs } from "@/components/SiteTabs";
 import styles from "./page.module.css";
 
@@ -31,13 +33,13 @@ const primaryNav = [
   { label: "Dashboard", icon: "grid" as IconName, href: "/dashboard" },
   { label: "Sites", icon: "sites" as IconName, href: "/sites" },
   { label: "Evidence", icon: "clipboard" as IconName, count: "12" },
-  { label: "Issues", icon: "alert" as IconName, count: "5" },
-  { label: "Contracts", icon: "contract" as IconName },
+  { label: "Issues", icon: "alert" as IconName, count: "5", href: "/issues" },
+  { label: "Contracts", icon: "contract" as IconName, href: "/contracts" },
   { label: "Reports", icon: "file" as IconName },
 ];
 
 const workspaceNav = [
-  { label: "Audit history", icon: "activity" as IconName },
+  { label: "Audit history", icon: "activity" as IconName, href: "/audit-history" },
   { label: "Team & roles", icon: "team" as IconName },
   { label: "Settings", icon: "settings" as IconName },
 ];
@@ -84,6 +86,7 @@ function StatusBadge({ tone, children }: { tone: "partial" | "covered" | "missin
 }
 
 export default function CanaryWharfTowerPage() {
+  const loading = useDemoLoading();
   const [editOpen, setEditOpen] = useState(false);
   const [editDropdown, setEditDropdown] = useState<"client" | "siteType" | "supervisor" | null>(null);
   const [siteName, setSiteName] = useState("Canary Wharf Tower");
@@ -130,6 +133,7 @@ export default function CanaryWharfTowerPage() {
       <header className={styles.topbar}><p className={styles.breadcrumb}>Sites / Canary Wharf Tower</p><label className={styles.globalSearch}><img src="/assets/site-detail/search.svg" alt="" /><input placeholder="Search sites, evidence, issues…" aria-label="Search sites, evidence, issues" /></label><button className={styles.notification} type="button" aria-label="Notifications"><img src="/assets/site-detail/bell.svg" alt="" /></button></header>
 
       <div className={styles.content}>
+        {loading ? <DemoSkeleton variant="site" /> : <>
         <div className={styles.breadcrumbRow}><Link href="/sites">Sites</Link><img src="/assets/site-detail/chevron-right.svg" alt="" /><span>Canary Wharf Tower</span></div>
 
         <div className={styles.siteHeader}>
@@ -164,6 +168,7 @@ export default function CanaryWharfTowerPage() {
             <section className={`${styles.card} ${styles.qrCard}`}><div className={styles.qrCode} aria-hidden="true">{Array.from({ length: 36 }, (_, index) => <i className={index % 3 === 0 || index % 5 === 0 || index % 7 === 0 ? styles.qrDark : styles.qrLight} key={index} />)}</div><div><h2>Site QR code</h2><p>Operatives scan this to open the site and start recording.</p><button className={styles.textLink} type="button">Download PDF<img src="/assets/site-detail/chevron-right-small.svg" alt="" /></button></div></section>
           </div>
         </div>
+        </>}
       </div>
     </section>
     {selectedEvidence ? <div className={styles.lightbox} role="dialog" aria-modal="true" aria-labelledby="evidence-preview-title"><button className={styles.lightboxScrim} type="button" aria-label="Close image preview" onClick={() => setSelectedEvidence(null)} /><div className={styles.lightboxPanel}><header className={styles.lightboxHeader}><div><h2 id="evidence-preview-title">{selectedEvidence.title}</h2><p>Recent evidence from Canary Wharf Tower · {selectedEvidenceIndex + 1} of {recentEvidence.length}</p></div><button className={styles.lightboxClose} type="button" aria-label="Close image preview" onClick={() => setSelectedEvidence(null)}>×</button></header><div className={styles.lightboxImageWrap}><button className={`${styles.lightboxNav} ${styles.lightboxPrevious}`} type="button" aria-label="Previous image" onClick={() => moveEvidence(-1)} disabled={selectedEvidenceIndex === 0}><img src="/assets/site-detail/evidence-chevron-right.svg" alt="" /></button><img src={selectedEvidence.src} alt={selectedEvidence.alt} /><button className={`${styles.lightboxNav} ${styles.lightboxNext}`} type="button" aria-label="Next image" onClick={() => moveEvidence(1)} disabled={selectedEvidenceIndex === recentEvidence.length - 1}><img src="/assets/site-detail/evidence-chevron-right.svg" alt="" /></button></div></div></div> : null}

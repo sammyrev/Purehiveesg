@@ -1,0 +1,91 @@
+.content { display: flex; flex-direction: column; gap: 20px; padding: 32px 40px 40px; }
+.contractHeader { display: flex; min-width: 0; align-items: center; justify-content: space-between; gap: 24px; }
+.contractHeaderMain { display: flex; min-width: 0; align-items: center; gap: 16px; }
+.contractIcon { display: inline-flex; width: 56px; height: 56px; flex: 0 0 56px; align-items: center; justify-content: center; border-radius: 16px; background: #fde9d3; color: #c26a00; }
+.contractHeaderCopy { display: flex; min-width: 0; flex-direction: column; gap: 4px; }
+.titleRow { display: flex; min-width: 0; align-items: center; gap: 10px; }
+.titleRow h1 { margin: 0; color: #120048; font-family: "Bricolage Grotesque", "Helvetica Neue", Helvetica, Arial, sans-serif; font-size: 28px; font-weight: 500; letter-spacing: -0.5px; line-height: 34px; }
+.contractHeaderCopy p { margin: 0; color: #55516a; font-size: 14px; line-height: 20px; }
+.statusBadge { display: inline-flex; height: 24px; align-items: center; gap: 6px; padding: 0 10px; border-radius: 999px; font-size: 12px; font-weight: 500; line-height: 16px; white-space: nowrap; }
+.statusBadge i { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.statusActive { background: #d7f6ec; color: #05664d; }
+.statusNeutral { background: #f3f2f6; color: #55516a; }
+.headerActions { display: flex; flex: 0 0 auto; align-items: center; gap: 12px; }
+.outlineButton, .primaryButton { display: inline-flex; height: 40px; align-items: center; justify-content: center; gap: 8px; padding: 0 18px; border-radius: 999px; cursor: pointer; font: 500 14px/18px inherit; text-decoration: none; white-space: nowrap; }
+.outlineButton { border: 1px solid #cfccda; background: #fff; color: #120048; }
+.outlineButton:hover { background: #f8f6f4; }
+.primaryButton { border: 0; background: #407bff; color: #fff; }
+.primaryButton:hover { background: #2f66e8; }
+.tabs { display: flex; align-items: stretch; gap: 28px; border-bottom: 1px solid #e4e2eb; }
+.tab { position: relative; display: inline-flex; height: 44px; align-items: center; padding: 0 2px; border: 0; background: transparent; color: #55516a; cursor: pointer; font: 500 14px/18px inherit; }
+.tab:hover { color: #120048; }
+.tabActive { color: #120048; }
+.tabActive::after { position: absolute; right: 0; bottom: -1px; left: 0; height: 2px; background: #407bff; content: ""; }
+.metrics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+.metricCard { display: flex; min-width: 0; min-height: 154px; flex-direction: column; gap: 10px; padding: 20px; border: 1px solid #e4e2eb; border-radius: 16px; background: #fff; }
+.metricIcon { display: inline-flex; width: 36px; height: 36px; align-items: center; justify-content: center; border-radius: 10px; }
+.metricBrand { background: #eff4ff; color: #407bff; }
+.metricWarning { background: #fff1db; color: #c26a00; }
+.metricSuccess { background: #d7f6ec; color: #0fa37c; }
+.metricDanger { background: #fde5e1; color: #d82b18; }
+.metricLabel { color: #55516a; font-size: 14px; font-weight: 500; line-height: 18px; }
+.metricCard strong { color: #120048; font-family: "Bricolage Grotesque", "Helvetica Neue", Helvetica, Arial, sans-serif; font-size: 32px; font-weight: 500; letter-spacing: -0.5px; line-height: 36px; }
+.metricCard small { margin-top: auto; color: #8b879a; font-size: 12px; line-height: 16px; }
+.requirementsSection { display: flex; min-width: 0; flex-direction: column; gap: 20px; }
+.requirementsToolbar { display: flex; min-width: 0; align-items: flex-end; justify-content: space-between; gap: 24px; }
+.requirementsToolbar h2 { margin: 0; color: #120048; font-family: "Bricolage Grotesque", "Helvetica Neue", Helvetica, Arial, sans-serif; font-size: 18px; font-weight: 500; letter-spacing: -0.2px; line-height: 24px; }
+.requirementsToolbar p { margin: 2px 0 0; color: #8b879a; font-size: 12px; line-height: 16px; }
+.toolbarActions { display: flex; flex: 0 0 auto; align-items: center; gap: 12px; }
+.table { overflow: hidden; border: 1px solid #e4e2eb; border-radius: 16px; background: #fff; }
+.tableRow { display: grid; grid-template-columns: 48px minmax(190px, 1.45fr) 90px minmax(170px, 1.45fr) 110px 110px minmax(112px, 0.9fr) 34px; gap: 12px; min-width: 0; align-items: center; padding: 0 20px; border-bottom: 1px solid #e4e2eb; color: #55516a; font-size: 14px; line-height: 20px; }
+.tableRow:last-child { border-bottom: 0; }
+.tableHeader { min-height: 42px; background: #f1ede8; color: #8b879a; font-size: 12px; font-weight: 500; line-height: 16px; }
+.tableRow:not(.tableHeader) { min-height: 65px; }
+.refCell { color: #8b879a; font-size: 12px; }
+.requirementCell { display: flex; min-width: 0; flex-direction: column; gap: 2px; }
+.requirementCell strong { overflow: hidden; color: #120048; font-size: 14px; font-weight: 500; line-height: 18px; text-overflow: ellipsis; white-space: nowrap; }
+.requirementCell small { overflow: hidden; color: #8b879a; font-size: 12px; line-height: 16px; text-overflow: ellipsis; white-space: nowrap; }
+.evidenceCell { display: flex; min-width: 0; flex-wrap: wrap; gap: 6px; }
+.evidenceCell span { display: inline-flex; align-items: center; gap: 4px; padding: 3px 7px; border-radius: 6px; background: #f1ede8; color: #55516a; font-size: 11px; line-height: 14px; white-space: nowrap; }
+.coverageCell { display: flex; min-width: 0; align-items: center; gap: 8px; }
+.coverageLine { display: block; width: 70px; height: 6px; overflow: hidden; border-radius: 999px; background: #f3f2f6; }
+.coverageLine i { display: block; height: 100%; border-radius: 999px; }
+.coverageWarning { background: #ffb246; }
+.coverageSuccess { background: #0fa37c; }
+.coverageDanger { background: #d82b18; }
+.coverageCell small { color: #55516a; font-size: 12px; line-height: 16px; }
+.moreButton { display: inline-flex; width: 28px; height: 28px; align-items: center; justify-content: center; padding: 0; border: 0; border-radius: 999px; background: transparent; color: #8b879a; cursor: pointer; }
+.moreButton:hover { background: #f3f2f6; color: #120048; }
+.rowAction { position: relative; display: flex; justify-content: flex-end; }
+.rowAction > button { width: 28px; height: 28px; border-radius: 6px; }
+.rowAction > button[aria-expanded="true"] { background: #eff4ff; color: #2f66e8; }
+.actionMenu { position: absolute; z-index: 8; top: 32px; right: 0; display: flex; width: 168px; flex-direction: column; gap: 2px; padding: 6px; border: 1px solid #e4e2eb; border-radius: 10px; background: #fff; box-shadow: 0 14px 28px -10px rgb(18 0 71 / 24%); }
+.actionMenu button { padding: 9px 10px; border: 0; border-radius: 7px; background: transparent; color: #120048; cursor: pointer; font: 400 12px/16px inherit; text-align: left; }
+.actionMenu button:hover { background: #eff4ff; }
+.actionMenu .destructive { color: #b53a2e; }
+.actionMenu .destructive:hover { background: #fff0ed; }
+
+@media (max-width: 1220px) {
+  .table { overflow-x: auto; }
+  .tableRow { min-width: 1040px; }
+}
+
+@media (max-width: 980px) {
+  .contractHeader { align-items: flex-start; flex-direction: column; }
+  .headerActions, .toolbarActions { width: 100%; }
+  .headerActions > *, .toolbarActions > * { flex: 1; }
+  .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 620px) {
+  .content { padding: 24px 16px 32px; }
+  .contractHeaderMain { align-items: flex-start; }
+  .titleRow { align-items: flex-start; flex-wrap: wrap; }
+  .titleRow h1 { font-size: 24px; line-height: 30px; }
+  .contractHeaderCopy p { max-width: 100%; }
+  .tabs { gap: 20px; overflow-x: auto; }
+  .tab { flex: 0 0 auto; }
+  .metrics { grid-template-columns: 1fr; }
+  .headerActions, .toolbarActions { align-items: stretch; flex-direction: column; }
+  .headerActions > *, .toolbarActions > * { flex: 0 0 auto; width: 100%; }
+}

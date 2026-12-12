@@ -3,6 +3,8 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import DemoSkeleton from "@/components/DemoSkeleton";
+import { useDemoLoading } from "@/lib/use-demo-loading";
 import shell from "../dashboard/page.module.css";
 import styles from "./page.module.css";
 
@@ -30,12 +32,12 @@ const primaryNav = [
   { label: "Dashboard", icon: "grid" as IconName, href: "/dashboard" },
   { label: "Sites", icon: "sites" as IconName, href: "/sites" },
   { label: "Evidence", icon: "clipboard" as IconName, count: "12" },
-  { label: "Issues", icon: "alert" as IconName, count: "5" },
-  { label: "Contracts", icon: "contract" as IconName },
+  { label: "Issues", icon: "alert" as IconName, count: "5", href: "/issues" },
+  { label: "Contracts", icon: "contract" as IconName, href: "/contracts" },
   { label: "Reports", icon: "file" as IconName },
 ];
 const workspaceNav = [
-  { label: "Audit history", icon: "activity" as IconName },
+  { label: "Audit history", icon: "activity" as IconName, href: "/audit-history" },
   { label: "Team & roles", icon: "team" as IconName, href: "/team" },
   { label: "Settings", icon: "settings" as IconName },
 ];
@@ -83,6 +85,7 @@ function PermissionValue({ value }: { value: PermissionValue }) {
 }
 
 export default function TeamPage() {
+  const loading = useDemoLoading();
   const [activeTab, setActiveTab] = useState<"members" | "pending" | "roles">("members");
   const [query, setQuery] = useState("");
   const [openRole, setOpenRole] = useState<string | null>(null);
@@ -123,6 +126,7 @@ export default function TeamPage() {
     <section className={shell.main}>
       <header className={shell.topbar}><p className={shell.breadcrumb}>Workspace / Team &amp; roles</p><label className={shell.search}><img src="/assets/dashboard/topbar-search.svg" alt="" /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search sites, evidence, issues…" aria-label="Search sites, evidence, issues" /></label><button className={shell.notification} type="button" aria-label="Notifications"><img src="/assets/dashboard/topbar-bell.svg" alt="" /></button></header>
       <div className={styles.content}>
+        {loading ? <DemoSkeleton variant="team" /> : <>
         <div className={styles.pageHeader}><div><h1>Team &amp; roles</h1><p>Invite people and control what each role can see and do.</p></div><button className={styles.inviteButton} type="button"><img src="/assets/team/invite.svg" alt="" />Invite people</button></div>
         <div className={styles.tabs} role="tablist" aria-label="Team sections">
           <button className={activeTab === "members" ? styles.tabActive : styles.tab} type="button" role="tab" aria-selected={activeTab === "members"} onClick={() => setActiveTab("members")}>Members (8)</button>
@@ -150,6 +154,7 @@ export default function TeamPage() {
             {permissions.map(([label, admin, supervisor, operative]) => <div className={styles.permissionRow} key={label}><span>{label}</span><PermissionValue value={admin} /><PermissionValue value={supervisor} /><PermissionValue value={operative} /></div>)}
           </div>
         </section>
+        </>}
       </div>
     </section>
   </main>;

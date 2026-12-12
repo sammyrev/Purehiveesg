@@ -1,0 +1,244 @@
+.skeletonRoot { display: flex; flex-direction: column; gap: 24px; width: 100%; }
+.line { display: block; background: linear-gradient(100deg, #f1ede8 25%, #faf9f7 42%, #f1ede8 62%); background-size: 300% 100%; animation: shimmer 1.2s ease-in-out infinite; }
+.header { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; }
+.actions { display: flex; align-items: center; gap: 12px; }
+.title { width: 220px; height: 34px; border-radius: 8px; }
+.subtitle { width: 320px; height: 16px; margin-top: 8px; border-radius: 5px; }
+.subtitleLong { width: min(620px, 70vw); height: 16px; margin-top: 8px; border-radius: 5px; }
+.button { width: 124px; height: 40px; border-radius: 999px; }
+.buttonWide { width: 152px; }
+.buttonShort { width: 112px; }
+.stats, .detailStats { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 16px; }
+.card { min-width: 0; border: 1px solid #e4e2eb; border-radius: 16px; background: #fff; }
+.stat { display: flex; min-height: 158px; flex-direction: column; gap: 14px; padding: 20px; }
+.icon { width: 36px; height: 36px; border-radius: 10px; }
+.label { width: 70%; height: 15px; border-radius: 5px; }
+.value { width: 45%; height: 30px; border-radius: 7px; }
+.copy { width: 75%; height: 14px; margin-top: auto; border-radius: 5px; }
+.pipeline { min-height: 160px; padding: 24px; }
+.pipelineTitle { width: 180px; height: 18px; border-radius: 5px; }
+.pipelineSteps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px; margin-top: 26px; }
+.pipelineStep { height: 70px; border-radius: 8px; }
+.dashboardColumns, .detailColumns { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 24px; align-items: start; }
+.column { display: flex; min-width: 0; flex-direction: column; gap: 24px; }
+.largeCard { display: flex; min-height: 200px; flex-direction: column; gap: 14px; padding: 20px 24px; }
+.cardTitle { width: 42%; height: 20px; border-radius: 5px; }
+.cardSubtitle { width: 58%; height: 14px; border-radius: 5px; }
+.row { width: 100%; height: 40px; border-radius: 8px; }
+.tableRow { width: 100%; height: 52px; border-radius: 8px; }
+.photoRows { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 6px; }
+.photo { height: 110px; border-radius: 12px; }
+.filterBar { display: flex; align-items: center; gap: 8px; }
+.filter { width: 120px; height: 40px; border-radius: 999px; }
+.search { width: 240px; height: 40px; margin-left: auto; border-radius: 10px; }
+.table { overflow: hidden; }
+.tableHeader { width: 100%; height: 44px; border-radius: 0; }
+.siteRow, .memberRow { width: 100%; height: 68px; border-radius: 0; border-top: 1px solid #e4e2eb; }
+.breadcrumb { width: 180px; height: 14px; border-radius: 5px; }
+.siteHeader { display: flex; align-items: center; gap: 16px; }
+.siteIcon { width: 56px; height: 56px; flex: 0 0 56px; border-radius: 16px; }
+.siteHeader > div:nth-child(2) { min-width: 0; flex: 1; }
+.siteTitle { width: 260px; height: 28px; border-radius: 7px; }
+.siteMeta { width: 360px; height: 14px; margin-top: 8px; border-radius: 5px; }
+.tabs { width: 470px; height: 42px; border-bottom: 2px solid #e4e2eb; border-radius: 6px 6px 0 0; }
+.detailStats { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.detailStat { min-height: 120px; }
+.evidenceTable { overflow: hidden; }
+.evidenceRow { width: 100%; height: 80px; border-radius: 0; border-top: 1px solid #e4e2eb; }
+.permissions { padding: 24px; }
+.permissionRow { width: 100%; height: 42px; margin-top: 1px; border-radius: 6px; }
+.issuesStats { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; }
+.issuesStat { display: flex; min-height: 116px; flex-direction: column; gap: 16px; padding: 14px 16px; }
+.issueBadge { width: 122px; height: 24px; border-radius: 999px; }
+.issueCount { width: 42px; height: 32px; margin-top: auto; border-radius: 7px; }
+.issuesFilter { display: flex; align-items: center; gap: 8px; }
+.issueChip { width: 108px; height: 32px; border-radius: 999px; }
+.issueSelect { width: 110px; height: 40px; margin-left: auto; border-radius: 10px; }
+.issueSelect + .issueSelect { margin-left: 0; }
+.issueSearch { width: 230px; height: 40px; border-radius: 10px; }
+.issuesTable { overflow: hidden; }
+.issueTableHeader { width: 100%; height: 44px; border-radius: 0; }
+.issueTableRow { width: 100%; height: 68px; border-top: 1px solid #e4e2eb; border-radius: 0; }
+.issueDetailHeader { display: flex; align-items: center; justify-content: space-between; gap: 24px; }
+.issueDetailTitle { width: min(420px, 55vw); height: 32px; border-radius: 7px; }
+.issueDetailSubtitle { width: min(520px, 65vw); height: 16px; margin-top: 8px; border-radius: 5px; }
+.issueStatusTrack { height: 88px; padding: 16px 24px; }
+.issueDetailColumns { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 24px; align-items: start; }
+.detailQuote { width: 90%; height: 28px; margin-top: 4px; border-radius: 6px; }
+.contractGrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.contractCard { display: flex; min-height: 228px; flex-direction: column; gap: 14px; padding: 20px; }
+.contractCardHeader { display: flex; min-width: 0; align-items: center; gap: 12px; }
+.contractIcon { width: 44px; height: 44px; flex: 0 0 44px; border-radius: 13px; }
+.contractCardHeader > div { min-width: 0; flex: 1; }
+.contractTitle { width: 90%; height: 22px; border-radius: 5px; }
+.contractMeta { width: 100%; height: 14px; margin-top: 6px; border-radius: 5px; }
+.contractBadge { width: 66px; height: 24px; flex: 0 0 66px; border-radius: 999px; }
+.contractStats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-top: 2px; }
+.contractStat { height: 38px; border-radius: 5px; }
+.contractProgressLabel { width: 100%; height: 16px; margin-top: auto; border-radius: 5px; }
+.contractProgress { width: 100%; height: 8px; border-radius: 999px; }
+.contractStatus { width: 100%; height: 32px; border-radius: 10px; }
+.contractDetailHeader { display: flex; align-items: center; gap: 16px; }
+.contractDetailIcon { width: 56px; height: 56px; flex: 0 0 56px; border-radius: 16px; }
+.contractDetailHeader > div:nth-child(2) { min-width: 0; flex: 1; }
+.contractDetailTitle { width: min(300px, 42vw); height: 30px; border-radius: 7px; }
+.contractDetailMeta { width: min(620px, 62vw); height: 14px; margin-top: 8px; border-radius: 5px; }
+.contractDetailStats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+.contractDetailStat { min-height: 154px; }
+.contractDetailToolbar { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; }
+.contractDetailTable { overflow: hidden; }
+.contractCreateColumns { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 24px; align-items: start; }
+.contractForm { display: flex; min-height: 590px; flex-direction: column; gap: 18px; padding: 24px; }
+.formField { width: 100%; height: 44px; border-radius: 10px; }
+.formFieldRow { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.chipRow { width: 60%; height: 32px; border-radius: 999px; }
+.contractAside { display: flex; min-width: 0; flex-direction: column; gap: 16px; }
+.uploadCard { display: flex; min-height: 212px; flex-direction: column; align-items: center; gap: 14px; padding: 24px; }
+.uploadIcon { width: 48px; height: 48px; border-radius: 14px; }
+.uploadTitle { width: 78%; height: 20px; border-radius: 5px; }
+.uploadCopy { width: 100%; height: 32px; border-radius: 5px; }
+.nextCard { display: flex; min-height: 188px; flex-direction: column; gap: 12px; padding: 20px; }
+.nextRow { width: 100%; height: 32px; border-radius: 7px; }
+.contractRequirementsHeader { display: flex; align-items: center; gap: 16px; }
+.contractRequirementsHeader > div:nth-child(2) { min-width: 0; flex: 1; }
+.contractRequirementsIcon { width: 56px; height: 56px; flex: 0 0 56px; border-radius: 16px; }
+.contractRequirementsTitle { width: min(300px, 42vw); height: 28px; border-radius: 7px; }
+.contractRequirementsMeta { width: min(520px, 55vw); height: 14px; margin-top: 8px; border-radius: 5px; }
+.contractRequirementStats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+.contractRequirementStat { min-height: 154px; }
+.requirementsToolbar { display: flex; align-items: center; justify-content: space-between; gap: 24px; }
+.requirementsTitle { width: 180px; height: 20px; border-radius: 5px; }
+.requirementsSubtitle { width: 370px; height: 14px; margin-top: 6px; border-radius: 5px; }
+.requirementsTable { overflow: hidden; }
+.requirementsTableHeader { width: 100%; height: 42px; border-radius: 0; }
+.requirementTableRow { width: 100%; height: 65px; border-top: 1px solid #e4e2eb; border-radius: 0; }
+.requirementDetailHeader { display: flex; align-items: center; gap: 16px; }
+.requirementDetailIcon { width: 56px; height: 56px; flex: 0 0 56px; border-radius: 16px; }
+.requirementDetailHeader > div { min-width: 0; flex: 1; }
+.requirementDetailTitle { width: min(360px, 42vw); height: 32px; border-radius: 7px; }
+.requirementDetailMeta { width: min(620px, 62vw); height: 16px; margin-top: 8px; border-radius: 5px; }
+.requirementDetailCoverage { min-height: 148px; padding: 20px 24px; }
+.requirementDetailHeading { width: 100%; height: 42px; border-radius: 6px; }
+.requirementDetailCalendar { width: 100%; height: 48px; margin-top: 14px; border-radius: 5px; }
+.requirementDetailColumns { display: grid; grid-template-columns: minmax(0, 728px) minmax(300px, 360px); gap: 24px; align-items: start; }
+.requirementDetailLinked { min-height: 435px; padding: 20px 24px; }
+.requirementDetailTable { width: 100%; height: 61px; border-top: 1px solid #e4e2eb; border-radius: 0; }
+.requirementDetailSpec { min-height: 388px; padding: 20px 24px; }
+.missingEvidenceBanner { display: flex; min-height: 64px; align-items: center; gap: 12px; padding: 14px 16px; border-color: #f4d9a6; background: #fff1db; }
+.missingEvidenceIcon { width: 24px; height: 24px; flex: 0 0 24px; border-radius: 8px; }
+.missingEvidenceBannerTitle { width: min(620px, 62vw); height: 16px; border-radius: 5px; }
+.missingEvidenceBannerCopy { width: min(760px, 72vw); height: 13px; margin-top: 5px; border-radius: 5px; }
+.missingEvidenceToolbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.missingEvidenceFilters { display: flex; flex-wrap: wrap; gap: 8px; }
+.missingEvidenceFilter { width: 104px; height: 32px; border-radius: 999px; }
+.missingEvidenceDate { width: 160px; height: 40px; border-radius: 10px; }
+.missingEvidenceTable { overflow: hidden; }
+.missingEvidenceTableHeader { width: 100%; height: 42px; border-radius: 0; }
+.missingEvidenceRow { width: 100%; height: 65px; border-top: 1px solid #e4e2eb; border-radius: 0; }
+.missingEvidenceWays { min-height: 220px; padding: 24px; }
+.missingEvidenceWaysTitle { width: 190px; height: 22px; border-radius: 5px; }
+.missingEvidenceWaysCopy { width: 280px; height: 14px; margin-top: -8px; border-radius: 5px; }
+.missingEvidenceWayGrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-top: 4px; }
+.missingEvidenceWay { height: 112px; border-radius: 14px; }
+.reportsSectionLabel { width: 74px; height: 13px; border-radius: 4px; }
+.dueReportGrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.dueReportCard { min-height: 74px; padding: 14px; border-radius: 12px; }
+.reportsFilters { display: flex; gap: 8px; }
+.reportsFilter { width: 100px; height: 32px; border-radius: 999px; }
+.reportsTable { overflow: hidden; }
+.reportsTableHeader { width: 100%; height: 42px; border-radius: 0; }
+.reportsTableRow { width: 100%; height: 65px; border-top: 1px solid #e4e2eb; border-radius: 0; }
+.reportSelectSiteSkeleton { display: grid; grid-template-columns: 240px minmax(0, 1fr) 300px; gap: 32px; align-items: start; }
+.reportStepsSkeleton { display: flex; flex-direction: column; gap: 8px; }
+.reportStepSkeleton { height: 64px; padding: 12px; border-radius: 12px; }
+.reportStepSkeletonIdle { width: 100%; height: 52px; border-radius: 12px; }
+.reportStepBodySkeleton { display: flex; flex-direction: column; gap: 18px; }
+.reportSelectTitle { width: min(360px, 72%); height: 34px; border-radius: 7px; }
+.reportSelectSubtitle { width: min(320px, 68%); height: 16px; margin-top: -10px; border-radius: 5px; }
+.reportOptionSkeleton { min-height: 68px; padding: 14px 16px; border-radius: 14px; }
+.reportContinueSkeleton { width: 92px; height: 40px; margin-top: -2px; margin-left: auto; border-radius: 999px; }
+.reportContractActionsSkeleton { display: flex; align-items: center; justify-content: space-between; padding-top: 8px; }
+.reportBackSkeleton { width: 58px; height: 40px; border-radius: 999px; }
+.reportPeriodChipsSkeleton { display: flex; gap: 8px; }
+.reportPeriodChipsSkeleton > span { width: 74px; height: 32px; border-radius: 999px; }
+.reportDateRowSkeleton { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.reportDateRowSkeleton > span { height: 70px; border-radius: 10px; }
+.reportPeriodAlertSkeleton { min-height: 64px; padding: 14px 16px; border-radius: 12px; }
+.reportSectionLabelSkeleton { width: 152px; height: 18px; border-radius: 5px; }
+.reportPhotoChipsSkeleton { width: 286px; height: 32px; border-radius: 999px; }
+.reportPreviewSkeleton { width: 124px; height: 40px; margin-left: auto; border-radius: 999px; }
+.reportPreviewSkeletonRoot { display: flex; flex-direction: column; gap: 24px; width: 100%; }
+.reportPreviewHeaderSkeleton { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; }
+.reportPreviewHeaderSkeleton > div { display: flex; min-width: 0; flex: 1; flex-direction: column; gap: 8px; }
+.reportPreviewTitleSkeleton { width: min(560px, 70%); height: 34px; border-radius: 7px; }
+.reportPreviewSubtitleSkeleton { width: min(420px, 60%); height: 16px; border-radius: 5px; }
+.reportEditSkeleton { width: 114px; height: 40px; border-radius: 999px; }
+.reportPreviewLayoutSkeleton { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 24px; align-items: start; }
+.reportPreviewStageSkeleton { display: flex; min-height: 820px; flex-direction: column; align-items: center; gap: 16px; padding: 32px; border-radius: 16px; }
+.reportPaperSkeleton { width: min(600px, 100%); min-height: 700px; padding: 36px 40px; border-radius: 0; }
+.reportPaperHeaderSkeleton { width: 100%; height: 48px; border-bottom: 1px solid #e4e2eb; border-radius: 0; }
+.reportPaperTitleSkeleton { width: 90%; height: 48px; margin-top: 2px; border-radius: 6px; }
+.reportStatsSkeleton { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.reportStatsSkeleton > span { height: 56px; border-radius: 10px; }
+.reportPaperSectionSkeleton { width: 42%; height: 18px; margin-top: 2px; border-radius: 5px; }
+.reportTableSkeleton { width: 100%; height: 190px; border-radius: 8px; }
+.reportPhotosSkeleton { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.reportPhotosSkeleton > span { height: 84px; border-radius: 12px; }
+.reportPagerSkeleton { width: 118px; height: 32px; border-radius: 999px; }
+.reportExportSkeleton { display: flex; flex-direction: column; gap: 16px; }
+.reportExportCardSkeleton { min-height: 180px; padding: 20px 24px; border-radius: 16px; }
+.reportSummarySkeleton { min-height: 238px; padding: 20px; border-radius: 16px; }
+.reportSummaryTitle { width: 120px; height: 22px; border-radius: 5px; }
+.reportSummaryRow { width: 100%; height: 38px; border-radius: 7px; }
+.auditAlert { width: 100%; height: 64px; border-radius: 12px; }
+.auditFilters { display: flex; align-items: center; gap: 8px; }
+.auditFilter { width: 112px; height: 40px; border-radius: 10px; }
+.auditSearch { width: 260px; height: 40px; margin-left: auto; border-radius: 10px; }
+.auditTable { overflow: hidden; }
+.auditHeader { width: 100%; height: 42px; border-radius: 0; }
+.auditRow { width: 100%; height: 68px; border-top: 1px solid #e4e2eb; border-radius: 0; }
+
+@keyframes shimmer { 0% { background-position: 100% 0; } 100% { background-position: -100% 0; } }
+
+@media (max-width: 1100px) {
+  .stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .issuesStats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .dashboardColumns, .detailColumns, .issueDetailColumns, .contractCreateColumns { grid-template-columns: minmax(0, 1fr) 320px; }
+  .reportSelectSiteSkeleton { grid-template-columns: 190px minmax(0, 1fr) 260px; gap: 24px; }
+  .contractRequirementStats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 850px) {
+  .header { align-items: flex-start; flex-direction: column; }
+  .stats, .detailStats, .issuesStats, .contractGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .dashboardColumns, .detailColumns, .issueDetailColumns, .contractCreateColumns { grid-template-columns: 1fr; }
+  .reportSelectSiteSkeleton { grid-template-columns: 170px minmax(0, 1fr); }
+  .reportSummarySkeleton { display: none; }
+  .reportPreviewLayoutSkeleton { grid-template-columns: 1fr; }
+  .reportExportSkeleton { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .contractRequirementsHeader, .requirementsToolbar, .contractDetailHeader, .contractDetailToolbar { align-items: flex-start; flex-direction: column; }
+  .contractRequirementsHeader .actions, .requirementsToolbar .actions { width: 100%; }
+  .contractRequirementStats, .contractDetailStats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .pipelineSteps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .filterBar, .issuesFilter { flex-wrap: wrap; }
+  .search { margin-left: 0; }
+}
+
+@media (max-width: 560px) {
+  .stats, .detailStats, .issuesStats, .contractGrid { grid-template-columns: 1fr; }
+  .contractRequirementStats, .contractDetailStats { grid-template-columns: 1fr; }
+  .actions { width: 100%; }
+  .actions .button { flex: 1; }
+  .pipelineSteps { grid-template-columns: 1fr; }
+  .photoRows { grid-template-columns: 1fr; }
+  .photo { height: 80px; }
+  .reportSelectSiteSkeleton { display: flex; flex-direction: column; }
+  .reportStepsSkeleton { width: 100%; flex-direction: row; overflow: hidden; }
+  .reportStepSkeleton, .reportStepSkeletonIdle { flex: 0 0 160px; }
+  .reportPreviewHeaderSkeleton { align-items: flex-start; flex-direction: column; }
+  .reportPreviewTitleSkeleton, .reportPreviewSubtitleSkeleton { width: 82%; }
+  .reportPreviewLayoutSkeleton { display: flex; flex-direction: column; }
+  .reportPreviewStageSkeleton { width: 100%; min-height: 0; padding: 16px; }
+  .reportPaperSkeleton { padding: 24px 20px; }
+  .reportExportSkeleton { display: flex; width: 100%; }
+}

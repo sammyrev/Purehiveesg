@@ -3,6 +3,8 @@
 
 import Link from "next/link";
 import { useMemo, useState, type ReactNode } from "react";
+import DemoSkeleton from "@/components/DemoSkeleton";
+import { useDemoLoading } from "@/lib/use-demo-loading";
 import { SiteTabs } from "@/components/SiteTabs";
 import styles from "./page.module.css";
 
@@ -31,13 +33,13 @@ const primaryNav = [
   { label: "Dashboard", icon: "grid" as IconName, href: "/dashboard" },
   { label: "Sites", icon: "sites" as IconName, href: "/sites" },
   { label: "Evidence", icon: "clipboard" as IconName, count: "12" },
-  { label: "Issues", icon: "alert" as IconName, count: "5" },
-  { label: "Contracts", icon: "contract" as IconName },
+  { label: "Issues", icon: "alert" as IconName, count: "5", href: "/issues" },
+  { label: "Contracts", icon: "contract" as IconName, href: "/contracts" },
   { label: "Reports", icon: "file" as IconName },
 ];
 
 const workspaceNav = [
-  { label: "Audit history", icon: "activity" as IconName },
+  { label: "Audit history", icon: "activity" as IconName, href: "/audit-history" },
   { label: "Team & roles", icon: "team" as IconName },
   { label: "Settings", icon: "settings" as IconName },
 ];
@@ -83,6 +85,7 @@ function EvidenceBadge({ type, children }: { type: "requirement" | EvidenceStatu
 }
 
 export default function EvidencePage() {
+  const loading = useDemoLoading();
   const [activeFilter, setActiveFilter] = useState<FilterKey>("all");
   const [dateOpen, setDateOpen] = useState(false);
   const [dateRange, setDateRange] = useState("1 – 8 Dec 2025");
@@ -107,6 +110,7 @@ export default function EvidencePage() {
       <header className={styles.topbar}><p className={styles.breadcrumb}>Sites / Canary Wharf Tower / Evidence</p><label className={styles.globalSearch}><img src="/assets/site-detail/search.svg" alt="" /><input placeholder="Search sites, evidence, issues…" aria-label="Search sites, evidence, issues" /></label><button className={styles.notification} type="button" aria-label="Notifications"><img src="/assets/site-detail/bell.svg" alt="" /></button></header>
 
       <div className={styles.content}>
+        {loading ? <DemoSkeleton variant="evidence" /> : <>
         <div className={styles.breadcrumbRow}><Link href="/sites">Sites</Link><img src="/assets/site-detail/chevron-right.svg" alt="" /><Link href="/sites/canary-wharf-tower">Canary Wharf Tower</Link></div>
         <div className={styles.siteHeader}>
           <div className={styles.siteIconTile}><img src="/assets/site-detail/building.svg" alt="" /></div>
@@ -118,6 +122,7 @@ export default function EvidencePage() {
         <div className={styles.filterRow}><div className={styles.filterChips}>{filters.map((filter) => <button className={`${styles.filterChip} ${activeFilter === filter.key ? styles.filterChipActive : ""}`} key={filter.key} type="button" onClick={() => setActiveFilter(filter.key)}>{filter.label}</button>)}</div><div className={styles.filterActions}><div className={styles.datePicker}><button className={styles.dateButton} type="button" aria-haspopup="listbox" aria-expanded={dateOpen} onClick={() => setDateOpen((open) => !open)}><img src="/assets/site-detail/calendar.svg" alt="" /><span>{dateRange}</span><img src="/assets/site-detail/chevron-down.svg" alt="" /></button>{dateOpen ? <div className={styles.dateMenu} role="listbox">{["1 – 8 Dec 2025", "24 Nov – 1 Dec 2025", "17 – 24 Nov 2025"].map((option) => <button key={option} type="button" role="option" aria-selected={option === dateRange} onClick={() => { setDateRange(option); setDateOpen(false); }}>{option}</button>)}</div> : null}</div><button className={styles.exportButton} type="button"><img src="/assets/site-detail/export.svg" alt="" />Export</button></div></div>
 
         <div className={styles.groups}>{visibleGroups.map((group) => <section className={styles.dayGroup} key={group.label}><div className={styles.dayHeader}>{group.label}</div>{group.items.map((item, index) => <button className={`${styles.evidenceRow} ${index === group.items.length - 1 ? styles.evidenceRowLast : ""}`} key={`${group.label}-${item.title}-${item.time}`} type="button"><span className={styles.photoPlaceholder}><img className={styles.evidencePhoto} src={item.photoSrc} alt={`${item.title} evidence`} /></span><span className={styles.evidenceCopy}><strong>{item.title}</strong><small>{item.detail}</small></span><span className={styles.personCell}><span className={styles.evidenceAvatar}>{item.initials}</span><span>{item.person}</span></span><span className={styles.timeCell}>{item.time}</span><span className={styles.requirementCell}><EvidenceBadge type={item.requirement === "Not mapped" ? "not-mapped" : "requirement"}>{item.requirement}</EvidenceBadge></span><span className={styles.statusCell}><EvidenceBadge type={item.status}>{item.status[0].toUpperCase() + item.status.slice(1)}</EvidenceBadge></span><img className={styles.rowChevron} src="/assets/site-detail/evidence-chevron-right.svg" alt="" /></button>)}</section>)}</div>
+        </>}
       </div>
     </section>
   </main>;

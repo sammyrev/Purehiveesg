@@ -3,6 +3,8 @@
 
 import Link from "next/link";
 import { useMemo, useState, type ReactNode } from "react";
+import DemoSkeleton from "@/components/DemoSkeleton";
+import { useDemoLoading } from "@/lib/use-demo-loading";
 import styles from "./page.module.css";
 
 type IconName = "activity" | "alert" | "chevron-down" | "contract" | "file" | "grid" | "logout" | "message" | "settings" | "sites" | "team" | "clipboard";
@@ -30,12 +32,12 @@ const primaryNav = [
   { label: "Dashboard", icon: "grid" as IconName, href: "/dashboard" },
   { label: "Sites", icon: "sites" as IconName, href: "/sites" },
   { label: "Evidence", icon: "clipboard" as IconName, count: "12" },
-  { label: "Issues", icon: "alert" as IconName, count: "5" },
-  { label: "Contracts", icon: "contract" as IconName },
+  { label: "Issues", icon: "alert" as IconName, count: "5", href: "/issues" },
+  { label: "Contracts", icon: "contract" as IconName, href: "/contracts" },
   { label: "Reports", icon: "file" as IconName },
 ];
 const workspaceNav = [
-  { label: "Audit history", icon: "activity" as IconName },
+  { label: "Audit history", icon: "activity" as IconName, href: "/audit-history" },
   { label: "Team & roles", icon: "team" as IconName, href: "/team" },
   { label: "Settings", icon: "settings" as IconName },
 ];
@@ -67,6 +69,7 @@ function SiteRow({ site }: { site: (typeof siteRows)[number] }) {
 }
 
 export default function SitesPage() {
+  const loading = useDemoLoading();
   const [filter, setFilter] = useState<(typeof filterOptions)[number]["key"]>("all");
   const [query, setQuery] = useState("");
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -116,9 +119,11 @@ export default function SitesPage() {
     <section className={styles.main}>
       <header className={styles.topbar}><p className={styles.breadcrumb}>Sites</p><label className={styles.globalSearch}><img src="/assets/dashboard/topbar-search.svg" alt="" /><input placeholder="Search sites, evidence, issues…" aria-label="Search sites, evidence, issues" /></label><button className={styles.notification} type="button" aria-label="Notifications"><img src="/assets/dashboard/topbar-bell.svg" alt="" /></button></header>
       <div className={styles.content}>
+        {loading ? <DemoSkeleton variant="sites" /> : <>
         <div className={styles.pageHeader}><div><h1>Sites</h1><p>Buildings and locations your teams clean. Each site has its own evidence, issues and contract requirements.</p></div><button className={styles.addButton} type="button" onClick={() => setDrawerOpen(true)}><img src="/assets/dashboard/sites-plus.svg" alt="" />Add site</button></div>
         <div className={styles.filters}><div className={styles.filterChips}>{filterOptions.map((option) => <button className={`${styles.filterChip} ${filter === option.key ? styles.filterChipActive : ""}`} key={option.key} type="button" onClick={() => setFilter(option.key)}>{option.label}</button>)}</div><span className={styles.filterSpacer} /><label className={styles.tableSearch}><img src="/assets/dashboard/topbar-search.svg" alt="" /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search sites" aria-label="Search sites" /></label></div>
         <div className={styles.tableScroll}><section className={styles.tableCard}><div className={styles.tableHeader}><span>Site</span><span>Client</span><span>Supervisor</span><span>Evidence coverage</span><span>Open issues</span><span>Last evidence</span><span /></div>{filteredRows.map((site) => <SiteRow key={site.name} site={site} />)}{filteredRows.length === 0 ? <div className={styles.emptyState}>No sites match your search.</div> : null}</section></div>
+        </>}
       </div>
     </section>
     {drawerOpen ? <div className={styles.drawerLayer}>
