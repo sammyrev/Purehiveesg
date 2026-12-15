@@ -630,22 +630,43 @@
   }
 
   .lightbox {
-    padding: 0;
-    align-items: stretch;
+    display: grid;
+    place-items: center;
+    padding: 8px;
   }
 
   .lightboxPanel {
-    width: 100%;
-    max-height: 100dvh;
-    border-radius: 0;
+    width: calc(100vw - 16px);
+    max-width: none;
+    max-height: 96dvh;
+    border-radius: 16px;
   }
 
   .lightboxHeader {
-    padding: 16px;
+    gap: 12px;
+    padding: 16px 18px;
+  }
+
+  .lightboxHeader h2 {
+    font-size: 17px;
+    line-height: 22px;
   }
 
   .lightboxImageWrap {
+    flex: 1;
+    min-height: 0;
     padding: 16px;
+  }
+
+  .lightboxImageWrap img {
+    width: 100%;
+    max-height: calc(96dvh - 110px);
+    object-fit: contain;
+  }
+
+  .lightboxNav {
+    width: 44px;
+    height: 44px;
   }
 
   .lightboxPrevious {
