@@ -4,6 +4,7 @@
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import DemoSkeleton from "@/components/DemoSkeleton";
+import { MobileFooter } from "@/components/MobileFooter";
 import { useDemoLoading } from "@/lib/use-demo-loading";
 import shell from "../dashboard/page.module.css";
 import styles from "./page.module.css";
@@ -183,13 +184,7 @@ export default function TeamPage() {
         </>}
       </div>
       <button className={styles.mobileInviteFloating} type="button"><img src="/assets/team/invite.svg" alt="" />Invite</button>
-      <nav className={styles.mobileBottomNav} aria-label="Primary navigation">
-        <Link href="/admin/dashboard"><Icon name="home" size={22} /><span>Home</span></Link>
-        <Link href="/admin/sites"><Icon name="sites" size={22} /><span>Sites</span></Link>
-        <Link href="/admin/issues"><Icon name="alert" size={22} /><span>Issues</span></Link>
-        <Link href="/admin/contracts"><Icon name="contract" size={22} /><span>Contracts</span></Link>
-        <button className={styles.mobileBottomActive} type="button"><Icon name="more" size={22} /><span>More</span></button>
-      </nav>
+      <MobileFooter active="more" />
     </section>
   </main>;
 }

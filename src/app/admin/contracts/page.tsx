@@ -4,6 +4,7 @@
 import Link from "next/link";
 import { useMemo, useState, type ReactNode } from "react";
 import DemoSkeleton from "@/components/DemoSkeleton";
+import { MobileFooter } from "@/components/MobileFooter";
 import { useDemoLoading } from "@/lib/use-demo-loading";
 import shell from "../dashboard/page.module.css";
 import styles from "./page.module.css";
@@ -115,5 +116,6 @@ export default function ContractsPage() {
         </>}
       </div>
     </section>
+    <MobileFooter active="contracts" />
   </main>;
 }

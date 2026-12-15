@@ -4,6 +4,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import DemoSkeleton from "@/components/DemoSkeleton";
+import { MobileFooter } from "@/components/MobileFooter";
 import { useDemoLoading } from "@/lib/use-demo-loading";
 import { SiteTabs } from "@/components/SiteTabs";
 import styles from "./page.module.css";
@@ -266,13 +267,7 @@ export default function CanaryWharfTowerPage() {
         </>}
       </div>
     </section>
-    <nav className={styles.mobileSiteNav} aria-label="Mobile site navigation">
-      <Link href="/admin/dashboard"><Icon name="grid" size={20} /><span>Home</span></Link>
-      <Link className={styles.mobileSiteNavActive} href="/admin/sites"><Icon name="sites" size={20} /><span>Sites</span></Link>
-      <Link href="/admin/issues"><Icon name="alert" size={20} /><span>Issues</span></Link>
-      <Link href="/admin/contracts"><Icon name="contract" size={20} /><span>Contracts</span></Link>
-      <button type="button"><Icon name="more" size={20} /><span>More</span></button>
-    </nav>
+    <MobileFooter active="sites" />
     {selectedEvidence ? <div className={styles.lightbox} role="dialog" aria-modal="true" aria-labelledby="evidence-preview-title"><button className={styles.lightboxScrim} type="button" aria-label="Close image preview" onClick={() => setSelectedEvidence(null)} /><div className={styles.lightboxPanel}><header className={styles.lightboxHeader}><div><h2 id="evidence-preview-title">{selectedEvidence.title}</h2><p>Recent evidence from Canary Wharf Tower · {selectedEvidenceIndex + 1} of {recentEvidence.length}</p></div><button className={styles.lightboxClose} type="button" aria-label="Close image preview" onClick={() => setSelectedEvidence(null)}>×</button></header><div className={styles.lightboxImageWrap}><button className={`${styles.lightboxNav} ${styles.lightboxPrevious}`} type="button" aria-label="Previous image" onClick={() => moveEvidence(-1)} disabled={selectedEvidenceIndex === 0}><img src="/assets/site-detail/evidence-chevron-right.svg" alt="" /></button><img src={selectedEvidence.src} alt={selectedEvidence.alt} /><button className={`${styles.lightboxNav} ${styles.lightboxNext}`} type="button" aria-label="Next image" onClick={() => moveEvidence(1)} disabled={selectedEvidenceIndex === recentEvidence.length - 1}><img src="/assets/site-detail/evidence-chevron-right.svg" alt="" /></button></div></div></div> : null}
     {editOpen ? <div className={styles.editLayer}>
       <button className={styles.editScrim} type="button" aria-label="Close edit site drawer" onClick={closeEdit} />

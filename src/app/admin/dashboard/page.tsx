@@ -4,6 +4,7 @@
 import Link from "next/link";
 import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
 import DemoSkeleton from "@/components/DemoSkeleton";
+import { MobileFooter } from "@/components/MobileFooter";
 import { useDemoLoading } from "@/lib/use-demo-loading";
 import styles from "./page.module.css";
 
@@ -114,14 +115,6 @@ function CardHeader({ title, mobileTitle, copy, link, mobileLink, href }: { titl
     </div>
   );
 }
-
-const mobileNav = [
-  { label: "Home", icon: "grid" as IconName, active: true },
-  { label: "Sites", icon: "sites" as IconName },
-  { label: "Issues", icon: "alert" as IconName },
-  { label: "Contracts", icon: "contract" as IconName },
-  { label: "More", icon: "more" as IconName },
-];
 
 export default function DashboardPage() {
   const [periodOpen, setPeriodOpen] = useState(false);
@@ -234,9 +227,7 @@ export default function DashboardPage() {
         </>}
       </div>
     </section>
-    <nav className={styles.mobileDashboardNav} aria-label="Mobile dashboard navigation">
-      {mobileNav.map((item) => <button className={`${styles.mobileNavItem} ${item.active ? styles.mobileNavItemActive : ""}`} key={item.label} type="button"><Icon name={item.icon} size={20} /><span>{item.label}</span></button>)}
-    </nav>
+    <MobileFooter active="home" />
     {feedbackOpen ? <div className={styles.modalScrim} role="presentation" onMouseDown={() => setFeedbackOpen(false)}>
       <section className={styles.feedbackModal} role="dialog" aria-modal="true" aria-labelledby="feedback-title" onMouseDown={(event) => event.stopPropagation()}>
         <header className={styles.feedbackModalHeader}>

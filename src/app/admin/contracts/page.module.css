@@ -57,7 +57,7 @@
 }
 
 @media (max-width: 620px) {
-  .content { padding: 24px 16px 32px; }
+  .content { padding: 24px 16px calc(96px + env(safe-area-inset-bottom)); }
   .filters { align-items: stretch; flex-direction: column; }
   .filterChips { width: 100%; overflow-x: auto; }
   .filterSpacer { display: none; }

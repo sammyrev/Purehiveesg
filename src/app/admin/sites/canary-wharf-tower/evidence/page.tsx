@@ -4,6 +4,7 @@
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import DemoSkeleton from "@/components/DemoSkeleton";
+import { MobileFooter } from "@/components/MobileFooter";
 import { useDemoLoading } from "@/lib/use-demo-loading";
 import { SiteTabs } from "@/components/SiteTabs";
 import styles from "./page.module.css";
@@ -230,12 +231,6 @@ export default function EvidencePage() {
         </>}
       </div>
     </section>
-    <nav className={styles.mobileEvidenceNav} aria-label="Mobile evidence navigation">
-      <Link href="/admin/dashboard"><Icon name="grid" size={20} /><span>Home</span></Link>
-      <Link className={styles.mobileEvidenceNavActive} href="/admin/sites"><Icon name="sites" size={20} /><span>Sites</span></Link>
-      <Link href="/admin/issues"><Icon name="alert" size={20} /><span>Issues</span></Link>
-      <Link href="/admin/contracts"><Icon name="contract" size={20} /><span>Contracts</span></Link>
-      <button type="button"><Icon name="more" size={20} /><span>More</span></button>
-    </nav>
+    <MobileFooter active="sites" />
   </main>;
 }
