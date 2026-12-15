@@ -293,7 +293,8 @@
     line-height: 18px;
   }
 
-  .mobileFilterChips .filterChipActive {
+  .mobileFilterChips .filterChipActive,
+  .mobileFilterChips .filterChipActive:hover {
     border-color: #120048;
     background: #120048;
     color: #fff;

@@ -207,7 +207,8 @@
     white-space: nowrap;
   }
 
-  .mobileFilterChipActive {
+  .mobileFilterChipActive,
+  .mobileFilterChipActive:hover {
     border-color: #120048;
     background: #120048;
     color: #fff;
