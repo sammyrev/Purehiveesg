@@ -38,17 +38,28 @@
 }
 
 .checkboxVisual {
-  display: block;
+  display: flex;
   width: 22px;
   height: 22px;
-  border: 1.5px solid #cfccda;
+  align-items: center;
+  justify-content: center;
   border-radius: 6px;
+  background: #407bff;
+}
+
+.checkboxVisual img {
+  display: block;
+  width: 14px;
+  height: 14px;
+}
+
+.checkbox input:not(:checked) + .checkboxVisual {
+  border: 1px solid #cfccda;
   background: #fff;
 }
 
-.checkbox input:checked + .checkboxVisual {
-  border-color: #407bff;
-  background: #407bff;
+.checkbox input:not(:checked) + .checkboxVisual img {
+  display: none;
 }
 
 .forgotButton {

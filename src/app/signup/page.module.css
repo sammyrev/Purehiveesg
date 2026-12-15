@@ -691,3 +691,398 @@
     margin-top: 8px;
   }
 }
+
+/* Shared onboarding brand panel refresh */
+.brandPanel {
+  position: relative;
+  flex-basis: 620px;
+  padding: 42px 56px 44px;
+  background:
+    radial-gradient(circle at 86% 22%, rgb(70 96 212 / 56%), transparent 23%),
+    linear-gradient(145deg, #151a5b 0%, #080d42 100%);
+}
+
+.brandPanel::before {
+  position: absolute;
+  top: 118px;
+  right: -90px;
+  width: 270px;
+  height: 270px;
+  border: 24px solid rgb(78 105 234 / 70%);
+  border-radius: 50%;
+  content: "";
+  opacity: 0.78;
+}
+
+.brandContent {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  margin-top: auto;
+}
+
+.illustration {
+  position: relative;
+  display: block;
+  min-height: 300px;
+  padding: 0 0 0 40px;
+}
+
+.illustration::before {
+  position: absolute;
+  bottom: 20px;
+  left: 2px;
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  background: #ffcf99;
+  content: "";
+}
+
+.illustration::after {
+  position: absolute;
+  top: 22px;
+  left: 152px;
+  width: 94px;
+  height: 94px;
+  border-radius: 50%;
+  background: rgb(255 255 255 / 5%);
+  content: "";
+}
+
+.reportCard {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  width: 356px;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.reportHeader {
+  display: flex;
+  width: 190px;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 11px;
+  border-radius: 10px;
+  background: #fff;
+  box-shadow: 0 16px 32px -16px rgb(0 0 0 / 30%);
+}
+
+.reportHeaderIcon {
+  display: inline-flex;
+  width: 24px;
+  height: 24px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 7px;
+  background: #d7f6ec;
+}
+
+.reportHeaderIcon img {
+  width: 16px;
+  height: 16px;
+}
+
+.reportHeaderCopy {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.reportHeaderCopy strong,
+.reportHeaderCopy small,
+.coverageHeader strong,
+.coverageHeader small,
+.coverageRow > span:first-child,
+.verifiedCard strong,
+.verifiedCard small {
+  font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+}
+
+.reportHeaderCopy strong {
+  color: #120048;
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 13px;
+  white-space: nowrap;
+}
+
+.reportHeaderCopy small {
+  color: #8b879a;
+  font-size: 8px;
+  line-height: 11px;
+  white-space: nowrap;
+}
+
+.reportClock {
+  width: 14px;
+  height: 14px;
+  margin-left: auto;
+}
+
+.coverageCard {
+  width: 300px;
+  gap: 12px;
+  padding: 14px 16px;
+  border-radius: 16px;
+  box-shadow: 0 24px 48px -12px rgb(0 0 0 / 26%);
+}
+
+.coverageHeader {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.coverageHeader > span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.coverageHeader strong {
+  color: #120048;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 14px;
+}
+
+.coverageHeader small {
+  color: #8b879a;
+  font-size: 8px;
+  line-height: 11px;
+}
+
+.coverageHeader b {
+  color: #120048;
+  font-family: "Bricolage Grotesque", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  font-size: 28px;
+  font-weight: 500;
+  letter-spacing: -0.7px;
+  line-height: 30px;
+}
+
+.coverageWeek,
+.coverageRow {
+  display: grid;
+  grid-template-columns: 1fr repeat(5, 18px);
+  align-items: center;
+  gap: 6px;
+}
+
+.coverageWeek {
+  margin: 4px 0 3px;
+  color: #8b879a;
+  font-size: 8px;
+  line-height: 10px;
+  text-align: center;
+}
+
+.coverageWeek span:first-child {
+  text-align: left;
+}
+
+.coverageRows {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.coverageRow > span:first-child {
+  overflow: hidden;
+  color: #55516a;
+  font-size: 9px;
+  line-height: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.coverageChecks {
+  display: contents;
+}
+
+.coverageChecks i {
+  display: inline-flex;
+  width: 16px;
+  height: 16px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 5px;
+  font-family: Arial, sans-serif;
+  font-size: 9px;
+  font-style: normal;
+  font-weight: 700;
+  line-height: 16px;
+}
+
+.coverageDone {
+  background: #d7f6ec;
+  color: #05664d;
+}
+
+.coveragePartial {
+  background: #fde9d3;
+  color: #775e43;
+}
+
+.verifiedCard {
+  display: inline-flex;
+  width: 176px;
+  align-items: center;
+  gap: 8px;
+  margin-left: 78px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: #fff;
+  box-shadow: 0 16px 32px -16px rgb(0 0 0 / 30%);
+}
+
+.verifiedCard > img {
+  width: 18px;
+  height: 18px;
+}
+
+.verifiedCard > span {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.verifiedCard strong {
+  color: #120048;
+  font-size: 9px;
+  font-weight: 600;
+  line-height: 12px;
+  white-space: nowrap;
+}
+
+.verifiedCard small {
+  color: #8b879a;
+  font-size: 8px;
+  line-height: 10px;
+}
+
+.brandCopy {
+  position: relative;
+  z-index: 1;
+  margin-top: 24px;
+}
+
+.brandCopy h1 {
+  font-size: 38px;
+  letter-spacing: -1.1px;
+  line-height: 42px;
+}
+
+.brandCopy p {
+  max-width: 430px;
+  margin-top: 12px;
+  font-size: 13px;
+  line-height: 20px;
+}
+
+.processRow {
+  gap: 6px;
+  margin-top: 20px;
+}
+
+.processItem {
+  gap: 6px;
+}
+
+.processItem > img {
+  width: 12px;
+  height: 12px;
+}
+
+.processPill {
+  display: flex;
+  width: auto !important;
+  min-width: 60px;
+  height: 42px;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 1px;
+  padding: 5px 8px;
+  border: 1px solid rgb(194 213 255 / 36%);
+  border-radius: 8px;
+  background: rgb(255 255 255 / 8%);
+  color: #fff;
+}
+
+.processPill strong {
+  font-size: 9px;
+  font-weight: 600;
+  line-height: 11px;
+}
+
+.processPill small {
+  color: #c2d5ff;
+  font-size: 7px;
+  line-height: 9px;
+  white-space: nowrap;
+}
+
+.processPill.verify {
+  min-width: 86px;
+}
+
+.processPill.map {
+  min-width: 91px;
+}
+
+.processPill.report {
+  min-width: 84px;
+}
+
+@media (max-width: 1180px) and (min-width: 901px) {
+  .brandPanel {
+    flex-basis: 50%;
+    padding-right: 40px;
+    padding-left: 40px;
+  }
+
+  .illustration {
+    padding-left: 0;
+    transform: scale(0.9);
+    transform-origin: left bottom;
+  }
+
+  .brandCopy h1 {
+    font-size: 34px;
+    line-height: 38px;
+  }
+
+  .processPill small {
+    display: none;
+  }
+}
+
+@media (max-width: 900px) and (min-width: 701px) {
+  .brandPanel {
+    flex-basis: auto;
+    min-height: 420px;
+    padding: 32px 24px 40px;
+  }
+
+  .brandContent {
+    margin-top: 40px;
+  }
+
+  .illustration {
+    padding-left: 0;
+  }
+}
+
+@media (max-width: 700px) {
+  .brandPanel {
+    display: none;
+  }
+}

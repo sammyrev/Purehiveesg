@@ -1,3 +1,4 @@
+/* eslint-disable @next/next/no-img-element -- Local SVG checkbox asset from the signup design. */
 "use client";
 
 import Link from "next/link";
@@ -82,7 +83,9 @@ export default function RoleLoginPage({ role }: { role: RoleLogin }) {
                   checked={rememberMe}
                   onChange={(event) => setRememberMe(event.target.checked)}
                 />
-                <span className={authStyles.checkboxVisual} aria-hidden="true" />
+                <span className={authStyles.checkboxVisual} aria-hidden="true">
+                  <img src="/assets/signup/check.svg" alt="" />
+                </span>
               </span>
               <span>Keep me signed in</span>
             </label>
