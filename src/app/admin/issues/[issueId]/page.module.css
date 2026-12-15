@@ -4,9 +4,25 @@
 .breadcrumbRow a:hover { color: #2f66e8; }
 .issueHeader { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 16px; }
 .issueHeaderCopy { display: flex; min-width: 0; flex: 1; flex-direction: column; gap: 6px; }
-.issueTitleRow { display: flex; min-width: 0; align-items: center; gap: 10px; }
-.issueTitleRow h1 { margin: 0; overflow: hidden; color: #120048; font-family: "Bricolage Grotesque", "Helvetica Neue", Helvetica, Arial, sans-serif; font-size: 28px; font-weight: 500; letter-spacing: -0.5px; line-height: 34px; text-overflow: ellipsis; white-space: nowrap; }
+.issueTitle { margin: 0; overflow: hidden; color: #120048; font-family: "Bricolage Grotesque", "Helvetica Neue", Helvetica, Arial, sans-serif; font-size: 28px; font-weight: 500; letter-spacing: -0.5px; line-height: 34px; text-overflow: ellipsis; white-space: nowrap; }
+.issueBadgeRow { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .issueHeaderCopy p { margin: 0; color: #55516a; font-size: 14px; line-height: 20px; }
+.issueSubtitleDesktop { display: block; }
+.issueSubtitleMobile { display: none; }
+
+@media (min-width: 621px) {
+  .issueHeaderCopy {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: 10px;
+    row-gap: 6px;
+  }
+
+  .issueTitle { flex: 0 1 auto; max-width: 100%; }
+  .issueBadgeRow { flex: 0 0 auto; }
+  .issueSubtitleDesktop { flex: 0 0 100%; }
+}
 .badge { display: inline-flex; max-width: 100%; align-items: center; gap: 6px; height: 24px; padding: 0 10px; border-radius: 999px; font-size: 12px; font-weight: 500; line-height: 16px; white-space: nowrap; }
 .badge i { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
 .badgeWarning { background: #fff1db; color: #985e12; }
@@ -19,21 +35,52 @@
 .secondaryButton:hover, .moreButton:hover { background: #f8f6f4; }
 .moreButton { width: 40px; height: 40px; border: 1px solid #cfccda; border-radius: 999px; background: #fff; color: #55516a; }
 .moreButton img { display: block; width: 18px; height: 18px; }
-.statusTrack { display: flex; width: 100%; align-items: center; gap: 8px; padding: 16px 24px; border: 1px solid #e4e2eb; border-radius: 16px; background: #fff; }
+.statusTrack {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 8px;
+  padding: 16px 24px;
+  border: 1px solid #e4e2eb;
+  border-radius: 16px;
+  background: #fff;
+}
 .trackItem { display: flex; min-width: 0; flex: 0 1 auto; align-items: center; gap: 8px; }
 .trackMarker { display: inline-flex; width: 24px; height: 24px; flex: 0 0 24px; align-items: center; justify-content: center; border-radius: 999px; font-size: 12px; font-weight: 500; line-height: 16px; }
 .trackDone { background: #0fa37c; color: #fff; }
 .trackCurrent { background: #ffb246; color: #120048; }
-.trackFuture { background: transparent; color: #8b879a; }
-.trackMarker.trackFuture { background: #f3f2f6; }
+.trackFuture { color: #8b879a; }
+.trackMarker.trackFuture { background: #f3f2f6; color: #8b879a; }
 .trackCopy { display: flex; min-width: 0; flex-direction: column; gap: 0; white-space: nowrap; }
 .trackCopy strong { color: #120048; font-size: 12px; font-weight: 500; line-height: 16px; }
 .trackCopy small { color: #8b879a; font-size: 12px; line-height: 16px; }
 .trackFuture strong { color: #8b879a; }
 .trackLine { height: 2px; min-width: 20px; flex: 1; background: #0fa37c; }
 .trackLineFuture { background: #e4e2eb; }
-.columns { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 24px; align-items: start; }
-.leftColumn, .rightColumn { display: flex; min-width: 0; flex-direction: column; gap: 24px; }
+.mobileProgress { display: none; }
+.columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 380px;
+  grid-template-rows: auto auto;
+  gap: 24px;
+  align-items: start;
+}
+.leftColumn {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 24px;
+  grid-column: 1;
+  grid-row: 1 / span 2;
+}
+.detailsCard {
+  grid-column: 2;
+  grid-row: 1;
+}
+.activityCard {
+  grid-column: 2;
+  grid-row: 2;
+}
 .card { display: flex; min-width: 0; flex-direction: column; gap: 16px; padding: 20px 24px; border: 1px solid #e4e2eb; border-radius: 16px; background: #fff; }
 .cardHeader { display: flex; min-width: 0; align-items: flex-start; justify-content: space-between; gap: 12px; }
 .cardHeader > div { min-width: 0; flex: 1; }
@@ -173,6 +220,12 @@
 .rejectConfirm { border: 0; background: #d82b18; color: #fff; }
 .rejectConfirm:hover { background: #b42318; }
 
+.mobileIssueTop,
+.mobileMoreWrap,
+.mobileMoreScrim,
+.mobileMoreMenu,
+.mobileActionBar { display: none; }
+
 @media (max-width: 1180px) {
   .content { padding-right: 24px; padding-left: 24px; }
   .columns { grid-template-columns: minmax(0, 1fr) 320px; }
@@ -182,18 +235,331 @@
   .issueHeaderCopy { width: 100%; }
   .issueActions { width: 100%; }
   .secondaryButton { flex: 1; }
-  .columns { grid-template-columns: 1fr; }
-  .statusTrack { overflow-x: auto; }
-  .trackItem { flex: 0 0 auto; }
+  .columns {
+    grid-template-columns: 1fr;
+    grid-template-rows: none;
+  }
+  .leftColumn,
+  .detailsCard,
+  .activityCard {
+    grid-column: auto;
+    grid-row: auto;
+  }
 }
 @media (max-width: 620px) {
-  .content { padding: 24px 16px 32px; }
-  .issueTitleRow { align-items: flex-start; flex-wrap: wrap; }
-  .issueTitleRow h1 { width: 100%; font-size: 24px; line-height: 30px; white-space: normal; }
-  .statusTrack { padding: 14px 16px; }
-  .photoRow { margin-right: -8px; }
-  .reviewActions { flex-direction: column-reverse; }
-  .rejectButton, .approveButton { width: 100%; }
+  .content {
+    box-sizing: border-box;
+    gap: 14px;
+    width: 100%;
+    max-width: 100%;
+    overflow-x: hidden;
+    padding: 0 16px calc(96px + env(safe-area-inset-bottom));
+  }
+
+  .breadcrumbRow { display: none; }
+
+  .mobileIssueTop {
+    display: grid;
+    grid-template-columns: 36px minmax(0, 1fr) 36px;
+    align-items: center;
+    gap: 8px;
+    min-height: 36px;
+    padding: 40px 0 8px;
+  }
+
+  .mobileIssueTop h1 {
+    margin: 0;
+    overflow: hidden;
+    color: #120048;
+    font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+    font-size: 17px;
+    font-weight: 600;
+    letter-spacing: -0.2px;
+    line-height: 22px;
+    text-align: center;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .mobileBack,
+  .mobileMore {
+    display: inline-flex;
+    width: 36px;
+    height: 36px;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    border-radius: 999px;
+    color: #120048;
+    cursor: pointer;
+    text-decoration: none;
+  }
+
+  .mobileBack {
+    border: 1px solid #e4e2eb;
+    background: #fff;
+  }
+
+  .mobileMore {
+    border: 0;
+    background: transparent;
+    color: #55516a;
+  }
+
+  .issueHeader {
+    align-items: stretch;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .issueHeaderCopy {
+    gap: 8px;
+  }
+
+  .issueTitle {
+    font-size: 24px;
+    letter-spacing: -0.4px;
+    line-height: 28px;
+    white-space: normal;
+  }
+
+  .issueBadgeRow {
+    gap: 8px;
+  }
+
+  .issueSubtitleDesktop { display: none; }
+
+  .issueSubtitleMobile {
+    display: block;
+    color: #8b879a;
+    font-size: 13px;
+    line-height: 18px;
+  }
+
+  .issueActions { display: none; }
+
+  .mobileMoreWrap {
+    position: relative;
+    z-index: 16;
+    display: flex;
+    justify-content: flex-end;
+  }
+
+  .mobileMoreScrim {
+    position: fixed;
+    z-index: 15;
+    inset: 0;
+    display: block;
+    border: 0;
+    background: transparent;
+    cursor: default;
+  }
+
+  .mobileMoreMenu {
+    position: absolute;
+    top: calc(100% + 6px);
+    right: 0;
+    z-index: 16;
+    display: flex;
+    min-width: 168px;
+    flex-direction: column;
+    padding: 6px;
+    border: 1px solid #e4e2eb;
+    border-radius: 12px;
+    background: #fff;
+    box-shadow: 0 12px 28px rgb(18 0 71 / 14%);
+  }
+
+  .mobileMoreMenu button {
+    display: flex;
+    width: 100%;
+    align-items: center;
+    padding: 10px 12px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: #120048;
+    cursor: pointer;
+    font: 500 14px/18px "Helvetica Neue", Helvetica, Arial, sans-serif;
+    text-align: left;
+  }
+
+  .mobileMoreMenu button:hover,
+  .mobileMoreMenu button:focus-visible {
+    background: #f3f2f6;
+  }
+
+  .statusTrack { display: none; }
+
+  .mobileProgress {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .mobileProgressTrack {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 4px;
+  }
+
+  .mobileProgressTrack i {
+    display: block;
+    height: 6px;
+    border-radius: 999px;
+  }
+
+  .mobileProgressDone { background: #0fa37c; }
+  .mobileProgressCurrent { background: #ffb246; }
+  .mobileProgressFuture { background: #e4e2eb; }
+
+  .mobileProgress small {
+    color: #8b879a;
+    font-size: 12px;
+    line-height: 16px;
+  }
+
+  .columns {
+    display: flex;
+    width: 100%;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .leftColumn {
+    width: 100%;
+    gap: 14px;
+  }
+
+  .detailsCard,
+  .activityCard {
+    width: 100%;
+  }
+
+  .card {
+    width: 100%;
+    gap: 12px;
+    padding: 16px;
+    border-radius: 14px;
+  }
+
+  .cardHeader {
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .cardHeader > div {
+    min-width: 0;
+    flex: 1 1 160px;
+  }
+
+  .originalPhotoRow {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    overflow: visible;
+  }
+
+  .originalPhotoRow .evidenceImageWrap {
+    min-width: 0;
+    width: 100%;
+  }
+
+  .originalPhotoRow .evidenceImageButton,
+  .originalPhotoRow .evidenceImage {
+    width: 100%;
+  }
+
+  .originalPhotoRow .evidenceImage {
+    height: auto;
+    aspect-ratio: 1 / 1;
+  }
+
+  .resolutionPhotoRow {
+    gap: 10px;
+    margin: 0 -4px;
+    padding: 0 4px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .resolutionPhotoRow::-webkit-scrollbar { display: none; }
+
+  .resolutionPhotoRow .evidenceImageWrap,
+  .resolutionPhotoRow .resolutionImageWrap {
+    min-width: 148px;
+    width: 148px;
+    flex: 0 0 148px;
+  }
+
+  .resolutionPhotoRow .evidenceImage,
+  .resolutionPhotoRow .resolutionImage {
+    width: 148px;
+    height: 110px;
+  }
+
+  .quote {
+    font-size: 14px;
+    line-height: 20px;
+  }
+
+  .reviewActions {
+    display: none;
+  }
+
+  .detailsList > div {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 4px;
+    padding: 12px 0;
+  }
+
+  .detailsList dt {
+    width: auto;
+    flex: none;
+  }
+
+  .mobileActionBar {
+    position: fixed;
+    z-index: 14;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+    border-top: 1px solid #e4e2eb;
+    background: #fff;
+  }
+
+  .mobileReject,
+  .mobileApprove {
+    display: inline-flex;
+    height: 48px;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 0 12px;
+    border-radius: 999px;
+    cursor: pointer;
+    font: 500 14px/18px inherit;
+  }
+
+  .mobileReject {
+    border: 1px solid #cfccda;
+    background: #fff;
+    color: #120048;
+  }
+
+  .mobileApprove {
+    border: 0;
+    background: #407bff;
+    color: #fff;
+  }
+
   .lightbox { padding: 16px; }
   .lightboxPanel { width: 100%; max-height: calc(100dvh - 32px); }
   .lightboxHeader { padding: 16px; }
@@ -202,13 +568,12 @@
   .lightboxNext { right: 8px; }
   .rejectModalLayer { padding: 16px; }
   .rejectModalHeader, .rejectModalBody { padding-right: 16px; padding-left: 16px; }
-  .rejectModalFooter { padding-right: 16px; padding-left: 16px; }
-  .rejectModalFooter { flex-direction: column-reverse; }
+  .rejectModalFooter { padding-right: 16px; padding-left: 16px; flex-direction: column-reverse; }
   .rejectCancel, .rejectConfirm { width: 100%; }
   .assignModalHeader, .assignModalBody { padding-right: 16px; padding-left: 16px; }
-  .assignModalFooter { padding-right: 16px; padding-left: 16px; }
+  .assignModalFooter { padding-right: 16px; padding-left: 16px; flex-direction: column-reverse; }
   .assignIssueSummary { align-items: flex-start; }
   .assignMediumBadge { margin-left: auto; }
-  .assignModalFooter { flex-direction: column-reverse; }
   .assignCancel, .assignConfirm { width: 100%; }
+  .assignDueRow { grid-template-columns: 1fr; }
 }
