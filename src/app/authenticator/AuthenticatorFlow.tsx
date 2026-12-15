@@ -13,6 +13,7 @@ const totpSecret = manualSetupKey.replace(/-/g, "");
 const totpUri = `otpauth://totp/${encodeURIComponent("PureHive ESG")}:${encodeURIComponent("demo.admin@purehive.test")}?secret=${totpSecret}&issuer=${encodeURIComponent("PureHive ESG")}&algorithm=SHA1&digits=6&period=30`;
 const backupCodes = ["PH7K-4D2Q", "9M3F-X8LA", "Q6TR-2VNP", "K4DW-7H9C", "B8ZM-5QRL", "N2GX-6K4P", "R7CT-3WFM", "L5VP-8J2S"];
 const keypadKeys = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "", "0", "backspace"] as const;
+type AuthRole = "admin" | "supervisor" | "operator";
 
 function CopyIcon() {
   return (
@@ -97,7 +98,7 @@ function CodeInput({ value, onChange, onKeyDown, onPaste, inputRef, index }: {
   );
 }
 
-function VerifyFlow({ name }: { name: string }) {
+function VerifyFlow({ name, role }: { name: string; role: AuthRole }) {
   const router = useRouter();
   const [digits, setDigits] = useState(["2", "4", "6", "8", "", ""]);
   const [formMessage, setFormMessage] = useState("");
@@ -151,6 +152,8 @@ function VerifyFlow({ name }: { name: string }) {
     submittingRef.current = true;
     router.push("/admin/dashboard");
   };
+
+  const switchAccountPath = role === "supervisor" ? "/supervisor/login" : role === "operator" ? "/operator/login" : "/login";
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -228,7 +231,7 @@ function VerifyFlow({ name }: { name: string }) {
       </div>
 
       <p className={styles.switchAccount}>
-        Not {name}? <Link href="/login">Switch account</Link>
+        Not {name}? <Link href={switchAccountPath}>Switch account</Link>
       </p>
     </form>
   );
@@ -416,13 +419,13 @@ function SetupFlow() {
   );
 }
 
-export default function AuthenticatorFlow({ mode, name }: { mode: "verify" | "setup"; name: string }) {
+export default function AuthenticatorFlow({ mode, name, role = "admin" }: { mode: "verify" | "setup"; name: string; role?: AuthRole }) {
   return (
     <div className={styles.page}>
       <AuthBrandPanel />
       <main className={styles.formArea}>
         <MobileAuthHeader />
-        {mode === "setup" ? <SetupFlow /> : <VerifyFlow name={name} />}
+        {mode === "setup" ? <SetupFlow /> : <VerifyFlow name={name} role={role} />}
       </main>
     </div>
   );

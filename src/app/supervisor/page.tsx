@@ -38,11 +38,22 @@ function InviteCard() {
   );
 }
 
+const demoPassword = "PureHiveDemo123!";
+
 export default function SupervisorPage() {
+  const [showPasswords, setShowPasswords] = useState(false);
+  const [password, setPassword] = useState(demoPassword);
+  const [confirmation, setConfirmation] = useState(demoPassword);
   const [formMessage, setFormMessage] = useState("");
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+
+    if (password !== confirmation) {
+      setFormMessage("Passwords do not match.");
+      return;
+    }
+
     setFormMessage("You’re in — your supervisor workspace is ready.");
   };
 
@@ -95,14 +106,43 @@ export default function SupervisorPage() {
               <input
                 id="supervisor-password"
                 name="password"
-                type="password"
-                defaultValue="PureHiveDemo123!"
+                type={showPasswords ? "text" : "password"}
+                value={password}
+                onChange={(event) => {
+                  setPassword(event.target.value);
+                  setFormMessage("");
+                }}
                 minLength={8}
                 autoComplete="new-password"
                 required
               />
               <small>At least 8 characters, with a number</small>
             </label>
+
+            <label className={styles.field} htmlFor="supervisor-confirm-password">
+              <span>Confirm password</span>
+              <input
+                id="supervisor-confirm-password"
+                name="confirmation"
+                type={showPasswords ? "text" : "password"}
+                value={confirmation}
+                onChange={(event) => {
+                  setConfirmation(event.target.value);
+                  setFormMessage("");
+                }}
+                minLength={8}
+                autoComplete="new-password"
+                required
+              />
+            </label>
+
+            <button
+              className={styles.showPasswordsButton}
+              type="button"
+              onClick={() => setShowPasswords((current) => !current)}
+            >
+              {showPasswords ? "Hide passwords" : "Show passwords"}
+            </button>
           </div>
 
           <button className={styles.submitButton} type="submit">

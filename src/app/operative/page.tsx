@@ -22,11 +22,22 @@ function InviteCard() {
   );
 }
 
+const demoPassword = "PureHiveDemo123!";
+
 export default function OperativePage() {
+  const [showPasswords, setShowPasswords] = useState(false);
+  const [password, setPassword] = useState(demoPassword);
+  const [confirmation, setConfirmation] = useState(demoPassword);
   const [formMessage, setFormMessage] = useState("");
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+
+    if (password !== confirmation) {
+      setFormMessage("Passwords do not match.");
+      return;
+    }
+
     setFormMessage("You’re in — your operative workspace is ready.");
   };
 
@@ -72,22 +83,48 @@ export default function OperativePage() {
               />
             </label>
 
-            <label className={styles.field} htmlFor="operative-pin">
-              <span>Create a 6-digit PIN</span>
+            <label className={styles.field} htmlFor="operative-password">
+              <span>Password</span>
               <input
-                id="operative-pin"
-                name="pin"
-                type="password"
-                defaultValue="246810"
-                inputMode="numeric"
-                pattern="[0-9]{6}"
-                minLength={6}
-                maxLength={6}
+                id="operative-password"
+                name="password"
+                type={showPasswords ? "text" : "password"}
+                value={password}
+                onChange={(event) => {
+                  setPassword(event.target.value);
+                  setFormMessage("");
+                }}
+                minLength={8}
                 autoComplete="new-password"
                 required
               />
-              <small>Faster than a password when you&apos;re wearing gloves</small>
+              <small>At least 8 characters, with a number</small>
             </label>
+
+            <label className={styles.field} htmlFor="operative-confirm-password">
+              <span>Confirm password</span>
+              <input
+                id="operative-confirm-password"
+                name="confirmation"
+                type={showPasswords ? "text" : "password"}
+                value={confirmation}
+                onChange={(event) => {
+                  setConfirmation(event.target.value);
+                  setFormMessage("");
+                }}
+                minLength={8}
+                autoComplete="new-password"
+                required
+              />
+            </label>
+
+            <button
+              className={styles.showPasswordsButton}
+              type="button"
+              onClick={() => setShowPasswords((current) => !current)}
+            >
+              {showPasswords ? "Hide passwords" : "Show passwords"}
+            </button>
           </div>
 
           <button className={styles.submitButton} type="submit">
