@@ -36,7 +36,7 @@ function Icon({ name, size = 18 }: { name: IconName; size?: number }) {
 const primaryNav = [
   { label: "Dashboard", icon: "grid" as IconName, href: "/admin/dashboard" },
   { label: "Sites", icon: "sites" as IconName, href: "/admin/sites" },
-  { label: "Evidence", icon: "clipboard" as IconName, count: "12" },
+  { label: "Evidence", icon: "clipboard" as IconName, count: "12", href: "/admin/evidence" },
   { label: "Issues", icon: "alert" as IconName, count: "5", href: "/admin/issues" },
   { label: "Contracts", icon: "contract" as IconName, href: "/admin/contracts" },
   { label: "Reports", icon: "file" as IconName },

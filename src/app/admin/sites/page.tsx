@@ -7,7 +7,7 @@ import DemoSkeleton from "@/components/DemoSkeleton";
 import { useDemoLoading } from "@/lib/use-demo-loading";
 import styles from "./page.module.css";
 
-type IconName = "activity" | "alert" | "chevron-down" | "contract" | "file" | "grid" | "logout" | "message" | "settings" | "sites" | "team" | "clipboard";
+type IconName = "activity" | "alert" | "chevron-down" | "contract" | "file" | "grid" | "logout" | "message" | "more" | "settings" | "sites" | "team" | "clipboard";
 
 const iconPaths: Record<IconName, ReactNode> = {
   activity: <path d="M4 13h4l2-8 4 14 2-6h4" />,
@@ -18,6 +18,7 @@ const iconPaths: Record<IconName, ReactNode> = {
   grid: <path d="M4 4h6v6H4V4Zm10 0h6v6h-6V4ZM4 14h6v6H4v-6Zm10 0h6v6h-6v-6Z" />,
   logout: <path d="M10 5H5v14h5m5-4 4-3-4-3m4 3H9" />,
   message: <path d="M4 5h16v11H8l-4 4V5Zm4 5h8m-8 3h5" />,
+  more: <path d="M5 12h.01M12 12h.01M19 12h.01" strokeWidth="2.4" />,
   settings: <path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8Zm0-5v2m0 14v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M3 12h2m14 0h2M4.9 19.1l1.4-1.4m11.4-11.4 1.4-1.4" />,
   sites: <path d="M4 20V7l8-4 8 4v13M8 10h1m3 0h1m3 0h1M8 14h1m3 0h1m3 0h1M9 20v-3h6v3" />,
   team: <path d="M16 19v-1.5a3.5 3.5 0 0 0-3.5-3.5h-5A3.5 3.5 0 0 0 4 17.5V19m6-9a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm6-5a3 3 0 0 1 0 5m2 9v-1.5a3.5 3.5 0 0 0-2.5-3.35" />,
@@ -31,7 +32,7 @@ function Icon({ name, size = 18 }: { name: IconName; size?: number }) {
 const primaryNav = [
   { label: "Dashboard", icon: "grid" as IconName, href: "/admin/dashboard" },
   { label: "Sites", icon: "sites" as IconName, href: "/admin/sites" },
-  { label: "Evidence", icon: "clipboard" as IconName, count: "12" },
+  { label: "Evidence", icon: "clipboard" as IconName, count: "12", href: "/admin/evidence" },
   { label: "Issues", icon: "alert" as IconName, count: "5", href: "/admin/issues" },
   { label: "Contracts", icon: "contract" as IconName, href: "/admin/contracts" },
   { label: "Reports", icon: "file" as IconName },
@@ -66,6 +67,12 @@ function NavItem({ label, icon, count, href, active = false }: { label: string; 
 function SiteRow({ site }: { site: (typeof siteRows)[number] }) {
   const content = <><div className={styles.siteCell}><span className={styles.siteIcon}><img src="/assets/dashboard/sites-building.svg" alt="" /></span><span className={styles.siteCopy}><strong>{site.name}</strong><small>{site.address}</small></span></div><span className={styles.cellText}>{site.client}</span><div className={styles.supervisorCell}><span className={styles.supervisorAvatar}>{site.initials}</span><span>{site.supervisor}</span></div><div className={styles.coverageCell}><span className={styles.progressTrack}><i className={site.coverage >= 90 ? styles.progressSuccess : site.coverage < 75 ? styles.progressDanger : styles.progressWarning} style={{ width: `${site.coverage}%` }} /></span><strong>{site.coverage}%</strong></div><div className={styles.issuesCell}>{site.issueTone === "none" ? <span className={styles.noIssues}>{site.issues}</span> : <span className={`${styles.issueBadge} ${site.issueTone === "danger" ? styles.issueBadgeDanger : styles.issueBadgeWarning}`}><img src={`/assets/dashboard/${site.issueTone === "danger" ? "sites-dot-danger.svg" : "sites-dot.svg"}`} alt="" />{site.issues}</span>}</div><span className={`${styles.cellText} ${site.last === "Yesterday" ? styles.mutedText : ""}`}>{site.last}</span><span className={styles.rowChevron}><img src="/assets/dashboard/sites-chevron-right.svg" alt="" /></span></>;
   return site.name === "Canary Wharf Tower" ? <Link className={styles.tableRow} href="/admin/sites/canary-wharf-tower">{content}</Link> : <div className={styles.tableRow}>{content}</div>;
+}
+
+function MobileSiteCard({ site }: { site: (typeof siteRows)[number] }) {
+  const coverageClass = site.coverage >= 90 ? styles.progressSuccess : site.coverage < 75 ? styles.progressDanger : styles.progressWarning;
+  const content = <><div className={styles.mobileSiteCardTop}><span className={styles.mobileSiteIcon}><img src="/assets/dashboard/sites-building.svg" alt="" /></span><span className={styles.mobileSiteCopy}><strong>{site.name}</strong><small>{site.client} · {site.supervisor}</small></span>{site.issueTone === "none" ? <span className={styles.mobileSiteChevron}><img src="/assets/dashboard/sites-chevron-right.svg" alt="" /></span> : <span className={`${styles.mobileIssueBadge} ${site.issueTone === "danger" ? styles.issueBadgeDanger : styles.issueBadgeWarning}`}><img src={`/assets/dashboard/${site.issueTone === "danger" ? "sites-dot-danger.svg" : "sites-dot.svg"}`} alt="" />{site.issues}</span>}</div><div className={styles.mobileCoverage}><span className={styles.mobileProgressTrack}><i className={coverageClass} style={{ width: `${site.coverage}%` }} /></span><strong>{site.coverage}%</strong></div></>;
+  return site.name === "Canary Wharf Tower" ? <Link className={styles.mobileSiteCard} href="/admin/sites/canary-wharf-tower">{content}</Link> : <article className={styles.mobileSiteCard}>{content}</article>;
 }
 
 export default function SitesPage() {
@@ -120,12 +127,40 @@ export default function SitesPage() {
       <header className={styles.topbar}><p className={styles.breadcrumb}>Sites</p><label className={styles.globalSearch}><img src="/assets/dashboard/topbar-search.svg" alt="" /><input placeholder="Search sites, evidence, issues…" aria-label="Search sites, evidence, issues" /></label><button className={styles.notification} type="button" aria-label="Notifications"><img src="/assets/dashboard/topbar-bell.svg" alt="" /></button></header>
       <div className={styles.content}>
         {loading ? <DemoSkeleton variant="sites" /> : <>
+        <header className={styles.mobileSitesHeader}>
+          <h1>Sites</h1>
+          <button type="button" aria-label="More site options"><Icon name="more" size={20} /></button>
+        </header>
+        <div className={styles.mobileSitesControls}>
+          <label className={styles.mobileSiteSearch}>
+            <img src="/assets/dashboard/topbar-search.svg" alt="" />
+            <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search sites" aria-label="Search sites" />
+          </label>
+          <div className={styles.mobileFilterChips}>
+            {filterOptions.map((option) => (
+              <button
+                className={`${styles.filterChip} ${filter === option.key ? styles.filterChipActive : ""}`}
+                key={option.key}
+                type="button"
+                onClick={() => setFilter(option.key)}
+              >
+                {option.key === "all" ? "All · 12" : option.key === "attention" ? "Needs attention · 3" : option.label.split(" · ")[0]}
+              </button>
+            ))}
+          </div>
+        </div>
+        <div className={styles.mobileSiteList}>
+          {filteredRows.map((site) => <MobileSiteCard key={site.name} site={site} />)}
+          {filteredRows.length === 0 ? <div className={styles.emptyState}>No sites match your search.</div> : null}
+        </div>
         <div className={styles.pageHeader}><div><h1>Sites</h1><p>Buildings and locations your teams clean. Each site has its own evidence, issues and contract requirements.</p></div><button className={styles.addButton} type="button" onClick={() => setDrawerOpen(true)}><img src="/assets/dashboard/sites-plus.svg" alt="" />Add site</button></div>
         <div className={styles.filters}><div className={styles.filterChips}>{filterOptions.map((option) => <button className={`${styles.filterChip} ${filter === option.key ? styles.filterChipActive : ""}`} key={option.key} type="button" onClick={() => setFilter(option.key)}>{option.label}</button>)}</div><span className={styles.filterSpacer} /><label className={styles.tableSearch}><img src="/assets/dashboard/topbar-search.svg" alt="" /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search sites" aria-label="Search sites" /></label></div>
         <div className={styles.tableScroll}><section className={styles.tableCard}><div className={styles.tableHeader}><span>Site</span><span>Client</span><span>Supervisor</span><span>Evidence coverage</span><span>Open issues</span><span>Last evidence</span><span /></div>{filteredRows.map((site) => <SiteRow key={site.name} site={site} />)}{filteredRows.length === 0 ? <div className={styles.emptyState}>No sites match your search.</div> : null}</section></div>
         </>}
       </div>
     </section>
+    <button className={styles.mobileAddButton} type="button" onClick={() => setDrawerOpen(true)}><img src="/assets/dashboard/sites-plus.svg" alt="" />Add site</button>
+    <nav className={styles.mobileSitesNav} aria-label="Mobile Sites navigation"><Link href="/admin/dashboard"><Icon name="grid" size={20} /><span>Home</span></Link><Link className={styles.mobileSitesNavActive} href="/admin/sites"><Icon name="sites" size={20} /><span>Sites</span></Link><Link href="/admin/issues"><Icon name="alert" size={20} /><span>Issues</span></Link><Link href="/admin/contracts"><Icon name="contract" size={20} /><span>Contracts</span></Link><button type="button"><Icon name="more" size={20} /><span>More</span></button></nav>
     {drawerOpen ? <div className={styles.drawerLayer}>
       <button className={styles.scrim} type="button" aria-label="Close add site drawer" onClick={closeDrawer} />
       <aside className={styles.drawer} role="dialog" aria-modal="true" aria-labelledby="add-site-title">

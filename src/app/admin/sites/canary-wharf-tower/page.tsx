@@ -32,7 +32,7 @@ function Icon({ name, size = 18 }: { name: IconName; size?: number }) {
 const primaryNav = [
   { label: "Dashboard", icon: "grid" as IconName, href: "/admin/dashboard" },
   { label: "Sites", icon: "sites" as IconName, href: "/admin/sites" },
-  { label: "Evidence", icon: "clipboard" as IconName, count: "12" },
+  { label: "Evidence", icon: "clipboard" as IconName, count: "12", href: "/admin/evidence" },
   { label: "Issues", icon: "alert" as IconName, count: "5", href: "/admin/issues" },
   { label: "Contracts", icon: "contract" as IconName, href: "/admin/contracts" },
   { label: "Reports", icon: "file" as IconName },
@@ -157,7 +157,7 @@ export default function CanaryWharfTowerPage() {
             </section>
 
             <section className={`${styles.card} ${styles.evidenceCard}`}>
-              <div className={styles.cardHeader}><div><h2>Recent evidence</h2><p>Latest photos from this site</p></div><button className={styles.textLink} type="button">All evidence<img src="/assets/site-detail/chevron-right-small.svg" alt="" /></button></div>
+              <div className={styles.cardHeader}><div><h2>Recent evidence</h2><p>Latest photos from this site</p></div><Link className={styles.textLink} href="/admin/sites/canary-wharf-tower/evidence">All evidence<img src="/assets/site-detail/chevron-right-small.svg" alt="" /></Link></div>
               <div className={styles.photoGrid}>{recentEvidence.map((item, index) => <button className={styles.photoButton} key={`${item.title}-${index}`} type="button" aria-label={`View ${item.alt} in full size`} onClick={() => setSelectedEvidence(item)}><img className={styles.evidencePhoto} src={item.src} alt={item.alt} /></button>)}</div>
             </section>
           </div>

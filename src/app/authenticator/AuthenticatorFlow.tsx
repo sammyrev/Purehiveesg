@@ -84,7 +84,7 @@ function CodeInput({ value, onChange, onKeyDown, onPaste, inputRef, index }: {
     <input
       ref={inputRef}
       className={styles.codeInput}
-      aria-label={`PIN digit ${index + 1}`}
+      aria-label={`Authenticator code digit ${index + 1}`}
       inputMode="numeric"
       maxLength={1}
       type="text"
@@ -158,7 +158,7 @@ function VerifyFlow({ name, role }: { name: string; role: AuthRole }) {
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (digits.some((digit) => !digit)) {
-      setFormMessage("Enter all 6 digits of your PIN.");
+      setFormMessage("Enter all 6 digits of your authenticator code.");
       return;
     }
 
@@ -182,10 +182,10 @@ function VerifyFlow({ name, role }: { name: string; role: AuthRole }) {
     <form className={`${styles.form} ${styles.verifyForm}`} onSubmit={handleSubmit}>
       <div className={styles.formHeader}>
         <h1>Good morning, {name}</h1>
-        <p>Enter your 6-digit PIN to continue.</p>
+        <p>Enter the 6-digit code from your authenticator app.</p>
       </div>
 
-      <div className={styles.pinField} aria-label="PIN">
+      <div className={styles.pinField} aria-label="Authenticator code">
         <div className={styles.pinRow}>
           {digits.map((digit, index) => (
             <span key={index} className={`${styles.pinSlot} ${digit ? styles.pinSlotFilled : ""} ${index === activeIndex ? styles.pinSlotActive : ""}`}>
@@ -208,7 +208,7 @@ function VerifyFlow({ name, role }: { name: string; role: AuthRole }) {
 
       {formMessage ? <p className={styles.formMessage} role="status">{formMessage}</p> : null}
 
-      <div className={styles.keypad} aria-label="PIN keypad">
+      <div className={styles.keypad} aria-label="Authenticator code keypad">
         {keypadKeys.map((key, index) => {
           if (!key) {
             return <span key={`spacer-${index}`} className={styles.keypadSpacer} />;

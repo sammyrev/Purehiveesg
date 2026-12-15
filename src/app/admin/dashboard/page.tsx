@@ -10,7 +10,7 @@ import styles from "./page.module.css";
 type IconName =
   | "activity" | "alert" | "arrow-right" | "bell" | "building" | "calendar" | "camera" | "check"
   | "chevron-down" | "chevron-right" | "clipboard" | "contract" | "file" | "grid" | "image" | "link"
-  | "logout" | "message" | "search" | "send" | "settings" | "sites" | "team" | "x";
+  | "logout" | "message" | "more" | "search" | "send" | "settings" | "sites" | "team" | "x";
 
 const iconPaths: Record<IconName, ReactNode> = {
   activity: <path d="M4 13h4l2-8 4 14 2-6h4" />,
@@ -31,6 +31,7 @@ const iconPaths: Record<IconName, ReactNode> = {
   link: <path d="m10 13.5 4-4m-7 7-1 1a3.5 3.5 0 0 1-5-5l3-3a3.5 3.5 0 0 1 5 0m2-2 1-1a3.5 3.5 0 0 1 5 5l-3 3a3.5 3.5 0 0 1-5 0" />,
   logout: <path d="M10 5H5v14h5m5-4 4-3-4-3m4 3H9" />,
   message: <path d="M4 5h16v11H8l-4 4V5Zm4 5h8m-8 3h5" />,
+  more: <path d="M5 12h.01M12 12h.01M19 12h.01" strokeWidth="2.4" />,
   search: <path d="m20 20-4.5-4.5m2-4.5a6.5 6.5 0 1 1-13 0 6.5 6.5 0 0 1 13 0Z" />,
   send: <path d="m3 4 18 8-18 8 4-8-4-8Zm4 8h14" />,
   settings: <path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8Zm0-5v2m0 14v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M3 12h2m14 0h2M4.9 19.1l1.4-1.4m11.4-11.4 1.4-1.4" />,
@@ -50,17 +51,17 @@ const primaryNav = [
 ];
 const workspaceNav = [{ label: "Audit history", icon: "activity" as IconName, href: "/admin/audit-history" }, { label: "Team & roles", icon: "team" as IconName, href: "/admin/team" }, { label: "Settings", icon: "settings" as IconName }];
 const stats = [
-  { label: "Active sites", value: "12", copy: "2 added this month", iconSrc: "/assets/dashboard/active-sites.svg", tone: "brand" },
-  { label: "Evidence submitted", value: "486", copy: "+14% vs last week", iconSrc: "/assets/dashboard/evidence-submitted.svg", tone: "brand" },
-  { label: "Outstanding issues", value: "7", copy: "2 overdue", iconSrc: "/assets/dashboard/outstanding-issues.svg", tone: "danger" },
-  { label: "Awaiting verification", value: "18", copy: "Oldest: 26 hrs", iconSrc: "/assets/dashboard/awaiting-verification.svg", tone: "warning" },
-  { label: "Missing contract evidence", value: "9", copy: "Across 4 contracts", iconSrc: "/assets/dashboard/missing-contract.svg", tone: "danger" },
+  { label: "Active sites", mobileLabel: "Active sites", value: "12", copy: "2 added this month", mobileCopy: "2 new", iconSrc: "/assets/dashboard/active-sites.svg", tone: "brand" },
+  { label: "Evidence submitted", mobileLabel: "Evidence", value: "486", copy: "+14% vs last week", mobileCopy: "+14%", iconSrc: "/assets/dashboard/evidence-submitted.svg", tone: "brand" },
+  { label: "Outstanding issues", mobileLabel: "Issues", value: "7", copy: "2 overdue", mobileCopy: "2 overdue", iconSrc: "/assets/dashboard/outstanding-issues.svg", tone: "danger" },
+  { label: "Awaiting verification", mobileLabel: "To verify", value: "18", copy: "Oldest: 26 hrs", mobileCopy: "Oldest 26h", iconSrc: "/assets/dashboard/awaiting-verification.svg", tone: "warning" },
+  { label: "Missing contract evidence", mobileLabel: "Missing", value: "9", copy: "Across 4 contracts", mobileCopy: "4 contracts", iconSrc: "/assets/dashboard/missing-contract.svg", tone: "danger" },
 ];
 const pipelineSteps = [
-  { label: "CAPTURE", value: "486", copy: "records this week", action: "View evidence" },
-  { label: "VERIFY", value: "18", copy: "awaiting supervisor review", action: "Review now" },
-  { label: "MAP", value: "9", copy: "requirements missing evidence", action: "Fix gaps" },
-  { label: "REPORT", value: "3", copy: "client reports due this week", action: "Build report" },
+  { label: "CAPTURE", mobileLabel: "Capture", value: "486", copy: "records this week", mobileCopy: "records", action: "View evidence" },
+  { label: "VERIFY", mobileLabel: "Verify", value: "18", copy: "awaiting supervisor review", mobileCopy: "awaiting review", action: "Review now" },
+  { label: "MAP", mobileLabel: "Map", value: "9", copy: "requirements missing evidence", mobileCopy: "missing evidence", action: "Fix gaps" },
+  { label: "REPORT", mobileLabel: "Report", value: "3", copy: "client reports due this week", mobileCopy: "due this week", action: "Build report" },
 ];
 const gapRows = [
   { title: "Daily washroom inspection", meta: "Canary Wharf Tower · Meridian Facilities", count: "5 of 7 evidenced", progress: 71, tone: "warning" },
@@ -94,12 +95,13 @@ function NavItem({ label, icon, count, href, active = false }: { label: string; 
   const content = <><Icon name={icon} size={20} /><span>{label}</span>{count ? <small>{count}</small> : null}</>;
   return href ? <Link className={`${styles.navItem} ${active ? styles.navItemActive : ""}`} href={href}>{content}</Link> : <button className={`${styles.navItem} ${active ? styles.navItemActive : ""}`} type="button">{content}</button>;
 }
-function CardHeader({ title, copy, link, href }: { title: string; copy?: string; link?: string; href?: string }) {
-  const linkContent = <>{link}<Icon name="chevron-right" size={14} /></>;
+function CardHeader({ title, mobileTitle, copy, link, mobileLink, href }: { title: string; mobileTitle?: string; copy?: string; link?: string; mobileLink?: string; href?: string }) {
+  const titleContent = mobileTitle ? <><span className={styles.desktopCardTitle}>{title}</span><span className={styles.mobileCardTitle}>{mobileTitle}</span></> : title;
+  const linkContent = <>{mobileLink ? <><span className={styles.desktopCardLink}>{link}</span><span className={styles.mobileCardLink}>{mobileLink}</span></> : link}<Icon name="chevron-right" size={14} /></>;
   return (
     <div className={styles.cardHeader}>
       <div>
-        <h2>{title}</h2>
+        <h2>{titleContent}</h2>
         {copy ? <p>{copy}</p> : null}
       </div>
       {link ? (
@@ -112,6 +114,14 @@ function CardHeader({ title, copy, link, href }: { title: string; copy?: string;
     </div>
   );
 }
+
+const mobileNav = [
+  { label: "Home", icon: "grid" as IconName, active: true },
+  { label: "Sites", icon: "sites" as IconName },
+  { label: "Issues", icon: "alert" as IconName },
+  { label: "Contracts", icon: "contract" as IconName },
+  { label: "More", icon: "more" as IconName },
+];
 
 export default function DashboardPage() {
   const [periodOpen, setPeriodOpen] = useState(false);
@@ -151,14 +161,21 @@ export default function DashboardPage() {
     </aside>
     <section className={styles.main}>
       <header className={styles.topbar}><p className={styles.breadcrumb}>Dashboard</p><label className={styles.search}><img src="/assets/dashboard/topbar-search.svg" alt="" /><input placeholder="Search sites, evidence, issues…" aria-label="Search sites, evidence, issues" /></label><button className={styles.notification} type="button" aria-label="Notifications"><img src="/assets/dashboard/topbar-bell.svg" alt="" /></button></header>
+      <header className={styles.mobileDashboardHeader}>
+        <div>
+          <span>{period}</span>
+          <h1>Morning, Adaeze</h1>
+        </div>
+        <button className={styles.mobileNotification} type="button" aria-label="Notifications"><img src="/assets/dashboard/topbar-bell.svg" alt="" /></button>
+      </header>
       <div className={styles.content}>
         {loading ? <DemoSkeleton variant="dashboard" /> : <>
         <div className={styles.pageHeader}><div><h1>Good morning, Adaeze</h1><p>Here&apos;s what needs your attention across 12 sites.</p></div><div className={styles.headerActions}><div className={styles.periodWrap} ref={periodRef}><button className={styles.periodButton} type="button" aria-haspopup="listbox" aria-expanded={periodOpen} onClick={() => setPeriodOpen((current) => !current)}><Icon name="calendar" size={16} />{period}<Icon name="chevron-down" size={16} /></button>{periodOpen ? <div className={styles.periodMenu} role="listbox">{["This week · 1–7 Dec", "Last week · 24–30 Nov", "This month · December"].map((option) => <button key={option} type="button" role="option" aria-selected={period === option} onClick={() => { setPeriod(option); setPeriodOpen(false); }}>{option}</button>)}</div> : null}</div><button className={styles.primaryButton} type="button"><Icon name="file" size={18} />Generate report</button></div></div>
-        <div className={styles.stats}>{stats.map((stat) => <article className={styles.statCard} key={stat.label}><div className={`${styles.statIcon} ${styles[`tone${stat.tone}`]}`}><img className={styles.statIconImage} src={stat.iconSrc} alt="" /></div><span className={styles.statLabel}>{stat.label}</span><strong>{stat.value}</strong><small>{stat.copy}</small></article>)}</div>
-        <section className={styles.pipeline}>{pipelineSteps.map((step, index) => <Fragment key={step.label}>{index > 0 ? <span className={styles.pipelineChevron} aria-hidden="true"><img src="/assets/dashboard/pipeline-chevron-right.svg" alt="" /></span> : null}<div className={styles.pipelineStep}><div className={styles.pipelineTitle}><span>{index + 1}</span><small>{step.label}</small></div><strong>{step.value}</strong><p>{step.copy}</p><button type="button">{step.action}<img className={styles.pipelineArrow} src="/assets/dashboard/pipeline-arrow-right.svg" alt="" /></button></div></Fragment>)}</section>
+        <div className={styles.stats}>{stats.map((stat) => <article className={styles.statCard} key={stat.label}><div className={`${styles.statIcon} ${styles[`tone${stat.tone}`]}`}><img className={styles.statIconImage} src={stat.iconSrc} alt="" /></div><span className={styles.statLabel}><span className={styles.desktopStatLabel}>{stat.label}</span><span className={styles.mobileStatLabel}>{stat.mobileLabel}</span></span><strong>{stat.value}</strong><small><span className={styles.desktopStatCopy}>{stat.copy}</span><span className={styles.mobileStatCopy}>{stat.mobileCopy}</span></small></article>)}</div>
+        <section className={styles.pipeline}>{pipelineSteps.map((step, index) => <Fragment key={step.label}>{index > 0 ? <span className={styles.pipelineChevron} aria-hidden="true"><img src="/assets/dashboard/pipeline-chevron-right.svg" alt="" /></span> : null}<div className={styles.pipelineStep}><div className={styles.pipelineTitle}><span>{index + 1}</span><small><span className={styles.desktopPipelineLabel}>{step.label}</span><span className={styles.mobilePipelineLabel}>{step.mobileLabel}</span></small></div><div className={styles.pipelineMetric}><strong>{step.value}</strong><p><span className={styles.desktopPipelineCopy}>{step.copy}</span><span className={styles.mobilePipelineCopy}>{step.mobileCopy}</span></p></div><button type="button">{step.action}<img className={styles.pipelineArrow} src="/assets/dashboard/pipeline-arrow-right.svg" alt="" /></button></div></Fragment>)}</section>
         <div className={styles.columns}>
           <div className={styles.leftColumn}>
-            <section className={styles.card}><CardHeader title="Requirements without enough verified evidence this period" link="View all 9" /><div className={styles.gapList}>{gapRows.map((row) => <div className={styles.gapRow} key={row.title}><span className={`${styles.gapIcon} ${styles[`tone${row.tone}`]}`}><Icon name="alert" size={18} /></span><span className={styles.gapCopy}><strong>{row.title}</strong><small>{row.meta}</small></span><span className={styles.gapProgress}><small>{row.count}</small><span><i className={styles[`progress${row.tone}`]} style={{ width: `${row.progress}%` }} /></span></span><button className={styles.outlineButton} type="button">Resolve</button></div>)}</div></section>
+            <section className={styles.card}><CardHeader title="Requirements without enough verified evidence this period" mobileTitle="Missing contract evidence" link="View all 9" mobileLink="View all" /><div className={styles.gapList}>{gapRows.map((row) => <div className={styles.gapRow} key={row.title}><span className={`${styles.gapIcon} ${styles[`tone${row.tone}`]}`}><Icon name="alert" size={18} /></span><span className={styles.gapCopy}><strong>{row.title}</strong><small>{row.meta}</small></span><span className={styles.gapProgress}><small>{row.count}</small><span><i className={styles[`progress${row.tone}`]} style={{ width: `${row.progress}%` }} /></span></span><button className={styles.outlineButton} type="button"><span className={styles.desktopAction}>Resolve</span><span className={styles.mobileAction}>Fix</span></button></div>)}</div></section>
             <section className={styles.card}><CardHeader title="Review queue" copy="18 records submitted by operatives" link="Review queue" /><div className={styles.reviewGrid}>{reviewItems.map((item) => <article className={styles.reviewItem} key={item.title}><div className={styles.photoPlaceholder}><img className={styles.reviewImage} src={item.imageSrc} alt={`${item.title} evidence`} /></div><strong>{item.title}</strong><small>{item.meta}</small><span>{item.byline}</span></article>)}</div></section>
             <section className={`${styles.card} ${styles.tableCard}`}>
               <CardHeader
@@ -194,13 +211,32 @@ export default function DashboardPage() {
             </section>
           </div>
           <div className={styles.rightColumn}>
-            <section className={styles.card}><CardHeader title="Issues" copy="7 open · 2 overdue" link="All" /><div className={styles.issueList}>{issues.map((issue) => <div className={styles.issueRow} key={issue.title}><span className={styles.issueCopy}><strong>{issue.title}</strong><small>{issue.meta}</small></span><span className={`${styles.statusBadge} ${styles[`status${issue.tone}`]}`}><i />{issue.status}</span></div>)}</div></section>
             <section className={styles.card}><CardHeader title="Recent activity" link="Audit log" /><div className={styles.activityList}>{activity.map((item) => <div className={styles.activityRow} key={item.text}><span className={`${styles.activityIcon} ${styles[`tone${item.tone}`]}`}><Icon name={item.icon} size={14} /></span><span><strong>{item.text}</strong><small>{item.time}</small></span></div>)}</div></section>
           </div>
+          <section className={`${styles.card} ${styles.issuesCard}`}>
+            <CardHeader title="Issues" copy="7 open · 2 overdue" link="All" />
+            <div className={styles.issueList}>
+              {issues.map((issue) => (
+                <div className={styles.issueRow} key={issue.title}>
+                  <span className={styles.issueCopy}>
+                    <strong>{issue.title}</strong>
+                    <small>{issue.meta}</small>
+                  </span>
+                  <span className={`${styles.statusBadge} ${styles[`status${issue.tone}`]}`}>
+                    <i />
+                    {issue.status}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </section>
         </div>
         </>}
       </div>
     </section>
+    <nav className={styles.mobileDashboardNav} aria-label="Mobile dashboard navigation">
+      {mobileNav.map((item) => <button className={`${styles.mobileNavItem} ${item.active ? styles.mobileNavItemActive : ""}`} key={item.label} type="button"><Icon name={item.icon} size={20} /><span>{item.label}</span></button>)}
+    </nav>
     {feedbackOpen ? <div className={styles.modalScrim} role="presentation" onMouseDown={() => setFeedbackOpen(false)}>
       <section className={styles.feedbackModal} role="dialog" aria-modal="true" aria-labelledby="feedback-title" onMouseDown={(event) => event.stopPropagation()}>
         <header className={styles.feedbackModalHeader}>
