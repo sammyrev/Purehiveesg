@@ -41,12 +41,38 @@
 .siteIconTile img { display: block; width: 26px; height: 26px; }
 .siteHeaderCopy { min-width: 0; flex: 1; }
 .siteTitleRow { display: flex; align-items: center; gap: 10px; }
+.desktopSiteTitle,
 .siteTitleRow h1 { margin: 0; color: #120048; font-family: "Bricolage Grotesque", "Helvetica Neue", Helvetica, Arial, sans-serif; font-size: 28px; font-weight: 500; letter-spacing: -0.5px; line-height: 34px; }
-.activeBadge { display: inline-flex; height: 24px; align-items: center; gap: 6px; padding: 0 10px; border-radius: 999px; background: #d7f6ec; color: #05664d; font-size: 12px; font-weight: 500; line-height: 16px; }
-.activeBadge img { width: 6px; height: 6px; }
+.mobileSiteTitle { display: none; }
+.mobileMoreWrap,
+.mobileMoreScrim,
+.mobileMoreMenu { display: none; }
+.siteBadgeRow { display: inline-flex; align-items: center; gap: 8px; }
+.activeBadge,
+.contractsBadge { display: inline-flex; height: 24px; align-items: center; gap: 6px; padding: 0 10px; border-radius: 999px; font-size: 12px; font-weight: 500; line-height: 16px; }
+.activeBadge { background: #d7f6ec; color: #05664d; }
+.contractsBadge { display: none; background: #ece8f8; color: #4a3f7a; }
+.activeBadge img,
+.contractsBadge img { width: 6px; height: 6px; }
 .siteMetaRow { display: flex; align-items: center; gap: 16px; margin-top: 6px; color: #55516a; font-size: 14px; line-height: 20px; }
-.siteMetaRow span { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.desktopMeta,
+.mobileMeta { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.mobileMeta { display: none; }
 .siteMetaRow img { display: block; width: 16px; height: 16px; }
+.mobileStatLabel,
+.mobileStatNote,
+.mobileCardTitle,
+.mobileEditTitle,
+.mobileSiteTop,
+.mobileSiteNav,
+.editBack { display: none; }
+.desktopStatLabel,
+.desktopStatNote,
+.desktopCardTitle,
+.desktopCardCopy,
+.desktopRequirementDetail,
+.desktopEditTitle { display: inline; }
+.desktopCardTitle { display: block; }
 .siteActions { display: flex; align-items: center; gap: 16px; }
 .secondaryButton, .primaryButton { display: inline-flex; height: 40px; align-items: center; justify-content: center; gap: 8px; padding: 0 18px; border-radius: 999px; cursor: pointer; font: 500 14px/18px inherit; white-space: nowrap; }
 .secondaryButton { border: 1px solid #cfccda; background: #fff; color: #120048; }
@@ -202,7 +228,7 @@
   .editFormRow { flex-direction: column; gap: 18px; }
 }
 
-@media (max-width: 680px) {
+@media (max-width: 680px) and (min-width: 621px) {
   .sidebar { display: none; }
   .topbar { height: 58px; padding: 0 16px; }
   .breadcrumb { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -223,12 +249,533 @@
 
 @media (max-width: 440px) {
   .globalSearch { display: none; }
-  .siteTitleRow { align-items: flex-start; flex-direction: column; gap: 6px; }
-  .siteTitleRow h1 { font-size: 24px; line-height: 30px; }
   .siteActions { margin-left: 0; }
   .siteActions button { padding: 0 12px; }
-  .statsGrid { grid-template-columns: 1fr; }
-  .statCard { min-height: 140px; }
   .photoGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .qrCard { align-items: flex-start; flex-direction: column; }
+}
+
+@media (max-width: 620px) {
+  .page { background: #f8f6f4; }
+  .sidebar { display: none; }
+  .main {
+    width: 100%;
+    min-height: 100dvh;
+    padding-bottom: calc(72px + env(safe-area-inset-bottom));
+  }
+  .topbar,
+  .breadcrumbRow,
+  .siteIconTile,
+  .editClose,
+  .editCancel,
+  .editSubtitle,
+  .desktopEditTitle,
+  .desktopStatLabel,
+  .desktopCardTitle,
+  .desktopCardCopy { display: none !important; }
+
+  .desktopMeta { display: none !important; }
+
+  .content {
+    gap: 14px;
+    padding: 0 16px calc(96px + env(safe-area-inset-bottom));
+  }
+
+  .mobileSiteTop {
+    position: relative;
+    display: grid;
+    grid-template-columns: 36px minmax(0, 1fr) 36px;
+    align-items: center;
+    gap: 8px;
+    min-height: 36px;
+    padding: 40px 0 12px;
+  }
+
+  .mobileBack,
+  .mobileMore,
+  .editBack {
+    display: inline-flex;
+    width: 36px;
+    height: 36px;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    border: 1px solid #e4e2eb;
+    border-radius: 999px;
+    background: #fff;
+    color: #120048;
+    cursor: pointer;
+    text-decoration: none;
+  }
+
+  .mobileMore {
+    border: 0;
+    background: transparent;
+    color: #55516a;
+  }
+
+  .mobileSiteTitle {
+    display: block;
+    margin: 0;
+    overflow: hidden;
+    color: #120048;
+    font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+    font-size: 17px;
+    font-weight: 600;
+    letter-spacing: -0.2px;
+    line-height: 22px;
+    text-align: center;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .desktopSiteTitle {
+    display: none !important;
+  }
+
+  .siteHeader {
+    display: block;
+    width: 100%;
+  }
+
+  .siteHeaderCopy {
+    flex-basis: auto;
+  }
+
+  .siteTitleRow {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+  }
+
+  .siteBadgeRow {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .contractsBadge {
+    display: inline-flex;
+  }
+
+  .siteMetaRow {
+    margin-top: 8px;
+  }
+
+  .mobileMeta {
+    display: inline-flex;
+    color: #8b879a;
+    font-size: 12px;
+    line-height: 16px;
+    white-space: normal;
+  }
+
+  .siteActions {
+    display: none !important;
+  }
+
+  .mobileMoreWrap {
+    position: relative;
+    z-index: 16;
+    display: flex;
+    justify-content: flex-end;
+  }
+
+  .mobileMoreScrim {
+    position: fixed;
+    z-index: 15;
+    inset: 0;
+    display: block;
+    border: 0;
+    background: transparent;
+    cursor: default;
+  }
+
+  .mobileMoreMenu {
+    position: absolute;
+    top: calc(100% + 6px);
+    right: 0;
+    z-index: 16;
+    display: flex;
+    min-width: 168px;
+    flex-direction: column;
+    padding: 6px;
+    border: 1px solid #e4e2eb;
+    border-radius: 12px;
+    background: #fff;
+    box-shadow: 0 12px 28px rgb(18 0 71 / 14%);
+  }
+
+  .mobileMoreMenu button {
+    display: flex;
+    width: 100%;
+    align-items: center;
+    padding: 10px 12px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: #120048;
+    cursor: pointer;
+    font: 500 14px/18px "Helvetica Neue", Helvetica, Arial, sans-serif;
+    text-align: left;
+  }
+
+  .mobileMoreMenu button:hover,
+  .mobileMoreMenu button:focus-visible {
+    background: #f3f2f6;
+  }
+
+  .mobileMoreDanger {
+    color: #b42318 !important;
+  }
+
+  .statsGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .statCard {
+    min-height: 0;
+    gap: 6px;
+    padding: 12px;
+    border-radius: 14px;
+  }
+
+  .statLabel {
+    gap: 8px;
+    color: #8b879a;
+    font-size: 11px;
+  }
+
+  .mobileStatLabel {
+    display: inline;
+  }
+
+  .statIconTile {
+    width: 24px;
+    height: 24px;
+    border-radius: 8px;
+  }
+
+  .statIconTile img {
+    width: 14px;
+    height: 14px;
+  }
+
+  .statCard strong {
+    font-size: 28px;
+    line-height: 32px;
+  }
+
+  .desktopStatNote {
+    display: none;
+  }
+
+  .mobileStatNote {
+    display: inline;
+    color: #8b879a;
+  }
+
+  .statCard small:not(:has(.mobileStatNote)) .desktopStatNote {
+    display: inline;
+  }
+
+  .dashboardGrid,
+  .leftColumn,
+  .rightColumn {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .card {
+    gap: 10px;
+    padding: 16px;
+    border: 1px solid #e4e2eb;
+    border-radius: 14px;
+    background: #fff;
+  }
+
+  .contractCard {
+    padding: 0;
+    border: 0;
+    background: transparent;
+  }
+
+  .cardHeader {
+    margin: 0 0 4px;
+  }
+
+  .cardHeader h2 {
+    font-size: 16px;
+    line-height: 22px;
+  }
+
+  .mobileCardTitle {
+    display: block;
+    margin: 0;
+    color: #8b879a;
+    font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.6px;
+    line-height: 14px;
+    text-transform: uppercase;
+  }
+
+  .textLink {
+    font-size: 12px;
+  }
+
+  .requirements {
+    gap: 10px;
+    margin-top: 0;
+  }
+
+  .requirementRow {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 6px 12px;
+    align-items: center;
+    min-height: 0;
+    padding: 14px;
+    border: 1px solid #e4e2eb;
+    border-radius: 14px;
+    background: #fff;
+  }
+
+  .requirementCopy {
+    display: flex;
+    grid-column: 1;
+    grid-row: 1;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+  }
+
+  .requirementCopy strong {
+    white-space: normal;
+    font-size: 14px;
+    line-height: 18px;
+  }
+
+  .desktopRequirementDetail {
+    display: block;
+    white-space: normal;
+  }
+
+  .requirementProgress {
+    display: contents;
+    min-width: 0;
+  }
+
+  .requirementProgress .statusBadge {
+    grid-column: 2;
+    grid-row: 1;
+    align-self: start;
+    justify-self: end;
+  }
+
+  .requirementProgress .progressTrack {
+    grid-column: 1;
+    grid-row: 2;
+    width: auto;
+  }
+
+  .requirementProgress > strong {
+    grid-column: 2;
+    grid-row: 2;
+    justify-self: end;
+  }
+
+  .photoGrid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    margin-top: 12px;
+  }
+
+  .photoButton {
+    border-radius: 10px;
+  }
+
+  .infoRow {
+    gap: 10px;
+    padding: 12px 0;
+  }
+
+  .infoRow > span {
+    width: 88px;
+    flex: 0 0 88px;
+  }
+
+  .infoRow > strong {
+    font-size: 13px;
+    line-height: 18px;
+  }
+
+  .teamList {
+    margin-top: 12px;
+  }
+
+  .qrCard {
+    align-items: flex-start;
+    flex-direction: row;
+    gap: 14px;
+    padding: 16px;
+  }
+
+  .qrCard p {
+    max-width: none;
+  }
+
+  .lightbox {
+    padding: 0;
+    align-items: stretch;
+  }
+
+  .lightboxPanel {
+    width: 100%;
+    max-height: 100dvh;
+    border-radius: 0;
+  }
+
+  .lightboxHeader {
+    padding: 16px;
+  }
+
+  .lightboxImageWrap {
+    padding: 16px;
+  }
+
+  .lightboxPrevious {
+    left: 12px;
+  }
+
+  .lightboxNext {
+    right: 12px;
+  }
+
+  .mobileSiteNav {
+    position: fixed;
+    z-index: 14;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    height: calc(64px + env(safe-area-inset-bottom));
+    padding: 8px 4px calc(8px + env(safe-area-inset-bottom));
+    border-top: 1px solid #e4e2eb;
+    background: #fff;
+  }
+
+  .mobileSiteNav a,
+  .mobileSiteNav button {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: #8b879a;
+    cursor: pointer;
+    font: 500 10px/12px inherit;
+    text-decoration: none;
+  }
+
+  .mobileSiteNavActive {
+    color: #407bff;
+  }
+
+  .editScrim {
+    display: none;
+  }
+
+  .editDrawer {
+    inset: 0;
+    width: 100%;
+    max-width: none;
+    background: #f8f6f4;
+    box-shadow: none;
+    animation: none;
+  }
+
+  .editDrawerHeader {
+    position: relative;
+    align-items: center;
+    justify-content: center;
+    min-height: 52px;
+    padding: 40px 16px 12px;
+    border-bottom: 0;
+    background: #f8f6f4;
+  }
+
+  .editBack {
+    position: absolute;
+    top: 40px;
+    left: 12px;
+  }
+
+  .editHeaderCopy {
+    flex: 0 1 auto;
+    text-align: center;
+  }
+
+  .mobileEditTitle {
+    display: inline;
+    font-size: 17px;
+    font-weight: 600;
+    letter-spacing: -0.2px;
+    line-height: 22px;
+  }
+
+  .editBody {
+    gap: 14px;
+    padding: 8px 16px 24px;
+  }
+
+  .editFormRow {
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .editFormLabel {
+    font-size: 13px;
+  }
+
+  .editField,
+  .editFieldButton {
+    height: 48px;
+    border-color: #e4e2eb;
+    border-radius: 12px;
+    font-size: 15px;
+  }
+
+  .editTextarea {
+    min-height: 96px;
+    border-color: #e4e2eb;
+    border-radius: 12px;
+    font-size: 15px;
+  }
+
+  .archiveNotice {
+    display: none;
+  }
+
+  .editFooter {
+    justify-content: stretch;
+    padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+    border-top: 1px solid #e4e2eb;
+    background: #fff;
+  }
+
+  .editSave {
+    width: 100%;
+    height: 48px;
+    font-size: 15px;
+  }
 }

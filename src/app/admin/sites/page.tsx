@@ -7,12 +7,13 @@ import DemoSkeleton from "@/components/DemoSkeleton";
 import { useDemoLoading } from "@/lib/use-demo-loading";
 import styles from "./page.module.css";
 
-type IconName = "activity" | "alert" | "chevron-down" | "contract" | "file" | "grid" | "logout" | "message" | "more" | "settings" | "sites" | "team" | "clipboard";
+type IconName = "activity" | "alert" | "chevron-down" | "chevron-left" | "contract" | "file" | "grid" | "logout" | "message" | "more" | "settings" | "sites" | "team" | "clipboard";
 
 const iconPaths: Record<IconName, ReactNode> = {
   activity: <path d="M4 13h4l2-8 4 14 2-6h4" />,
   alert: <path d="M12 4 3 20h18L12 4Zm0 6v4m0 3h.01" />,
   "chevron-down": <path d="m6 9 6 6 6-6" />,
+  "chevron-left": <path d="m15 6-6 6 6 6" />,
   contract: <path d="M7 3h7l4 4v14H7V3Zm7 0v5h4M10 12h5m-5 4h5" />,
   file: <path d="M7 3h7l4 4v14H7V3Zm7 0v5h4M10 12h5m-5 4h3" />,
   grid: <path d="M4 4h6v6H4V4Zm10 0h6v6h-6V4ZM4 14h6v6H4v-6Zm10 0h6v6h-6v-6Z" />,
@@ -87,7 +88,7 @@ export default function SitesPage() {
   const [postcode, setPostcode] = useState("E14 5LQ");
   const [siteType, setSiteType] = useState("Commercial office");
   const [supervisor, setSupervisor] = useState("Tunde Adeyemi");
-  const [notes, setNotes] = useState("Report to security desk on ground floor. Cleaner's store: B1, code 4471.");
+  const [notes, setNotes] = useState("Security desk, ground floor. Store B1, code 4471.");
   const [operatives, setOperatives] = useState([
     { id: "joseph", initials: "JB", name: "Joseph Bello" },
     { id: "grace", initials: "GK", name: "Grace Kowalski" },
@@ -164,18 +165,73 @@ export default function SitesPage() {
     {drawerOpen ? <div className={styles.drawerLayer}>
       <button className={styles.scrim} type="button" aria-label="Close add site drawer" onClick={closeDrawer} />
       <aside className={styles.drawer} role="dialog" aria-modal="true" aria-labelledby="add-site-title">
-        <header className={styles.drawerHeader}><div><h2 id="add-site-title">Add new site</h2><p>Add a building or location your team cleans.</p></div><button className={styles.drawerClose} type="button" aria-label="Close drawer" onClick={closeDrawer}><img src="/assets/dashboard/drawer-close.svg" alt="" /></button></header>
+        <header className={styles.drawerHeader}>
+          <button className={styles.drawerBack} type="button" aria-label="Back to sites" onClick={closeDrawer}>
+            <Icon name="chevron-left" size={20} />
+          </button>
+          <div className={styles.drawerHeaderCopy}>
+            <h2 id="add-site-title">Add new site</h2>
+            <p className={styles.drawerSubtitle}>Add a building or location your team cleans.</p>
+          </div>
+          <button className={styles.drawerClose} type="button" aria-label="Close drawer" onClick={closeDrawer}>
+            <img src="/assets/dashboard/drawer-close.svg" alt="" />
+          </button>
+        </header>
         <div className={styles.drawerBody}>
-          <label className={styles.formGroup}><span className={styles.formLabel}>Site name</span><input className={styles.field} value={siteName} onChange={(event) => setSiteName(event.target.value)} /></label>
+          <label className={styles.formGroup}>
+            <span className={styles.formLabel}>Site name</span>
+            <input className={styles.field} value={siteName} onChange={(event) => setSiteName(event.target.value)} />
+          </label>
           {renderDropdown("client", "Client", client, ["Meridian Facilities Ltd", "NHS Property Services", "Lambeth Education"], setClient)}
-          <label className={styles.formGroup}><span className={styles.formLabel}>Address</span><input className={styles.field} value={address} onChange={(event) => setAddress(event.target.value)} /></label>
-          <div className={styles.formRow}><label className={styles.formGroup}><span className={styles.formLabel}>Postcode</span><input className={styles.field} value={postcode} onChange={(event) => setPostcode(event.target.value)} /></label>{renderDropdown("siteType", "Site type", siteType, ["Commercial office", "Healthcare", "Education", "Residential"], setSiteType)}</div>
+          <label className={styles.formGroup}>
+            <span className={styles.formLabel}>Address</span>
+            <input className={styles.field} value={address} onChange={(event) => setAddress(event.target.value)} />
+          </label>
+          <div className={styles.formRow}>
+            <label className={styles.formGroup}>
+              <span className={styles.formLabel}>Postcode</span>
+              <input className={styles.field} value={postcode} onChange={(event) => setPostcode(event.target.value)} />
+            </label>
+            {renderDropdown("siteType", "Site type", siteType, ["Commercial office", "Healthcare", "Education", "Residential"], setSiteType)}
+          </div>
           {renderDropdown("supervisor", "Site supervisor", supervisor, ["Tunde Adeyemi", "Sarah Mensah", "Adaeze Okafor"], setSupervisor)}
-          <div className={styles.formGroup}><span className={styles.formLabel}>Operatives on this site</span><div className={styles.operativeList}>{operatives.map((operative) => <span className={styles.operativeChip} key={operative.id}><span className={styles.operativeAvatar}>{operative.initials}</span><strong>{operative.name}</strong><button type="button" aria-label={`Remove ${operative.name}`} onClick={() => setOperatives((current) => current.filter((item) => item.id !== operative.id))}><img src="/assets/dashboard/drawer-remove.svg" alt="" /></button></span>)}<button className={styles.addOperative} type="button" onClick={addOperative}><img src="/assets/dashboard/drawer-plus.svg" alt="" />Add operative</button></div></div>
-          <label className={styles.formGroup}><span className={styles.formLabel}>Access notes (optional)</span><textarea className={styles.textarea} value={notes} onChange={(event) => setNotes(event.target.value)} /></label>
-          <div className={styles.drawerAlert}><img src="/assets/dashboard/drawer-shield.svg" alt="" /><div><strong>A site QR code is created automatically</strong><p>Print it for the cleaner&apos;s cupboard. Operatives scan it to open this site and start recording — no searching on their phone.</p></div></div>
+          <div className={`${styles.formGroup} ${styles.desktopOnlyField}`}>
+            <span className={styles.formLabel}>Operatives on this site</span>
+            <div className={styles.operativeList}>
+              {operatives.map((operative) => (
+                <span className={styles.operativeChip} key={operative.id}>
+                  <span className={styles.operativeAvatar}>{operative.initials}</span>
+                  <strong>{operative.name}</strong>
+                  <button type="button" aria-label={`Remove ${operative.name}`} onClick={() => setOperatives((current) => current.filter((item) => item.id !== operative.id))}>
+                    <img src="/assets/dashboard/drawer-remove.svg" alt="" />
+                  </button>
+                </span>
+              ))}
+              <button className={styles.addOperative} type="button" onClick={addOperative}>
+                <img src="/assets/dashboard/drawer-plus.svg" alt="" />
+                Add operative
+              </button>
+            </div>
+          </div>
+          <label className={styles.formGroup}>
+            <span className={styles.formLabel}>
+              <span className={styles.desktopOnlyCopy}>Access notes (optional)</span>
+              <span className={styles.mobileOnlyCopy}>Access notes</span>
+            </span>
+            <textarea className={styles.textarea} value={notes} onChange={(event) => setNotes(event.target.value)} />
+          </label>
+          <div className={`${styles.drawerAlert} ${styles.desktopOnlyField}`}>
+            <img src="/assets/dashboard/drawer-shield.svg" alt="" />
+            <div>
+              <strong>A site QR code is created automatically</strong>
+              <p>Print it for the cleaner&apos;s cupboard. Operatives scan it to open this site and start recording — no searching on their phone.</p>
+            </div>
+          </div>
         </div>
-        <footer className={styles.drawerFooter}><button className={styles.cancelButton} type="button" onClick={closeDrawer}>Cancel</button><button className={styles.saveButton} type="button" onClick={closeDrawer}>Save site</button></footer>
+        <footer className={styles.drawerFooter}>
+          <button className={`${styles.cancelButton} ${styles.desktopOnlyField}`} type="button" onClick={closeDrawer}>Cancel</button>
+          <button className={styles.saveButton} type="button" onClick={closeDrawer}>Save site</button>
+        </footer>
       </aside>
     </div> : null}
   </main>;
