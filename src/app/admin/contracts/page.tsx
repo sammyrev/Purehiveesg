@@ -35,16 +35,16 @@ function Icon({ name, size = 18 }: { name: IconName; size?: number }) {
 }
 
 const primaryNav = [
-  { label: "Dashboard", icon: "grid" as IconName, href: "/dashboard" },
-  { label: "Sites", icon: "sites" as IconName, href: "/sites" },
+  { label: "Dashboard", icon: "grid" as IconName, href: "/admin/dashboard" },
+  { label: "Sites", icon: "sites" as IconName, href: "/admin/sites" },
   { label: "Evidence", icon: "clipboard" as IconName, count: "12" },
-  { label: "Issues", icon: "alert" as IconName, count: "5", href: "/issues" },
-  { label: "Contracts", icon: "contract" as IconName, href: "/contracts" },
+  { label: "Issues", icon: "alert" as IconName, count: "5", href: "/admin/issues" },
+  { label: "Contracts", icon: "contract" as IconName, href: "/admin/contracts" },
   { label: "Reports", icon: "file" as IconName },
 ];
 const workspaceNav = [
-  { label: "Audit history", icon: "activity" as IconName, href: "/audit-history" },
-  { label: "Team & roles", icon: "team" as IconName, href: "/team" },
+  { label: "Audit history", icon: "activity" as IconName, href: "/admin/audit-history" },
+  { label: "Team & roles", icon: "team" as IconName, href: "/admin/team" },
   { label: "Settings", icon: "settings" as IconName },
 ];
 
@@ -70,7 +70,7 @@ function NavItem({ label, icon, count, href, active = false }: { label: string; 
 
 function ContractCard({ contract }: { contract: (typeof contracts)[number] }) {
   const complete = contract.coverage >= 95;
-  return <Link className={styles.contractCard} href={`/contracts/${contract.id}`} aria-label={`Open ${contract.name} contract`}>
+  return <Link className={styles.contractCard} href={`/admin/contracts/${contract.id}`} aria-label={`Open ${contract.name} contract`}>
     <div className={styles.contractHeader}>
       <span className={styles.contractIcon}><Icon name="contract" size={22} /></span>
       <span className={styles.contractTitle}><strong>{contract.name}</strong><small>{contract.client} · {contract.id === "RIVERSIDE-DRAFT" ? "—" : contract.id}</small></span>
@@ -103,13 +103,13 @@ export default function ContractsPage() {
       <div className={shell.navGroup}><span className={shell.navLabel}>Workspace</span>{workspaceNav.map((item) => <NavItem key={item.label} {...item} />)}</div>
       <div className={shell.sidebarSpacer} />
       <div className={shell.feedback}><strong>Pilot programme</strong><p>Something not working? Tell us in under a minute.</p><button type="button"><Icon name="message" size={16} />Give feedback</button></div>
-      <div className={shell.userRow}><span className={shell.userAvatar}>AO</span><span className={shell.userCopy}><strong>Adaeze Okafor</strong><small>Company admin</small></span><button className={shell.logout} type="button" aria-label="Log out"><Icon name="logout" size={18} /></button></div>
+      <div className={shell.userRow}><span className={shell.userAvatar}>AO</span><span className={shell.userCopy}><strong>Adaeze Okafor</strong><small>Company admin</small></span><Link className={shell.logout} href="/login" aria-label="Log out"><Icon name="logout" size={18} /></Link></div>
     </aside>
     <section className={shell.main}>
       <header className={shell.topbar}><p className={shell.breadcrumb}>Contracts</p><label className={shell.search}><img src="/assets/dashboard/topbar-search.svg" alt="" /><input placeholder="Search sites, evidence, issues…" aria-label="Search sites, evidence, issues" /></label><button className={shell.notification} type="button" aria-label="Notifications"><img src="/assets/dashboard/topbar-bell.svg" alt="" /></button></header>
       <div className={styles.content}>
         {loading ? <DemoSkeleton variant="contracts" /> : <>
-          <div className={styles.pageHeader}><div><h1>Contracts</h1><p>Client contracts and the evidence each one requires.</p></div><Link className={styles.primaryButton} href="/contracts/new"><Icon name="plus" size={18} />New contract</Link></div>
+          <div className={styles.pageHeader}><div><h1>Contracts</h1><p>Client contracts and the evidence each one requires.</p></div><Link className={styles.primaryButton} href="/admin/contracts/new"><Icon name="plus" size={18} />New contract</Link></div>
           <div className={styles.filters}><div className={styles.filterChips}>{filterOptions.map((option) => <button className={`${styles.filterChip} ${(filter === "all" ? option.key === "active" : filter === option.key) ? styles.filterChipActive : ""}`} key={option.key} type="button" onClick={() => setFilter((current) => current === option.key ? "all" : option.key)}>{option.label}</button>)}</div><span className={styles.filterSpacer} /><label className={styles.contractSearch}><Icon name="search" size={16} /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search contracts" aria-label="Search contracts" /></label></div>
           <div className={styles.contractGrid}>{visibleContracts.map((contract) => <ContractCard contract={contract} key={contract.id} />)}{visibleContracts.length === 0 ? <div className={styles.emptyState}>No contracts match your search.</div> : null}</div>
         </>}

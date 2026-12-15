@@ -78,3 +78,16 @@ export default function AuthBrandPanel() {
     </aside>
   );
 }
+
+export function MobileAuthHeader() {
+  return (
+    <div className={styles.mobileAuthHeader}>
+      <Link className={styles.mobileAuthBrand} href="/" aria-label="PureHive ESG home">
+        <span className={styles.brandLogo}>
+          <img src="/assets/signup/logo-mark.svg" alt="" />
+        </span>
+        <span className={styles.mobileAuthBrandName}>PureHive ESG</span>
+      </Link>
+    </div>
+  );
+}

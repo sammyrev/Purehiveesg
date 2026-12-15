@@ -41,16 +41,16 @@ function Icon({ name, size = 18 }: { name: IconName; size?: number }) {
 }
 
 const primaryNav = [
-  { label: "Dashboard", icon: "grid" as IconName, href: "/dashboard" },
-  { label: "Sites", icon: "sites" as IconName, href: "/sites" },
+  { label: "Dashboard", icon: "grid" as IconName, href: "/admin/dashboard" },
+  { label: "Sites", icon: "sites" as IconName, href: "/admin/sites" },
   { label: "Evidence", icon: "clipboard" as IconName, count: "12" },
-  { label: "Issues", icon: "alert" as IconName, count: "5", href: "/issues" },
-  { label: "Contracts", icon: "contract" as IconName, href: "/contracts" },
+  { label: "Issues", icon: "alert" as IconName, count: "5", href: "/admin/issues" },
+  { label: "Contracts", icon: "contract" as IconName, href: "/admin/contracts" },
   { label: "Reports", icon: "file" as IconName },
 ];
 const workspaceNav = [
-  { label: "Audit history", icon: "activity" as IconName, href: "/audit-history" },
-  { label: "Team & roles", icon: "team" as IconName, href: "/team" },
+  { label: "Audit history", icon: "activity" as IconName, href: "/admin/audit-history" },
+  { label: "Team & roles", icon: "team" as IconName, href: "/admin/team" },
   { label: "Settings", icon: "settings" as IconName },
 ];
 
@@ -179,13 +179,13 @@ export default function IssueDetailPage() {
       <div className={shell.navGroup}><span className={shell.navLabel}>Workspace</span>{workspaceNav.map((item) => <NavItem key={item.label} {...item} />)}</div>
       <div className={shell.sidebarSpacer} />
       <div className={shell.feedback}><strong>Pilot programme</strong><p>Something not working? Tell us in under a minute.</p><button type="button"><Icon name="message" size={16} />Give feedback</button></div>
-      <div className={shell.userRow}><span className={shell.userAvatar}>AO</span><span className={shell.userCopy}><strong>Adaeze Okafor</strong><small>Company admin</small></span><button className={shell.logout} type="button" aria-label="Log out"><Icon name="logout" size={18} /></button></div>
+      <div className={shell.userRow}><span className={shell.userAvatar}>AO</span><span className={shell.userCopy}><strong>Adaeze Okafor</strong><small>Company admin</small></span><Link className={shell.logout} href="/login" aria-label="Log out"><Icon name="logout" size={18} /></Link></div>
     </aside>
     <section className={shell.main}>
       <header className={shell.topbar}><p className={shell.breadcrumb}>Issues / {issueId}</p><label className={shell.search}><img src="/assets/dashboard/topbar-search.svg" alt="" /><input placeholder="Search sites, evidence, issues…" aria-label="Search sites, evidence, issues" /></label><button className={shell.notification} type="button" aria-label="Notifications"><img src="/assets/dashboard/topbar-bell.svg" alt="" /></button></header>
       <div className={styles.content}>
         {loading ? <DemoSkeleton variant="issueDetail" /> : <>
-          <div className={styles.breadcrumbRow}><Link href="/issues">Issues</Link><Icon name="chevron-right" size={14} /><span>{issueId}</span></div>
+          <div className={styles.breadcrumbRow}><Link href="/admin/issues">Issues</Link><Icon name="chevron-right" size={14} /><span>{issueId}</span></div>
           <div className={styles.issueHeader}><div className={styles.issueHeaderCopy}><div className={styles.issueTitleRow}><h1>{issue.title}</h1><Badge tone="warning">{issue.status}</Badge><Badge tone="danger">{issue.priority}</Badge></div><p>{issue.subtitle}</p></div><div className={styles.issueActions}><button className={styles.secondaryButton} type="button" onClick={() => setAssignModalOpen(true)}><Icon name="edit" size={18} />Reassign</button><button className={styles.moreButton} type="button" aria-label="More issue actions"><img src="/assets/team/more.svg" alt="" /></button></div></div>
           <StatusTrack />
           <div className={styles.columns}><div className={styles.leftColumn}>

@@ -2,7 +2,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import AuthBrandPanel from "@/components/AuthBrandPanel";
+import AuthBrandPanel, { MobileAuthHeader } from "@/components/AuthBrandPanel";
 import sharedStyles from "../signup/page.module.css";
 import recoveryStyles from "../auth-recovery.module.css";
 
@@ -28,6 +28,7 @@ export default function ResetPasswordPage() {
       <AuthBrandPanel />
 
       <main className={sharedStyles.formArea}>
+        <MobileAuthHeader />
         <form className={sharedStyles.form} onSubmit={handleSubmit}>
           <div className={sharedStyles.formHeader}>
             <h2>Set a new password</h2>
@@ -50,6 +51,7 @@ export default function ResetPasswordPage() {
                 name="password"
                 type="password"
                 placeholder="••••••••••"
+                defaultValue="PureHiveDemo123!"
                 minLength={8}
                 autoComplete="new-password"
                 autoFocus
@@ -64,6 +66,7 @@ export default function ResetPasswordPage() {
                 name="confirmation"
                 type="password"
                 placeholder="••••••••••"
+                defaultValue="PureHiveDemo123!"
                 minLength={8}
                 autoComplete="new-password"
                 required

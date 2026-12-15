@@ -3,7 +3,7 @@
 
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
-import AuthBrandPanel from "@/components/AuthBrandPanel";
+import AuthBrandPanel, { MobileAuthHeader } from "@/components/AuthBrandPanel";
 import sharedStyles from "../signup/page.module.css";
 import recoveryStyles from "../auth-recovery.module.css";
 
@@ -20,6 +20,7 @@ export default function ForgotPasswordPage() {
       <AuthBrandPanel />
 
       <main className={sharedStyles.formArea}>
+        <MobileAuthHeader />
         <form className={sharedStyles.form} onSubmit={handleSubmit}>
           <div className={sharedStyles.formHeader}>
             <h2>Reset your password</h2>
@@ -34,21 +35,26 @@ export default function ForgotPasswordPage() {
                 name="email"
                 type="email"
                 placeholder="adaeze@brightwaycleaning.co.uk"
+                defaultValue="demo.admin@purehive.test"
                 autoComplete="email"
                 required
               />
             </label>
           </div>
 
+          {formMessage ? (
+            <div className={recoveryStyles.resetAlert} role="status">
+              <img src="/assets/signup/check-circle.svg" alt="" />
+              <div className={recoveryStyles.resetAlertCopy}>
+                <strong>Check your email</strong>
+                <span>{formMessage}</span>
+              </div>
+            </div>
+          ) : null}
+
           <button className={recoveryStyles.recoveryButton} type="submit">
             Send reset link
           </button>
-
-          {formMessage ? (
-            <p className={recoveryStyles.recoveryMessage} role="status">
-              {formMessage}
-            </p>
-          ) : null}
 
           <Link className={recoveryStyles.backLink} href="/login">
             <img src="/assets/signup/chevron-left.svg" alt="" />

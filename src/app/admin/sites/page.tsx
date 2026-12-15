@@ -29,16 +29,16 @@ function Icon({ name, size = 18 }: { name: IconName; size?: number }) {
 }
 
 const primaryNav = [
-  { label: "Dashboard", icon: "grid" as IconName, href: "/dashboard" },
-  { label: "Sites", icon: "sites" as IconName, href: "/sites" },
+  { label: "Dashboard", icon: "grid" as IconName, href: "/admin/dashboard" },
+  { label: "Sites", icon: "sites" as IconName, href: "/admin/sites" },
   { label: "Evidence", icon: "clipboard" as IconName, count: "12" },
-  { label: "Issues", icon: "alert" as IconName, count: "5", href: "/issues" },
-  { label: "Contracts", icon: "contract" as IconName, href: "/contracts" },
+  { label: "Issues", icon: "alert" as IconName, count: "5", href: "/admin/issues" },
+  { label: "Contracts", icon: "contract" as IconName, href: "/admin/contracts" },
   { label: "Reports", icon: "file" as IconName },
 ];
 const workspaceNav = [
-  { label: "Audit history", icon: "activity" as IconName, href: "/audit-history" },
-  { label: "Team & roles", icon: "team" as IconName, href: "/team" },
+  { label: "Audit history", icon: "activity" as IconName, href: "/admin/audit-history" },
+  { label: "Team & roles", icon: "team" as IconName, href: "/admin/team" },
   { label: "Settings", icon: "settings" as IconName },
 ];
 const filterOptions = [
@@ -65,7 +65,7 @@ function NavItem({ label, icon, count, href, active = false }: { label: string; 
 
 function SiteRow({ site }: { site: (typeof siteRows)[number] }) {
   const content = <><div className={styles.siteCell}><span className={styles.siteIcon}><img src="/assets/dashboard/sites-building.svg" alt="" /></span><span className={styles.siteCopy}><strong>{site.name}</strong><small>{site.address}</small></span></div><span className={styles.cellText}>{site.client}</span><div className={styles.supervisorCell}><span className={styles.supervisorAvatar}>{site.initials}</span><span>{site.supervisor}</span></div><div className={styles.coverageCell}><span className={styles.progressTrack}><i className={site.coverage >= 90 ? styles.progressSuccess : site.coverage < 75 ? styles.progressDanger : styles.progressWarning} style={{ width: `${site.coverage}%` }} /></span><strong>{site.coverage}%</strong></div><div className={styles.issuesCell}>{site.issueTone === "none" ? <span className={styles.noIssues}>{site.issues}</span> : <span className={`${styles.issueBadge} ${site.issueTone === "danger" ? styles.issueBadgeDanger : styles.issueBadgeWarning}`}><img src={`/assets/dashboard/${site.issueTone === "danger" ? "sites-dot-danger.svg" : "sites-dot.svg"}`} alt="" />{site.issues}</span>}</div><span className={`${styles.cellText} ${site.last === "Yesterday" ? styles.mutedText : ""}`}>{site.last}</span><span className={styles.rowChevron}><img src="/assets/dashboard/sites-chevron-right.svg" alt="" /></span></>;
-  return site.name === "Canary Wharf Tower" ? <Link className={styles.tableRow} href="/sites/canary-wharf-tower">{content}</Link> : <div className={styles.tableRow}>{content}</div>;
+  return site.name === "Canary Wharf Tower" ? <Link className={styles.tableRow} href="/admin/sites/canary-wharf-tower">{content}</Link> : <div className={styles.tableRow}>{content}</div>;
 }
 
 export default function SitesPage() {
@@ -114,7 +114,7 @@ export default function SitesPage() {
       <div className={styles.navGroup}><span className={styles.navLabel}>Workspace</span>{workspaceNav.map((item) => <NavItem key={item.label} {...item} />)}</div>
       <div className={styles.sidebarSpacer} />
       <div className={styles.feedback}><strong>Pilot programme</strong><p>Something not working? Tell us in under a minute.</p><button type="button"><Icon name="message" size={16} />Give feedback</button></div>
-      <div className={styles.userRow}><span className={styles.userAvatar}>AO</span><span className={styles.userCopy}><strong>Adaeze Okafor</strong><small>Company admin</small></span><button className={styles.logout} type="button" aria-label="Log out"><Icon name="logout" size={18} /></button></div>
+      <div className={styles.userRow}><span className={styles.userAvatar}>AO</span><span className={styles.userCopy}><strong>Adaeze Okafor</strong><small>Company admin</small></span><Link className={styles.logout} href="/login" aria-label="Log out"><Icon name="logout" size={18} /></Link></div>
     </aside>
     <section className={styles.main}>
       <header className={styles.topbar}><p className={styles.breadcrumb}>Sites</p><label className={styles.globalSearch}><img src="/assets/dashboard/topbar-search.svg" alt="" /><input placeholder="Search sites, evidence, issues…" aria-label="Search sites, evidence, issues" /></label><button className={styles.notification} type="button" aria-label="Notifications"><img src="/assets/dashboard/topbar-bell.svg" alt="" /></button></header>

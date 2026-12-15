@@ -1,0 +1,405 @@
+.page {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  height: 100dvh;
+  min-height: 0;
+  overflow: hidden;
+  overscroll-behavior: none;
+  background: #f8f6f4;
+  color: #120048;
+}
+
+.formArea {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 100%;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: auto;
+  padding: 48px;
+  background: #f8f6f4;
+}
+
+.mobileAuthHeader,
+.mobileSiteSummary {
+  display: none;
+}
+
+.form {
+  width: min(392px, 100%);
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.inviteCard {
+  display: flex;
+  min-height: 76px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 14px 16px;
+  border: 1px solid #e7e4e0;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 8px 24px rgb(18 0 71 / 5%);
+}
+
+.inviteIdentity {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 10px;
+}
+
+.workspaceAvatar {
+  display: inline-flex;
+  flex: 0 0 28px;
+  width: 28px;
+  height: 28px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px;
+  background: #407bff;
+  color: #fff;
+  font: 500 10px/12px "Helvetica Neue", Helvetica, Arial, sans-serif;
+}
+
+.inviteCopy {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.inviteCopy strong,
+.inviteCopy span,
+.inviteBadges,
+.siteSection,
+.field,
+.submitButton,
+.formMessage {
+  font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+}
+
+.inviteCopy strong {
+  overflow: hidden;
+  color: #120048;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 17px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.inviteCopy span {
+  color: #8b879a;
+  font-size: 10px;
+  font-weight: 400;
+  line-height: 14px;
+  white-space: nowrap;
+}
+
+.inviteBadges {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 6px;
+  font-size: 10px;
+  font-weight: 500;
+  line-height: 14px;
+  white-space: nowrap;
+}
+
+.roleBadge,
+.sitesBadge {
+  display: inline-flex;
+  height: 22px;
+  align-items: center;
+  padding: 0 8px;
+  border-radius: 999px;
+}
+
+.roleBadge {
+  background: #fde9d3;
+  color: #775e43;
+}
+
+.sitesBadge {
+  background: #f0eff4;
+  color: #55516a;
+}
+
+.formHeader {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.formHeader h1 {
+  margin: 0;
+  color: #120048;
+  font-family: "Bricolage Grotesque", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  font-size: 24px;
+  font-weight: 500;
+  letter-spacing: -0.4px;
+  line-height: 30px;
+}
+
+.formHeader p {
+  margin: 0;
+  color: #55516a;
+  font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 17px;
+}
+
+.siteSection {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.siteSection h2 {
+  margin: 0;
+  color: #120048;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 16px;
+}
+
+.siteList {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.siteList li {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 6px;
+  color: #55516a;
+  font-size: 11px;
+  line-height: 16px;
+}
+
+.siteList svg,
+.mobileSiteSummary svg {
+  display: block;
+  flex: 0 0 14px;
+  width: 14px;
+  height: 14px;
+  color: #8b879a;
+}
+
+.siteList li span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fields {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  color: #120048;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 16px;
+}
+
+.field input {
+  width: 100%;
+  height: 40px;
+  padding: 0 12px;
+  border: 1px solid #cfccda;
+  border-radius: 8px;
+  outline: 0;
+  background: #fff;
+  color: #120048;
+  font: 400 12px/18px "Helvetica Neue", Helvetica, Arial, sans-serif;
+  transition: border-color 160ms ease, box-shadow 160ms ease;
+}
+
+.field input:focus {
+  border-color: #407bff;
+  box-shadow: 0 0 0 3px rgb(64 123 255 / 18%);
+}
+
+.field small {
+  color: #8b879a;
+  font-size: 10px;
+  font-weight: 400;
+  line-height: 14px;
+}
+
+.submitButton {
+  width: 100%;
+  height: 44px;
+  padding: 0 24px;
+  border: 0;
+  border-radius: 999px;
+  background: #407bff;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 16px;
+  cursor: pointer;
+  transition: background-color 160ms ease, transform 160ms ease;
+}
+
+.submitButton:hover {
+  background: #2f66e8;
+}
+
+.submitButton:active {
+  transform: translateY(1px);
+}
+
+.submitButton:focus-visible {
+  outline: 3px solid rgb(64 123 255 / 35%);
+  outline-offset: 3px;
+}
+
+.formMessage {
+  margin: -8px 0 0;
+  color: #05664d;
+  font-size: 12px;
+  line-height: 16px;
+}
+
+@media (max-width: 1180px) and (min-width: 901px) {
+  .formArea {
+    padding: 36px;
+  }
+
+  .form {
+    width: min(380px, 100%);
+  }
+}
+
+@media (max-width: 900px) {
+  .page {
+    position: relative;
+    inset: auto;
+    display: block;
+    height: 100dvh;
+    min-height: 0;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior-y: none;
+  }
+
+  .page > aside {
+    display: none;
+  }
+
+  .formArea {
+    display: flex;
+    width: 100%;
+    min-height: 100dvh;
+    height: auto;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: flex-start;
+    overflow: visible;
+    padding: 0 24px 32px;
+  }
+
+  .mobileAuthHeader {
+    display: flex;
+    align-items: center;
+    margin: 20px 0 24px;
+  }
+
+  .form {
+    width: 100%;
+    min-height: calc(100dvh - 68px);
+    gap: 18px;
+  }
+
+  .inviteCard {
+    min-height: 72px;
+    padding: 12px;
+  }
+
+  .inviteBadges {
+    display: none;
+  }
+
+  .formHeader {
+    gap: 5px;
+  }
+
+  .formHeader h1 {
+    font-size: 22px;
+    line-height: 28px;
+  }
+
+  .formHeader p {
+    font-size: 12px;
+    line-height: 17px;
+  }
+
+  .siteSection {
+    gap: 7px;
+  }
+
+  .siteList {
+    display: none;
+  }
+
+  .mobileSiteSummary {
+    display: flex;
+    min-height: 28px;
+    align-items: center;
+    gap: 7px;
+    padding: 6px 9px;
+    border-radius: 7px;
+    background: #f0eff4;
+    color: #8b879a;
+    font-size: 10px;
+    line-height: 14px;
+  }
+
+  .mobileSiteSummary span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .fields {
+    gap: 14px;
+  }
+
+  .submitButton {
+    margin-top: auto;
+  }
+}
+
+@media (max-width: 380px) {
+  .formArea {
+    padding-right: 20px;
+    padding-left: 20px;
+  }
+
+  .inviteCopy span {
+    max-width: 180px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}

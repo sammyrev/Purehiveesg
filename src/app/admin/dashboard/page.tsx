@@ -2,7 +2,7 @@
 "use client";
 
 import Link from "next/link";
-import { Fragment, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
 import DemoSkeleton from "@/components/DemoSkeleton";
 import { useDemoLoading } from "@/lib/use-demo-loading";
 import styles from "./page.module.css";
@@ -44,11 +44,11 @@ function Icon({ name, size = 18, strokeWidth = 1.8 }: { name: IconName; size?: n
 }
 
 const primaryNav = [
-  { label: "Dashboard", icon: "grid" as IconName, href: "/dashboard" }, { label: "Sites", icon: "sites" as IconName, href: "/sites" },
-  { label: "Evidence", icon: "clipboard" as IconName, count: "12" }, { label: "Issues", icon: "alert" as IconName, count: "5", href: "/issues" },
-  { label: "Contracts", icon: "contract" as IconName, href: "/contracts" }, { label: "Reports", icon: "file" as IconName },
+  { label: "Dashboard", icon: "grid" as IconName, href: "/admin/dashboard" }, { label: "Sites", icon: "sites" as IconName, href: "/admin/sites" },
+  { label: "Evidence", icon: "clipboard" as IconName, count: "12" }, { label: "Issues", icon: "alert" as IconName, count: "5", href: "/admin/issues" },
+  { label: "Contracts", icon: "contract" as IconName, href: "/admin/contracts" }, { label: "Reports", icon: "file" as IconName },
 ];
-const workspaceNav = [{ label: "Audit history", icon: "activity" as IconName, href: "/audit-history" }, { label: "Team & roles", icon: "team" as IconName, href: "/team" }, { label: "Settings", icon: "settings" as IconName }];
+const workspaceNav = [{ label: "Audit history", icon: "activity" as IconName, href: "/admin/audit-history" }, { label: "Team & roles", icon: "team" as IconName, href: "/admin/team" }, { label: "Settings", icon: "settings" as IconName }];
 const stats = [
   { label: "Active sites", value: "12", copy: "2 added this month", iconSrc: "/assets/dashboard/active-sites.svg", tone: "brand" },
   { label: "Evidence submitted", value: "486", copy: "+14% vs last week", iconSrc: "/assets/dashboard/evidence-submitted.svg", tone: "brand" },
@@ -74,10 +74,10 @@ const reviewItems = [
   { title: "Bins emptied — Block C", meta: "Harbour Medical", byline: "M. Reid · Yesterday", imageSrc: "/assets/dashboard/review-waste-station.png" },
 ];
 const sites = [
-  { name: "Canary Wharf Tower", company: "Meridian Facilities", coverage: 84, issues: "3 open", last: "08:42 today", tone: "warning", href: "/sites/canary-wharf-tower" },
-  { name: "Harbour Medical Centre", company: "NHS Property Services", coverage: 96, issues: "1 open", last: "07:58 today", tone: "success", href: "/sites/harbour-medical-centre" },
-  { name: "St Anne's School", company: "Lambeth Education", coverage: 62, issues: "2 open", last: "Yesterday", tone: "danger", href: "/sites/st-annes-school" },
-  { name: "One Riverside", company: "Riverside Estates", coverage: 91, issues: "1 open", last: "07:15 today", tone: "success", href: "/sites/one-riverside" },
+  { name: "Canary Wharf Tower", company: "Meridian Facilities", coverage: 84, issues: "3 open", last: "08:42 today", tone: "warning", href: "/admin/sites/canary-wharf-tower" },
+  { name: "Harbour Medical Centre", company: "NHS Property Services", coverage: 96, issues: "1 open", last: "07:58 today", tone: "success", href: "/admin/sites/harbour-medical-centre" },
+  { name: "St Anne's School", company: "Lambeth Education", coverage: 62, issues: "2 open", last: "Yesterday", tone: "danger", href: "/admin/sites/st-annes-school" },
+  { name: "One Riverside", company: "Riverside Estates", coverage: 91, issues: "1 open", last: "07:15 today", tone: "success", href: "/admin/sites/one-riverside" },
 ];
 const issues = [
   { title: "Damaged washroom tap", meta: "Canary Wharf · L2 · 2h", status: "Open", tone: "open" }, { title: "Blocked drain, kitchen", meta: "St Anne's School · 1d", status: "Assigned", tone: "assigned" },
@@ -124,7 +124,20 @@ export default function DashboardPage() {
   const [feedbackMessage, setFeedbackMessage] = useState("The “Missing contract evidence” list is great, but I wasn't sure if Resolve would notify the operative.");
   const [attachScreenshot, setAttachScreenshot] = useState(true);
   const [contactMe, setContactMe] = useState(true);
+  const periodRef = useRef<HTMLDivElement | null>(null);
   const loading = useDemoLoading();
+
+  useEffect(() => {
+    if (!periodOpen) return;
+
+    const handlePointerDown = (event: PointerEvent) => {
+      if (event.target instanceof Node && periodRef.current?.contains(event.target)) return;
+      setPeriodOpen(false);
+    };
+
+    document.addEventListener("pointerdown", handlePointerDown);
+    return () => document.removeEventListener("pointerdown", handlePointerDown);
+  }, [periodOpen]);
 
   return <main className={styles.page}>
     <aside className={styles.sidebar}>
@@ -134,13 +147,13 @@ export default function DashboardPage() {
       <div className={styles.navGroup}><span className={styles.navLabel}>Workspace</span>{workspaceNav.map((item) => <NavItem key={item.label} {...item} />)}</div>
       <div className={styles.sidebarSpacer} />
       <div className={styles.feedback}><strong>Pilot programme</strong><p>Something not working? Tell us in under a minute.</p><button type="button" onClick={() => setFeedbackOpen(true)}><Icon name="message" size={16} />Give feedback</button></div>
-      <div className={styles.userRow}><span className={styles.userAvatar}>AO</span><span className={styles.userCopy}><strong>Adaeze Okafor</strong><small>Company admin</small></span><button className={styles.logout} type="button" aria-label="Log out"><Icon name="logout" size={18} /></button></div>
+      <div className={styles.userRow}><span className={styles.userAvatar}>AO</span><span className={styles.userCopy}><strong>Adaeze Okafor</strong><small>Company admin</small></span><Link className={styles.logout} href="/login" aria-label="Log out"><Icon name="logout" size={18} /></Link></div>
     </aside>
     <section className={styles.main}>
       <header className={styles.topbar}><p className={styles.breadcrumb}>Dashboard</p><label className={styles.search}><img src="/assets/dashboard/topbar-search.svg" alt="" /><input placeholder="Search sites, evidence, issues…" aria-label="Search sites, evidence, issues" /></label><button className={styles.notification} type="button" aria-label="Notifications"><img src="/assets/dashboard/topbar-bell.svg" alt="" /></button></header>
       <div className={styles.content}>
         {loading ? <DemoSkeleton variant="dashboard" /> : <>
-        <div className={styles.pageHeader}><div><h1>Good morning, Adaeze</h1><p>Here&apos;s what needs your attention across 12 sites.</p></div><div className={styles.headerActions}><div className={styles.periodWrap}><button className={styles.periodButton} type="button" onClick={() => setPeriodOpen((current) => !current)}><Icon name="calendar" size={16} />{period}<Icon name="chevron-down" size={16} /></button>{periodOpen ? <div className={styles.periodMenu}>{["This week · 1–7 Dec", "Last week · 24–30 Nov", "This month · December"].map((option) => <button key={option} type="button" onClick={() => { setPeriod(option); setPeriodOpen(false); }}>{option}</button>)}</div> : null}</div><button className={styles.primaryButton} type="button"><Icon name="file" size={18} />Generate report</button></div></div>
+        <div className={styles.pageHeader}><div><h1>Good morning, Adaeze</h1><p>Here&apos;s what needs your attention across 12 sites.</p></div><div className={styles.headerActions}><div className={styles.periodWrap} ref={periodRef}><button className={styles.periodButton} type="button" aria-haspopup="listbox" aria-expanded={periodOpen} onClick={() => setPeriodOpen((current) => !current)}><Icon name="calendar" size={16} />{period}<Icon name="chevron-down" size={16} /></button>{periodOpen ? <div className={styles.periodMenu} role="listbox">{["This week · 1–7 Dec", "Last week · 24–30 Nov", "This month · December"].map((option) => <button key={option} type="button" role="option" aria-selected={period === option} onClick={() => { setPeriod(option); setPeriodOpen(false); }}>{option}</button>)}</div> : null}</div><button className={styles.primaryButton} type="button"><Icon name="file" size={18} />Generate report</button></div></div>
         <div className={styles.stats}>{stats.map((stat) => <article className={styles.statCard} key={stat.label}><div className={`${styles.statIcon} ${styles[`tone${stat.tone}`]}`}><img className={styles.statIconImage} src={stat.iconSrc} alt="" /></div><span className={styles.statLabel}>{stat.label}</span><strong>{stat.value}</strong><small>{stat.copy}</small></article>)}</div>
         <section className={styles.pipeline}>{pipelineSteps.map((step, index) => <Fragment key={step.label}>{index > 0 ? <span className={styles.pipelineChevron} aria-hidden="true"><img src="/assets/dashboard/pipeline-chevron-right.svg" alt="" /></span> : null}<div className={styles.pipelineStep}><div className={styles.pipelineTitle}><span>{index + 1}</span><small>{step.label}</small></div><strong>{step.value}</strong><p>{step.copy}</p><button type="button">{step.action}<img className={styles.pipelineArrow} src="/assets/dashboard/pipeline-arrow-right.svg" alt="" /></button></div></Fragment>)}</section>
         <div className={styles.columns}>
@@ -152,7 +165,7 @@ export default function DashboardPage() {
                 title="Sites at a glance"
                 copy="Coverage = verified evidence ÷ evidence required this period"
                 link="All sites"
-                href="/sites"
+                href="/admin/sites"
               />
               <div className={styles.table}>
                 <div className={styles.tableHeader}>

@@ -1,0 +1,121 @@
+"use client";
+
+import { useState, type FormEvent } from "react";
+import AuthBrandPanel, { MobileAuthHeader } from "@/components/AuthBrandPanel";
+import styles from "./page.module.css";
+
+const supervisedSites = [
+  "Canary Wharf Tower",
+  "Kingsway Offices",
+  "One Riverside",
+  "Elm Court Housing",
+];
+
+function BuildingIcon() {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 16 16" fill="none">
+      <path d="M3.25 13.25V3.5l4.75-1v10.75M8 5.25h4.75v8M1.75 13.25h12.5" stroke="currentColor" strokeWidth="1.25" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M5.25 5.25h.01M5.25 7.5h.01M5.25 9.75h.01M10.5 7h.01M10.5 9.25h.01M10.5 11.5h.01" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+function InviteCard() {
+  return (
+    <section className={styles.inviteCard} aria-label="Workspace invitation">
+      <div className={styles.inviteIdentity}>
+        <span className={styles.workspaceAvatar}>BC</span>
+        <span className={styles.inviteCopy}>
+          <strong>Brightway Cleaning</strong>
+          <span>Adaeze Okafor (admin) invited you</span>
+        </span>
+      </div>
+      <div className={styles.inviteBadges}>
+        <span className={styles.roleBadge}>Supervisor</span>
+        <span className={styles.sitesBadge}>4 sites</span>
+      </div>
+    </section>
+  );
+}
+
+export default function SupervisorPage() {
+  const [formMessage, setFormMessage] = useState("");
+
+  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setFormMessage("You’re in — your supervisor workspace is ready.");
+  };
+
+  return (
+    <div className={styles.page}>
+      <AuthBrandPanel />
+
+      <main className={styles.formArea}>
+        <MobileAuthHeader />
+
+        <form className={styles.form} onSubmit={handleSubmit}>
+          <InviteCard />
+
+          <div className={styles.formHeader}>
+            <h1>Join as a supervisor</h1>
+            <p>You&apos;ll assign issues and verify evidence for your sites.</p>
+          </div>
+
+          <section className={styles.siteSection} aria-labelledby="supervised-sites">
+            <h2 id="supervised-sites">Sites you&apos;ll supervise</h2>
+            <ul className={styles.siteList}>
+              {supervisedSites.map((site) => (
+                <li key={site}>
+                  <BuildingIcon />
+                  <span>{site}</span>
+                </li>
+              ))}
+            </ul>
+            <div className={styles.mobileSiteSummary}>
+              <BuildingIcon />
+              <span>Canary Wharf, Kingsway, One Riverside, Elm Court</span>
+            </div>
+          </section>
+
+          <div className={styles.fields}>
+            <label className={styles.field} htmlFor="supervisor-name">
+              <span>Full name</span>
+              <input
+                id="supervisor-name"
+                name="name"
+                type="text"
+                defaultValue="Tunde Adeyemi"
+                autoComplete="name"
+                required
+              />
+            </label>
+
+            <label className={styles.field} htmlFor="supervisor-password">
+              <span>Create password</span>
+              <input
+                id="supervisor-password"
+                name="password"
+                type="password"
+                defaultValue="PureHiveDemo123!"
+                minLength={8}
+                autoComplete="new-password"
+                required
+              />
+              <small>At least 8 characters, with a number</small>
+            </label>
+          </div>
+
+          <button className={styles.submitButton} type="submit">
+            Join workspace
+          </button>
+
+          {formMessage ? (
+            <p className={styles.formMessage} role="status">
+              {formMessage}
+            </p>
+          ) : null}
+        </form>
+      </main>
+    </div>
+  );
+}

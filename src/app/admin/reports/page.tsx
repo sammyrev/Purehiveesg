@@ -35,16 +35,16 @@ function Icon({ name, size = 18 }: { name: IconName; size?: number }) {
 }
 
 const primaryNav = [
-  { label: "Dashboard", icon: "grid" as IconName, href: "/dashboard" },
-  { label: "Sites", icon: "sites" as IconName, href: "/sites" },
+  { label: "Dashboard", icon: "grid" as IconName, href: "/admin/dashboard" },
+  { label: "Sites", icon: "sites" as IconName, href: "/admin/sites" },
   { label: "Evidence", icon: "clipboard" as IconName, count: "12" },
-  { label: "Issues", icon: "alert" as IconName, count: "5", href: "/issues" },
-  { label: "Contracts", icon: "contract" as IconName, href: "/contracts" },
-  { label: "Reports", icon: "file" as IconName, href: "/reports" },
+  { label: "Issues", icon: "alert" as IconName, count: "5", href: "/admin/issues" },
+  { label: "Contracts", icon: "contract" as IconName, href: "/admin/contracts" },
+  { label: "Reports", icon: "file" as IconName, href: "/admin/reports" },
 ];
 const workspaceNav = [
-  { label: "Audit history", icon: "activity" as IconName, href: "/audit-history" },
-  { label: "Team & roles", icon: "team" as IconName, href: "/team" },
+  { label: "Audit history", icon: "activity" as IconName, href: "/admin/audit-history" },
+  { label: "Team & roles", icon: "team" as IconName, href: "/admin/team" },
   { label: "Settings", icon: "settings" as IconName },
 ];
 
@@ -111,13 +111,13 @@ export default function ReportsPage() {
       <div className={shell.navGroup}><span className={shell.navLabel}>Workspace</span>{workspaceNav.map((item) => <NavItem key={item.label} {...item} />)}</div>
       <div className={shell.sidebarSpacer} />
       <div className={shell.feedback}><strong>Pilot programme</strong><p>Something not working? Tell us in under a minute.</p><button type="button"><Icon name="message" size={16} />Give feedback</button></div>
-      <div className={shell.userRow}><span className={shell.userAvatar}>AO</span><span className={shell.userCopy}><strong>Adaeze Okafor</strong><small>Company admin</small></span><button className={shell.logout} type="button" aria-label="Log out"><Icon name="logout" size={18} /></button></div>
+      <div className={shell.userRow}><span className={shell.userAvatar}>AO</span><span className={shell.userCopy}><strong>Adaeze Okafor</strong><small>Company admin</small></span><Link className={shell.logout} href="/login" aria-label="Log out"><Icon name="logout" size={18} /></Link></div>
     </aside>
     <section className={shell.main}>
       <header className={shell.topbar}><p className={shell.breadcrumb}>Reports</p><label className={shell.search}><img src="/assets/dashboard/topbar-search.svg" alt="" /><input placeholder="Search sites, evidence, issues…" aria-label="Search sites, evidence, issues" /></label><button className={shell.notification} type="button" aria-label="Notifications"><img src="/assets/dashboard/topbar-bell.svg" alt="" /></button></header>
       <div className={styles.content}>
         {loading ? <DemoSkeleton variant="reports" /> : <>
-          <div className={styles.pageHeader}><div><h1>Reports</h1><p>Client-ready evidence packs built from verified records.</p></div><Link className={styles.generateButton} href="/reports/new"><Icon name="plus" size={16} />Generate report</Link></div>
+          <div className={styles.pageHeader}><div><h1>Reports</h1><p>Client-ready evidence packs built from verified records.</p></div><Link className={styles.generateButton} href="/admin/reports/new"><Icon name="plus" size={16} />Generate report</Link></div>
           <section className={styles.dueSoon}><span className={styles.sectionLabel}>Due soon</span><div className={styles.dueGrid}>{dueSoon.map((report) => <article className={`${styles.dueCard} ${report.tone === "urgent" ? styles.dueCardUrgent : ""}`} key={report.title}><span className={`${styles.dueIcon} ${report.tone === "urgent" ? styles.dueIconUrgent : ""}`}><Icon name="calendar" size={17} /></span><div className={styles.dueCopy}><strong>{report.title}</strong><small>{report.client} · {report.due}</small></div><div className={styles.dueReady}><strong>{report.ready}</strong><small>ready</small></div><button className={styles.buildButton} type="button" onClick={() => showNotice(`Building ${report.title}.`)}>Build</button></article>)}</div></section>
           <div className={styles.filters}>{filters.map((item) => <button className={`${styles.filterChip} ${filter === item.key ? styles.filterChipActive : ""}`} type="button" key={item.key} onClick={() => setFilter(item.key)}>{item.label}</button>)}</div>
           {notice ? <div className={styles.notice} role="status">{notice}</div> : null}

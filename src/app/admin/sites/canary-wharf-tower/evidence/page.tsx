@@ -30,16 +30,16 @@ function Icon({ name, size = 18 }: { name: IconName; size?: number }) {
 }
 
 const primaryNav = [
-  { label: "Dashboard", icon: "grid" as IconName, href: "/dashboard" },
-  { label: "Sites", icon: "sites" as IconName, href: "/sites" },
+  { label: "Dashboard", icon: "grid" as IconName, href: "/admin/dashboard" },
+  { label: "Sites", icon: "sites" as IconName, href: "/admin/sites" },
   { label: "Evidence", icon: "clipboard" as IconName, count: "12" },
-  { label: "Issues", icon: "alert" as IconName, count: "5", href: "/issues" },
-  { label: "Contracts", icon: "contract" as IconName, href: "/contracts" },
+  { label: "Issues", icon: "alert" as IconName, count: "5", href: "/admin/issues" },
+  { label: "Contracts", icon: "contract" as IconName, href: "/admin/contracts" },
   { label: "Reports", icon: "file" as IconName },
 ];
 
 const workspaceNav = [
-  { label: "Audit history", icon: "activity" as IconName, href: "/audit-history" },
+  { label: "Audit history", icon: "activity" as IconName, href: "/admin/audit-history" },
   { label: "Team & roles", icon: "team" as IconName },
   { label: "Settings", icon: "settings" as IconName },
 ];
@@ -103,7 +103,7 @@ export default function EvidencePage() {
       <div className={styles.navGroup}><span className={styles.navLabel}>Workspace</span>{workspaceNav.map((item) => <NavItem key={item.label} {...item} />)}</div>
       <div className={styles.sidebarSpacer} />
       <div className={styles.feedback}><strong>Pilot programme</strong><p>Something not working? Tell us in under a minute.</p><button type="button"><Icon name="message" size={16} />Give feedback</button></div>
-      <div className={styles.userRow}><span className={styles.userAvatar}>AO</span><span className={styles.userCopy}><strong>Adaeze Okafor</strong><small>Company admin</small></span><button className={styles.logout} type="button" aria-label="Log out"><Icon name="logout" size={18} /></button></div>
+      <div className={styles.userRow}><span className={styles.userAvatar}>AO</span><span className={styles.userCopy}><strong>Adaeze Okafor</strong><small>Company admin</small></span><Link className={styles.logout} href="/login" aria-label="Log out"><Icon name="logout" size={18} /></Link></div>
     </aside>
 
     <section className={styles.main}>
@@ -111,7 +111,7 @@ export default function EvidencePage() {
 
       <div className={styles.content}>
         {loading ? <DemoSkeleton variant="evidence" /> : <>
-        <div className={styles.breadcrumbRow}><Link href="/sites">Sites</Link><img src="/assets/site-detail/chevron-right.svg" alt="" /><Link href="/sites/canary-wharf-tower">Canary Wharf Tower</Link></div>
+        <div className={styles.breadcrumbRow}><Link href="/admin/sites">Sites</Link><img src="/assets/site-detail/chevron-right.svg" alt="" /><Link href="/admin/sites/canary-wharf-tower">Canary Wharf Tower</Link></div>
         <div className={styles.siteHeader}>
           <div className={styles.siteIconTile}><img src="/assets/site-detail/building.svg" alt="" /></div>
           <div className={styles.siteHeaderCopy}><div className={styles.siteTitleRow}><h1>Canary Wharf Tower</h1><span className={styles.activeBadge}><img src="/assets/site-detail/dot-active.svg" alt="" />Active</span></div><div className={styles.siteMetaRow}><span><img src="/assets/site-detail/pin.svg" alt="" />25 Canada Square, London E14 5LQ</span><span><img src="/assets/site-detail/contract.svg" alt="" />Meridian Facilities · 2 contracts</span></div></div>

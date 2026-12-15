@@ -8,7 +8,7 @@ import { useDemoLoading } from "@/lib/use-demo-loading";
 import shell from "../dashboard/page.module.css";
 import styles from "./page.module.css";
 
-type IconName = "activity" | "alert" | "contract" | "file" | "grid" | "logout" | "message" | "settings" | "sites" | "team" | "clipboard";
+type IconName = "activity" | "alert" | "contract" | "file" | "grid" | "home" | "logout" | "message" | "more" | "search" | "settings" | "sites" | "team" | "clipboard";
 
 const iconPaths: Record<IconName, ReactNode> = {
   activity: <path d="M4 13h4l2-8 4 14 2-6h4" />,
@@ -16,8 +16,11 @@ const iconPaths: Record<IconName, ReactNode> = {
   contract: <path d="M7 3h7l4 4v14H7V3Zm7 0v5h4M10 12h5m-5 4h5" />,
   file: <path d="M7 3h7l4 4v14H7V3Zm7 0v5h4M10 12h5m-5 4h3" />,
   grid: <path d="M4 4h6v6H4V4Zm10 0h6v6h-6V4ZM4 14h6v6H4v-6Zm10 0h6v6h-6v-6Z" />,
+  home: <path d="m3 10 9-7 9 7v10H5V10m4 10v-6h6v6" />,
   logout: <path d="M10 5H5v14h5m5-4 4-3-4-3m4 3H9" />,
   message: <path d="M4 5h16v11H8l-4 4V5Zm4 5h8m-8 3h5" />,
+  more: <path d="M5 12h.01M12 12h.01M19 12h.01" />,
+  search: <path d="m20 20-4.5-4.5M10.5 17a6.5 6.5 0 1 1 0-13 6.5 6.5 0 0 1 0 13Z" />,
   settings: <path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8Zm0-5v2m0 14v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M3 12h2m14 0h2M4.9 19.1l1.4-1.4m11.4-11.4 1.4-1.4" />,
   sites: <path d="M4 20V7l8-4 8 4v13M8 10h1m3 0h1m3 0h1M8 14h1m3 0h1m3 0h1M9 20v-3h6v3" />,
   team: <path d="M16 19v-1.5a3.5 3.5 0 0 0-3.5-3.5h-5A3.5 3.5 0 0 0 4 17.5V19m6-9a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm6-5a3 3 0 0 1 0 5m2 9v-1.5a3.5 3.5 0 0 0-2.5-3.35" />,
@@ -29,16 +32,16 @@ function Icon({ name, size = 18 }: { name: IconName; size?: number }) {
 }
 
 const primaryNav = [
-  { label: "Dashboard", icon: "grid" as IconName, href: "/dashboard" },
-  { label: "Sites", icon: "sites" as IconName, href: "/sites" },
+  { label: "Dashboard", icon: "grid" as IconName, href: "/admin/dashboard" },
+  { label: "Sites", icon: "sites" as IconName, href: "/admin/sites" },
   { label: "Evidence", icon: "clipboard" as IconName, count: "12" },
-  { label: "Issues", icon: "alert" as IconName, count: "5", href: "/issues" },
-  { label: "Contracts", icon: "contract" as IconName, href: "/contracts" },
+  { label: "Issues", icon: "alert" as IconName, count: "5", href: "/admin/issues" },
+  { label: "Contracts", icon: "contract" as IconName, href: "/admin/contracts" },
   { label: "Reports", icon: "file" as IconName },
 ];
 const workspaceNav = [
-  { label: "Audit history", icon: "activity" as IconName, href: "/audit-history" },
-  { label: "Team & roles", icon: "team" as IconName, href: "/team" },
+  { label: "Audit history", icon: "activity" as IconName, href: "/admin/audit-history" },
+  { label: "Team & roles", icon: "team" as IconName, href: "/admin/team" },
   { label: "Settings", icon: "settings" as IconName },
 ];
 
@@ -121,9 +124,14 @@ export default function TeamPage() {
       <div className={shell.navGroup}><span className={shell.navLabel}>Workspace</span>{workspaceNav.map((item) => <NavItem key={item.label} {...item} active={item.label === "Team & roles"} />)}</div>
       <div className={shell.sidebarSpacer} />
       <div className={shell.feedback}><strong>Pilot programme</strong><p>Something not working? Tell us in under a minute.</p><button type="button"><Icon name="message" size={16} />Give feedback</button></div>
-      <div className={shell.userRow}><span className={shell.userAvatar}>AO</span><span className={shell.userCopy}><strong>Adaeze Okafor</strong><small>Company admin</small></span><button className={shell.logout} type="button" aria-label="Log out"><Icon name="logout" size={18} /></button></div>
+      <div className={shell.userRow}><span className={shell.userAvatar}>AO</span><span className={shell.userCopy}><strong>Adaeze Okafor</strong><small>Company admin</small></span><Link className={shell.logout} href="/login" aria-label="Log out"><Icon name="logout" size={18} /></Link></div>
     </aside>
     <section className={shell.main}>
+      <header className={styles.mobileTeamHeader}>
+        <Link className={styles.mobileTeamBack} href="/admin/dashboard" aria-label="Back to dashboard"><img src="/assets/signup/chevron-left.svg" alt="" /></Link>
+        <span>Team &amp; roles</span>
+        <button type="button" aria-label="More options"><Icon name="more" size={20} /></button>
+      </header>
       <header className={shell.topbar}><p className={shell.breadcrumb}>Workspace / Team &amp; roles</p><label className={shell.search}><img src="/assets/dashboard/topbar-search.svg" alt="" /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search sites, evidence, issues…" aria-label="Search sites, evidence, issues" /></label><button className={shell.notification} type="button" aria-label="Notifications"><img src="/assets/dashboard/topbar-bell.svg" alt="" /></button></header>
       <div className={styles.content}>
         {loading ? <DemoSkeleton variant="team" /> : <>
@@ -133,6 +141,24 @@ export default function TeamPage() {
           <button className={activeTab === "pending" ? styles.tabActive : styles.tab} type="button" role="tab" aria-selected={activeTab === "pending"} onClick={() => setActiveTab("pending")}>Pending invites (2)</button>
           <button className={activeTab === "roles" ? styles.tabActive : styles.tab} type="button" role="tab" aria-selected={activeTab === "roles"} onClick={() => setActiveTab("roles")}>Roles &amp; permissions</button>
         </div>
+        <label className={styles.mobileSearch}>
+          <Icon name="search" size={20} />
+          <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search people" aria-label="Search people" />
+        </label>
+        {activeTab === "roles" ? (
+          <section className={styles.mobileRolesCard} aria-label="Roles and permissions">
+            {permissions.map(([label]) => <div className={styles.mobilePermissionRow} key={label}><strong>{label}</strong><small>Admin · Supervisor · Operative</small></div>)}
+          </section>
+        ) : (
+          <section className={styles.mobileMembersCard} aria-label="Team members">
+            {filteredMembers.map((member) => <div className={styles.mobileMemberRow} key={`mobile-${member.email}`}>
+              <span className={styles.avatar}>{member.initials}</span>
+              <span className={styles.mobileMemberIdentity}><strong>{member.name}</strong><small>{member.role} · {member.sites}</small></span>
+              <span className={`${styles.statusBadge} ${member.status === "Invited" ? styles.statusInvited : styles.statusActive}`}><i />{member.status}</span>
+            </div>)}
+            {filteredMembers.length === 0 ? <div className={styles.emptyState}>No team members match your search.</div> : null}
+          </section>
+        )}
         <section className={styles.membersCard} aria-label="Team members">
           <div className={styles.memberHeader}><span>Name</span><span>Role</span><span>Sites</span><span>Last active</span><span>Status</span><span /></div>
           {filteredMembers.map((member) => <div className={styles.memberRow} key={member.email}>
@@ -156,6 +182,14 @@ export default function TeamPage() {
         </section>
         </>}
       </div>
+      <button className={styles.mobileInviteFloating} type="button"><img src="/assets/team/invite.svg" alt="" />Invite</button>
+      <nav className={styles.mobileBottomNav} aria-label="Primary navigation">
+        <Link href="/admin/dashboard"><Icon name="home" size={22} /><span>Home</span></Link>
+        <Link href="/admin/sites"><Icon name="sites" size={22} /><span>Sites</span></Link>
+        <Link href="/admin/issues"><Icon name="alert" size={22} /><span>Issues</span></Link>
+        <Link href="/admin/contracts"><Icon name="contract" size={22} /><span>Contracts</span></Link>
+        <button className={styles.mobileBottomActive} type="button"><Icon name="more" size={22} /><span>More</span></button>
+      </nav>
     </section>
   </main>;
 }

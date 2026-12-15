@@ -2,7 +2,7 @@ import type { Metadata, Viewport } from "next";
 
 export const metadata: Metadata = {
   title: "Admin · PureHive ESG",
-  description: "Founding Partner applications dashboard.",
+  description: "PureHive ESG admin workspace.",
   robots: {
     index: false,
     follow: false,

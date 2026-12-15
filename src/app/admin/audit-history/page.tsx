@@ -39,16 +39,16 @@ function Icon({ name, size = 18 }: { name: IconName; size?: number }) {
 }
 
 const primaryNav = [
-  { label: "Dashboard", icon: "grid" as IconName, href: "/dashboard" },
-  { label: "Sites", icon: "sites" as IconName, href: "/sites" },
+  { label: "Dashboard", icon: "grid" as IconName, href: "/admin/dashboard" },
+  { label: "Sites", icon: "sites" as IconName, href: "/admin/sites" },
   { label: "Evidence", icon: "clipboard" as IconName, count: "12" },
-  { label: "Issues", icon: "alert" as IconName, count: "5", href: "/issues" },
-  { label: "Contracts", icon: "contract" as IconName, href: "/contracts" },
-  { label: "Reports", icon: "file" as IconName, href: "/reports" },
+  { label: "Issues", icon: "alert" as IconName, count: "5", href: "/admin/issues" },
+  { label: "Contracts", icon: "contract" as IconName, href: "/admin/contracts" },
+  { label: "Reports", icon: "file" as IconName, href: "/admin/reports" },
 ];
 const workspaceNav = [
-  { label: "Audit history", icon: "activity" as IconName, href: "/audit-history" },
-  { label: "Team & roles", icon: "team" as IconName, href: "/team" },
+  { label: "Audit history", icon: "activity" as IconName, href: "/admin/audit-history" },
+  { label: "Team & roles", icon: "team" as IconName, href: "/admin/team" },
   { label: "Settings", icon: "settings" as IconName },
 ];
 
@@ -128,7 +128,7 @@ export default function AuditHistoryPage() {
       <div className={shell.navGroup}><span className={shell.navLabel}>Workspace</span>{workspaceNav.map((item) => <NavItem key={item.label} {...item} active={item.label === "Audit history"} />)}</div>
       <div className={shell.sidebarSpacer} />
       <div className={shell.feedback}><strong>Pilot programme</strong><p>Something not working? Tell us in under a minute.</p><button type="button"><Icon name="message" size={16} />Give feedback</button></div>
-      <div className={shell.userRow}><span className={shell.userAvatar}>AO</span><span className={shell.userCopy}><strong>Adaeze Okafor</strong><small>Company admin</small></span><button className={shell.logout} type="button" aria-label="Log out"><Icon name="logout" size={18} /></button></div>
+      <div className={shell.userRow}><span className={shell.userAvatar}>AO</span><span className={shell.userCopy}><strong>Adaeze Okafor</strong><small>Company admin</small></span><Link className={shell.logout} href="/login" aria-label="Log out"><Icon name="logout" size={18} /></Link></div>
     </aside>
     <section className={shell.main}>
       <header className={shell.topbar}><p className={shell.breadcrumb}>Workspace / Audit history</p><label className={shell.search}><img src="/assets/dashboard/topbar-search.svg" alt="" /><input placeholder="Search sites, evidence, issues…" aria-label="Search sites, evidence, issues" /></label><button className={shell.notification} type="button" aria-label="Notifications"><img src="/assets/dashboard/topbar-bell.svg" alt="" /></button></header>
@@ -149,7 +149,7 @@ export default function AuditHistoryPage() {
               <span className={styles.whenCell}><strong>{row.day}</strong><small>{row.time}</small></span>
               <span className={styles.userCell}><span className={styles.avatar}>{row.initials}</span>{row.user}</span>
               <span className={styles.actionCell}><AuditIconBadge icon={row.icon} tone={row.tone} /><strong>{row.action}</strong></span>
-              <a className={styles.recordCell} href={row.record.startsWith("IS-") ? `/issues/${row.record}` : row.record.startsWith("RPT-") ? "/reports" : "/sites/canary-wharf-tower/evidence"}>{row.record}</a>
+              <a className={styles.recordCell} href={row.record.startsWith("IS-") ? `/admin/issues/${row.record}` : row.record.startsWith("RPT-") ? "/admin/reports" : "/admin/sites/canary-wharf-tower/evidence"}>{row.record}</a>
               <span className={styles.detailsCell}>{row.details}</span>
               <span className={styles.sourceCell}>{row.source}</span>
             </div>)}

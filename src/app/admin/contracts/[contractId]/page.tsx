@@ -42,16 +42,16 @@ function Icon({ name, size = 18 }: { name: IconName; size?: number }) {
 }
 
 const primaryNav = [
-  { label: "Dashboard", icon: "grid" as IconName, href: "/dashboard" },
-  { label: "Sites", icon: "sites" as IconName, href: "/sites" },
+  { label: "Dashboard", icon: "grid" as IconName, href: "/admin/dashboard" },
+  { label: "Sites", icon: "sites" as IconName, href: "/admin/sites" },
   { label: "Evidence", icon: "clipboard" as IconName, count: "12" },
-  { label: "Issues", icon: "alert" as IconName, count: "5", href: "/issues" },
-  { label: "Contracts", icon: "contract" as IconName, href: "/contracts" },
+  { label: "Issues", icon: "alert" as IconName, count: "5", href: "/admin/issues" },
+  { label: "Contracts", icon: "contract" as IconName, href: "/admin/contracts" },
   { label: "Reports", icon: "file" as IconName },
 ];
 const workspaceNav = [
-  { label: "Audit history", icon: "activity" as IconName, href: "/audit-history" },
-  { label: "Team & roles", icon: "team" as IconName, href: "/team" },
+  { label: "Audit history", icon: "activity" as IconName, href: "/admin/audit-history" },
+  { label: "Team & roles", icon: "team" as IconName, href: "/admin/team" },
   { label: "Settings", icon: "settings" as IconName },
 ];
 
@@ -209,7 +209,7 @@ export default function ContractDetailPage() {
       <div className={shell.navGroup}><span className={shell.navLabel}>Workspace</span>{workspaceNav.map((item) => <NavItem key={item.label} {...item} />)}</div>
       <div className={shell.sidebarSpacer} />
       <div className={shell.feedback}><strong>Pilot programme</strong><p>Something not working? Tell us in under a minute.</p><button type="button"><Icon name="message" size={16} />Give feedback</button></div>
-      <div className={shell.userRow}><span className={shell.userAvatar}>AO</span><span className={shell.userCopy}><strong>Adaeze Okafor</strong><small>Company admin</small></span><button className={shell.logout} type="button" aria-label="Log out"><Icon name="logout" size={18} /></button></div>
+      <div className={shell.userRow}><span className={shell.userAvatar}>AO</span><span className={shell.userCopy}><strong>Adaeze Okafor</strong><small>Company admin</small></span><Link className={shell.logout} href="/login" aria-label="Log out"><Icon name="logout" size={18} /></Link></div>
     </aside>
     <section className={shell.main}>
       <header className={shell.topbar}><p className={shell.breadcrumb}>Contracts / {contract.name}</p><label className={shell.search}><img src="/assets/dashboard/topbar-search.svg" alt="" /><input placeholder="Search sites, evidence, issues…" aria-label="Search sites, evidence, issues" /></label><button className={shell.notification} type="button" aria-label="Notifications"><img src="/assets/dashboard/topbar-bell.svg" alt="" /></button></header>
@@ -217,7 +217,7 @@ export default function ContractDetailPage() {
         {loading ? <DemoSkeleton variant="contractDetail" /> : <>
           <div className={styles.contractHeader}>
             <div className={styles.contractHeaderMain}><span className={styles.contractIcon}><Icon name="contract" size={24} /></span><div className={styles.contractHeaderCopy}><div className={styles.titleRow}><h1>{contract.name}</h1><StatusBadge>Active</StatusBadge></div><p>{contract.client} · {contract.reference} · {contract.period} · {contract.frequency}</p></div></div>
-            <div className={styles.headerActions}><Link className={styles.outlineButton} href="/contracts/new">Edit contract</Link><Link className={styles.primaryButton} href="/reports"><Icon name="file" size={17} />Build report</Link></div>
+            <div className={styles.headerActions}><Link className={styles.outlineButton} href="/admin/contracts/new">Edit contract</Link><Link className={styles.primaryButton} href="/admin/reports"><Icon name="file" size={17} />Build report</Link></div>
           </div>
 
           <nav className={styles.tabs} aria-label="Contract sections">{tabs.map((tab) => <button className={`${styles.tab} ${activeTab === tab ? styles.tabActive : ""}`} key={tab} type="button" aria-current={activeTab === tab ? "page" : undefined} onClick={() => setActiveTab(tab)}>{tab}</button>)}</nav>

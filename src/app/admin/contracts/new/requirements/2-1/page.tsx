@@ -36,16 +36,16 @@ function Icon({ name, size = 18 }: { name: IconName; size?: number }) {
 }
 
 const primaryNav = [
-  { label: "Dashboard", icon: "grid" as IconName, href: "/dashboard" },
-  { label: "Sites", icon: "sites" as IconName, href: "/sites" },
+  { label: "Dashboard", icon: "grid" as IconName, href: "/admin/dashboard" },
+  { label: "Sites", icon: "sites" as IconName, href: "/admin/sites" },
   { label: "Evidence", icon: "clipboard" as IconName, count: "12" },
-  { label: "Issues", icon: "alert" as IconName, count: "5", href: "/issues" },
-  { label: "Contracts", icon: "contract" as IconName, href: "/contracts" },
+  { label: "Issues", icon: "alert" as IconName, count: "5", href: "/admin/issues" },
+  { label: "Contracts", icon: "contract" as IconName, href: "/admin/contracts" },
   { label: "Reports", icon: "file" as IconName },
 ];
 const workspaceNav = [
-  { label: "Audit history", icon: "activity" as IconName, href: "/audit-history" },
-  { label: "Team & roles", icon: "team" as IconName, href: "/team" },
+  { label: "Audit history", icon: "activity" as IconName, href: "/admin/audit-history" },
+  { label: "Team & roles", icon: "team" as IconName, href: "/admin/team" },
   { label: "Settings", icon: "settings" as IconName },
 ];
 
@@ -62,7 +62,7 @@ function AppSidebar() {
     <div className={shell.navGroup}><span className={shell.navLabel}>Workspace</span>{workspaceNav.map((item) => <NavItem key={item.label} {...item} />)}</div>
     <div className={shell.sidebarSpacer} />
     <div className={shell.feedback}><strong>Pilot programme</strong><p>Something not working? Tell us in under a minute.</p><button type="button"><Icon name="message" size={16} />Give feedback</button></div>
-    <div className={shell.userRow}><span className={shell.userAvatar}>AO</span><span className={shell.userCopy}><strong>Adaeze Okafor</strong><small>Company admin</small></span><button className={shell.logout} type="button" aria-label="Log out"><Icon name="logout" size={18} /></button></div>
+    <div className={shell.userRow}><span className={shell.userAvatar}>AO</span><span className={shell.userCopy}><strong>Adaeze Okafor</strong><small>Company admin</small></span><Link className={shell.logout} href="/login" aria-label="Log out"><Icon name="logout" size={18} /></Link></div>
   </aside>;
 }
 
@@ -96,7 +96,7 @@ function RequirementDetails() {
   return <div className={styles.detailsView}>
     <header className={styles.detailsHeader}>
       <div className={styles.detailsIdentity}><span className={styles.requirementIcon}><Icon name="checklist" size={26} /></span><div><div className={styles.detailsTitleRow}><h1>Daily washroom inspection</h1><span className={styles.partialBadge}><i />Partial</span></div><p>Ref 2.1 · Office cleaning 2025–27 · Daily, Mon–Fri · Photo + checklist + supervisor sign-off</p></div></div>
-      <Link className={styles.editRequirement} href="/contracts/new/requirements"><Icon name="edit" size={18} />Edit requirement</Link>
+      <Link className={styles.editRequirement} href="/admin/contracts/new/requirements"><Icon name="edit" size={18} />Edit requirement</Link>
     </header>
 
     <section className={styles.coverageCard} aria-label="December coverage">

@@ -16,6 +16,7 @@ const processSteps = [
 export default function SignUpPage() {
   const router = useRouter();
   const [agreed, setAgreed] = useState(true);
+  const [showPasswords, setShowPasswords] = useState(false);
   const [formMessage, setFormMessage] = useState("");
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
@@ -26,7 +27,16 @@ export default function SignUpPage() {
       return;
     }
 
-    router.push("/onboarding?step=1");
+    const formData = new FormData(event.currentTarget);
+    const password = String(formData.get("password") ?? "");
+    const confirmation = String(formData.get("confirmation") ?? "");
+
+    if (password !== confirmation) {
+      setFormMessage("Passwords do not match.");
+      return;
+    }
+
+    router.push("/authenticator?mode=setup");
   };
 
   return (
@@ -98,6 +108,14 @@ export default function SignUpPage() {
       </aside>
 
       <main className={styles.formArea}>
+        <div className={styles.mobileAuthHeader}>
+          <Link className={styles.mobileAuthBrand} href="/" aria-label="PureHive ESG home">
+            <span className={styles.brandLogo}>
+              <img src="/assets/signup/logo-mark.svg" alt="" />
+            </span>
+            <span className={styles.mobileAuthBrandName}>PureHive ESG</span>
+          </Link>
+        </div>
         <form className={styles.form} onSubmit={handleSubmit}>
           <div className={styles.formHeader}>
             <h2>Create your company account</h2>
@@ -107,19 +125,50 @@ export default function SignUpPage() {
           <div className={styles.fields}>
             <label className={styles.field} htmlFor="full-name">
               <span>Full name</span>
-              <input id="full-name" name="name" type="text" placeholder="Adaeze Okafor" autoComplete="name" required />
+              <input id="full-name" name="name" type="text" placeholder="Adaeze Okafor" defaultValue="Adaeze Okafor" autoComplete="name" required />
             </label>
 
             <label className={styles.field} htmlFor="work-email">
               <span>Work email</span>
-              <input id="work-email" name="email" type="email" placeholder="adaeze@brightwaycleaning.co.uk" autoComplete="email" required />
+              <input id="work-email" name="email" type="email" placeholder="adaeze@brightwaycleaning.co.uk" defaultValue="demo.admin@purehive.test" autoComplete="email" required />
             </label>
 
             <label className={styles.field} htmlFor="password">
               <span>Password</span>
-              <input id="password" name="password" type="password" placeholder="••••••••••••" minLength={8} autoComplete="new-password" required />
+              <input
+                id="password"
+                name="password"
+                type={showPasswords ? "text" : "password"}
+                placeholder="••••••••••••"
+                defaultValue="PureHiveDemo123!"
+                minLength={8}
+                autoComplete="new-password"
+                required
+              />
               <small>At least 8 characters, with a number</small>
             </label>
+
+            <label className={styles.field} htmlFor="confirm-password">
+              <span>Confirm password</span>
+              <input
+                id="confirm-password"
+                name="confirmation"
+                type={showPasswords ? "text" : "password"}
+                placeholder="••••••••••••"
+                defaultValue="PureHiveDemo123!"
+                minLength={8}
+                autoComplete="new-password"
+                required
+              />
+            </label>
+
+            <button
+              className={styles.showPasswordsButton}
+              type="button"
+              onClick={() => setShowPasswords((current) => !current)}
+            >
+              {showPasswords ? "Hide passwords" : "Show passwords"}
+            </button>
           </div>
 
           <label className={styles.termsRow} htmlFor="terms">

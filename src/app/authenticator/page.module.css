@@ -1,0 +1,718 @@
+.page {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  height: 100dvh;
+  min-height: 0;
+  overflow: hidden;
+  overscroll-behavior: none;
+  background: #f8f6f4;
+  color: #120048;
+}
+
+.formArea {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 100%;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: auto;
+  padding: 32px 48px 40px;
+  background: #f8f6f4;
+}
+
+.form {
+  width: min(392px, 100%);
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.verifyForm {
+  width: min(340px, 100%);
+  gap: 24px;
+}
+
+.formHeader {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.formHeader h1 {
+  margin: 0;
+  color: #120048;
+  font-family: "Bricolage Grotesque", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  font-size: 32px;
+  font-weight: 500;
+  letter-spacing: -0.5px;
+  line-height: 38px;
+}
+
+.formHeader p {
+  margin: 0;
+  color: #55516a;
+  font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+  font-size: 15px;
+  font-weight: 400;
+  line-height: 22px;
+}
+
+.pinField {
+  width: 100%;
+}
+
+.pinRow {
+  display: flex;
+  width: 100%;
+  gap: 8px;
+}
+
+.keypad {
+  display: none;
+}
+
+.pinSlot {
+  position: relative;
+  display: inline-flex;
+  width: auto;
+  height: 44px;
+  min-width: 0;
+  flex: 1 1 0;
+  align-items: center;
+  justify-content: center;
+  border: 1.5px solid #cfccda;
+  border-radius: 10px;
+  background: #fff;
+  transition: border-color 160ms ease, box-shadow 160ms ease;
+}
+
+.pinSlotFilled i {
+  display: block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #120048;
+  pointer-events: none;
+}
+
+.pinSlotActive {
+  border-color: #407bff;
+  box-shadow: 0 0 0 3px rgb(64 123 255 / 16%);
+}
+
+.codeInput {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: inherit;
+  outline: 0;
+  background: transparent;
+  color: transparent;
+  caret-color: transparent;
+  text-align: center;
+  font-size: 16px;
+  opacity: 0.01;
+}
+
+.submitButton {
+  width: 100%;
+  height: 44px;
+  padding: 0 24px;
+  border: 0;
+  border-radius: 999px;
+  background: #407bff;
+  color: #fff;
+  font: 500 15px/20px "Helvetica Neue", Helvetica, Arial, sans-serif;
+  cursor: pointer;
+  transition: background-color 160ms ease, transform 160ms ease;
+}
+
+.submitButton:hover {
+  background: #2f66e8;
+}
+
+.submitButton:active {
+  transform: translateY(1px);
+}
+
+.submitButton:disabled {
+  background: #cfccda;
+  color: #fff;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.submitButton:disabled:hover {
+  background: #cfccda;
+}
+
+.submitButton:focus-visible,
+.switchAccount a:focus-visible,
+.keypadKey:focus-visible {
+  outline: 3px solid rgb(64 123 255 / 35%);
+  outline-offset: 3px;
+}
+
+.formMessage {
+  margin: -8px 0 0;
+  color: #05664d;
+  font: 12px/16px "Helvetica Neue", Helvetica, Arial, sans-serif;
+}
+
+.switchAccount {
+  margin: 0;
+  color: #8b879a;
+  text-align: center;
+  font: 14px/20px "Helvetica Neue", Helvetica, Arial, sans-serif;
+}
+
+.switchAccount a {
+  color: #2f66e8;
+  text-decoration: none;
+}
+
+.switchAccount a:hover {
+  text-decoration: underline;
+}
+
+.setupForm {
+  gap: 18px;
+}
+
+.setupScrollShell {
+  position: relative;
+  display: flex;
+  min-width: 0;
+}
+
+.setupScroll {
+  display: flex;
+  min-width: 0;
+  flex: 1 1 auto;
+  flex-direction: column;
+}
+
+.setupScrollContent {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.setupScrollbar {
+  display: none;
+}
+
+.setupFooter {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.setupSteps {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+@media (min-width: 701px) {
+  .formArea {
+    padding: 24px 48px 32px;
+  }
+
+  .setupForm {
+    gap: 14px;
+  }
+
+  .setupForm .formHeader {
+    gap: 6px;
+  }
+
+  .setupForm .formHeader h1 {
+    font-size: 26px;
+    letter-spacing: -0.4px;
+    line-height: 32px;
+  }
+
+  .setupForm .formHeader p {
+    font-size: 13px;
+    line-height: 18px;
+  }
+
+  .setupScrollShell {
+    max-height: min(420px, calc(100dvh - 260px));
+    align-items: stretch;
+    gap: 8px;
+  }
+
+  .setupScroll {
+    max-height: inherit;
+    overflow-x: hidden;
+    overflow-y: auto;
+    padding-right: 4px;
+    scrollbar-width: none;
+  }
+
+  .setupScrollContent {
+    gap: 14px;
+  }
+
+  .setupScroll::-webkit-scrollbar {
+    display: none;
+    width: 0;
+    height: 0;
+  }
+
+  .setupScrollbar {
+    display: block;
+    flex: 0 0 4px;
+    width: 4px;
+    align-self: stretch;
+    border-radius: 999px;
+    background: #e7e4e0;
+    overflow: hidden;
+  }
+
+  .setupScrollbarThumb {
+    width: 100%;
+    border-radius: 999px;
+    background: #407bff;
+    transition: background-color 160ms ease;
+  }
+
+  .setupSteps {
+    gap: 10px;
+  }
+
+  .setupForm .qrPanel {
+    gap: 12px;
+    padding: 12px;
+  }
+
+  .setupForm .qrCode {
+    flex-basis: 148px;
+    width: 148px;
+    height: 148px;
+  }
+
+  .setupForm .backupCodes {
+    padding: 8px 10px;
+  }
+
+  .setupFooter {
+    flex: 0 0 auto;
+    padding-top: 8px;
+    border-top: 1px solid #e7e4e0;
+  }
+
+  .setupForm .qrPanel,
+  .setupForm .backupCodes,
+  .setupForm .downloadCodesButton {
+    margin-left: 0;
+    width: 100%;
+  }
+
+  .setupForm .submitButton {
+    width: 100%;
+  }
+}
+
+.setupStep {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.stepNumber {
+  display: inline-flex;
+  flex: 0 0 22px;
+  width: 22px;
+  height: 22px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  background: #120048;
+  color: #fff;
+  font: 500 11px/14px "Helvetica Neue", Helvetica, Arial, sans-serif;
+}
+
+.setupStep strong,
+.setupStep p,
+.manualKey,
+.backupCodes,
+.savedCodes {
+  font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+}
+
+.setupStep strong {
+  display: block;
+  color: #120048;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 16px;
+}
+
+.setupStep p {
+  margin: 2px 0 0;
+  color: #8b879a;
+  font-size: 10px;
+  line-height: 14px;
+}
+
+.qrPanel {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 16px;
+  margin-left: 32px;
+  padding: 16px;
+  border: 1px solid #e7e4e0;
+  border-radius: 12px;
+  background: #fff;
+}
+
+.qrCode {
+  display: block;
+  flex: 0 0 200px;
+  width: 200px;
+  height: 200px;
+  border-radius: 8px;
+  background: #fff;
+}
+
+.manualKey {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  flex-direction: column;
+  gap: 6px;
+  color: #8b879a;
+  font-size: 10px;
+  line-height: 14px;
+}
+
+.manualKeyRow {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.manualKey strong {
+  flex: 1 1 auto;
+  min-width: 0;
+  color: #120048;
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.2px;
+  line-height: 16px;
+  white-space: nowrap;
+}
+
+.copyKeyButton,
+.downloadCodesButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 0;
+  background: transparent;
+  color: #2f66e8;
+  cursor: pointer;
+  font: 500 11px/14px "Helvetica Neue", Helvetica, Arial, sans-serif;
+}
+
+.copyKeyButton {
+  flex: 0 0 auto;
+  padding: 0;
+}
+
+.copyKeyButton:hover,
+.downloadCodesButton:hover {
+  text-decoration: underline;
+}
+
+.copyKeyButton:focus-visible,
+.downloadCodesButton:focus-visible {
+  outline: 3px solid rgb(64 123 255 / 35%);
+  outline-offset: 3px;
+}
+
+.backupCodes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px 8px;
+  margin-left: 32px;
+  padding: 10px;
+  border-radius: 8px;
+  background: #f0eff4;
+}
+
+.backupCodes code {
+  color: #55516a;
+  font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+  font-size: 10px;
+  line-height: 14px;
+}
+
+.downloadCodesButton {
+  width: fit-content;
+  margin-left: 32px;
+  padding: 0;
+}
+
+.savedCodes {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #55516a;
+  font-size: 11px;
+  line-height: 16px;
+  cursor: pointer;
+}
+
+.savedCodes:has(input:disabled) {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.savedCodes input {
+  position: absolute;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.savedCodes input:disabled {
+  cursor: not-allowed;
+}
+
+.savedCodes span {
+  display: flex;
+  flex: 0 0 28px;
+  width: 28px;
+  height: 28px;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #cfccda;
+  border-radius: 7px;
+  background: #fff;
+}
+
+.savedCodesBox img {
+  display: block;
+  width: 14px;
+  height: 14px;
+}
+
+.savedCodes input:checked + .savedCodesBox {
+  border-color: #407bff;
+  background: #407bff;
+}
+
+.savedCodes em {
+  font-style: normal;
+}
+
+@media (max-width: 1180px) and (min-width: 701px) {
+  .formArea {
+    padding: 36px;
+  }
+
+  .form {
+    width: min(380px, 100%);
+  }
+}
+
+@media (max-width: 700px) {
+  .page {
+    position: relative;
+    inset: auto;
+    display: block;
+    height: 100vh;
+    min-height: 100vh;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior-y: none;
+  }
+
+  .page > aside {
+    display: none;
+  }
+
+  .formArea {
+    display: flex;
+    width: 100%;
+    min-height: 100vh;
+    height: 100vh;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: flex-start;
+    overflow: hidden;
+    padding: 40px 24px 28px;
+  }
+
+  .form {
+    width: 100%;
+  }
+
+  .verifyForm {
+    width: 100%;
+    flex: 1 1 auto;
+    min-height: 0;
+    gap: 20px;
+  }
+
+  .verifyForm .formHeader {
+    gap: 8px;
+  }
+
+  .formHeader h1 {
+    font-size: 32px;
+    line-height: 38px;
+  }
+
+  .verifyForm .submitButton {
+    display: none;
+  }
+
+  .pinSlot {
+    width: 44px;
+    height: 52px;
+  }
+
+  .keypad {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+    width: min(320px, 100%);
+    margin: auto auto 18px;
+  }
+
+  .keypadKey {
+    display: inline-flex;
+    height: 56px;
+    align-items: center;
+    justify-content: center;
+    border: 0;
+    border-radius: 14px;
+    background: #fff;
+    color: #120048;
+    cursor: pointer;
+    font: 500 24px/28px "Helvetica Neue", Helvetica, Arial, sans-serif;
+    box-shadow: 0 1px 0 rgb(18 0 72 / 4%);
+  }
+
+  .keypadKey:active {
+    background: #f3f2f6;
+  }
+
+  .keypadSpacer {
+    display: block;
+  }
+
+  .verifyForm .switchAccount {
+    margin: 0;
+    font-size: 14px;
+    line-height: 20px;
+  }
+
+  .setupForm {
+    flex: 0 0 auto;
+    max-height: none;
+    min-height: 0;
+  }
+
+  .setupScrollShell {
+    max-height: none;
+  }
+
+  .setupScroll {
+    flex: 0 0 auto;
+    max-height: none;
+    overflow: visible;
+  }
+
+  .setupScrollbar {
+    display: none;
+  }
+
+  .setupFooter {
+    border-top: 0;
+    padding-top: 0;
+  }
+
+  .qrPanel,
+  .backupCodes {
+    margin-left: 32px;
+  }
+
+  .qrCode {
+    flex-basis: 180px;
+    width: 180px;
+    height: 180px;
+  }
+
+  .manualKey strong {
+    font-size: 13px;
+    line-height: 18px;
+  }
+}
+
+@media (max-width: 380px) {
+  .formArea {
+    padding-right: 16px;
+    padding-left: 16px;
+  }
+
+  .pinSlot {
+    height: 48px;
+    border-radius: 10px;
+  }
+
+  .keypad {
+    gap: 10px;
+  }
+
+  .keypadKey {
+    height: 52px;
+    font-size: 22px;
+  }
+
+  .qrPanel,
+  .backupCodes,
+  .downloadCodesButton {
+    margin-left: 0;
+  }
+}
+
+@media (max-width: 700px) and (max-height: 700px) {
+  .page {
+    height: auto;
+  }
+
+  .formArea {
+    height: auto;
+    min-height: auto;
+    overflow: visible;
+  }
+
+  .setupForm,
+  .verifyForm {
+    min-height: auto;
+  }
+
+  .keypad {
+    margin-top: 24px;
+  }
+}

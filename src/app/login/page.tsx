@@ -2,7 +2,9 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
+import { MobileAuthHeader } from "@/components/AuthBrandPanel";
 import authStyles from "./page.module.css";
 import sharedStyles from "../signup/page.module.css";
 
@@ -84,12 +86,14 @@ function BrandPanel() {
 }
 
 export default function LoginPage() {
+  const router = useRouter();
   const [rememberMe, setRememberMe] = useState(false);
-  const [formMessage, setFormMessage] = useState("");
+  const [signingIn, setSigningIn] = useState(false);
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    setFormMessage("Thanks — your sign-in request is ready to be processed.");
+    setSigningIn(true);
+    router.push("/authenticator?mode=verify&name=Adaeze");
   };
 
   return (
@@ -97,6 +101,7 @@ export default function LoginPage() {
       <BrandPanel />
 
       <main className={sharedStyles.formArea}>
+        <MobileAuthHeader />
         <form className={sharedStyles.form} onSubmit={handleSubmit}>
           <div className={sharedStyles.formHeader}>
             <h2>Welcome back</h2>
@@ -111,6 +116,7 @@ export default function LoginPage() {
                 name="email"
                 type="email"
                 placeholder="adaeze@brightwaycleaning.co.uk"
+                defaultValue="demo.admin@purehive.test"
                 autoComplete="email"
                 required
               />
@@ -123,6 +129,7 @@ export default function LoginPage() {
                 name="password"
                 type="password"
                 placeholder="••••••••••••"
+                defaultValue="PureHiveDemo123!"
                 autoComplete="current-password"
                 required
               />
@@ -149,15 +156,9 @@ export default function LoginPage() {
             </Link>
           </div>
 
-          <button className={authStyles.loginButton} type="submit">
-            Log in
+          <button className={authStyles.loginButton} type="submit" disabled={signingIn}>
+            {signingIn ? "Signing in…" : "Log in"}
           </button>
-
-          {formMessage ? (
-            <p className={authStyles.formMessage} role="status">
-              {formMessage}
-            </p>
-          ) : null}
 
           <p className={authStyles.newAccount}>
             <span>New to PureHive?</span>
