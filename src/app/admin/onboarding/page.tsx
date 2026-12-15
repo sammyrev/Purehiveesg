@@ -237,6 +237,7 @@ export default function OnboardingPage() {
 
   return (
     <main className={styles.page}>
+      {step === 4 ? <Celebration /> : null}
       <header className={styles.topBar}>
         <Link className={styles.logo} href="/" aria-label="PureHive ESG home">
           <img src="/assets/signup/logo-mark.svg" alt="" />
@@ -423,6 +424,12 @@ function ReadyScreen() {
     </div>
     <Link className={styles.dashboardButton} href="/admin/dashboard">Go to dashboard<Icon name="arrow-right" size={18} /></Link>
   </section>;
+}
+
+function Celebration() {
+  return <div className={styles.celebration} aria-hidden="true">
+    {Array.from({ length: 24 }, (_, index) => <span className={styles.celebrationPiece} key={index} />)}
+  </div>;
 }
 
 function ReadyItem({ icon, title, mobileTitle, copy, mobileCopy, done = false }: { icon: IconName; title: string; mobileTitle?: string; copy: string; mobileCopy?: string; done?: boolean }) {
