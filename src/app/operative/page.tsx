@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import { useRouter } from "next/navigation";
 import AuthBrandPanel, { MobileAuthHeader } from "@/components/AuthBrandPanel";
 import styles from "./page.module.css";
 
@@ -25,6 +26,7 @@ function InviteCard() {
 const demoPassword = "PureHiveDemo123!";
 
 export default function OperativePage() {
+  const router = useRouter();
   const [showPasswords, setShowPasswords] = useState(false);
   const [password, setPassword] = useState(demoPassword);
   const [confirmation, setConfirmation] = useState(demoPassword);
@@ -38,7 +40,9 @@ export default function OperativePage() {
       return;
     }
 
-    setFormMessage("You’re in — your operative workspace is ready.");
+    const formData = new FormData(event.currentTarget);
+    const name = String(formData.get("name") ?? "Joseph").trim() || "Joseph";
+    router.push(`/authenticator?mode=setup&name=${encodeURIComponent(name)}&role=operator`);
   };
 
   return (
@@ -128,7 +132,7 @@ export default function OperativePage() {
           </div>
 
           <button className={styles.submitButton} type="submit">
-            Join workspace
+            Secure account
           </button>
 
           {formMessage ? (

@@ -1,1 +1,5 @@
-export { default } from "../operative/page";
+import { redirect } from "next/navigation";
+
+export default function OperatorPage() {
+  redirect("/operator/login");
+}

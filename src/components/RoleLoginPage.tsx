@@ -9,16 +9,14 @@ import sharedStyles from "@/app/signup/page.module.css";
 
 export type RoleLogin = "supervisor" | "operator";
 
-const roleDetails: Record<RoleLogin, { name: string; email: string; invitePath: string }> = {
+const roleDetails: Record<RoleLogin, { name: string; email: string }> = {
   supervisor: {
     name: "Tunde",
     email: "demo.supervisor@purehive.test",
-    invitePath: "/supervisor",
   },
   operator: {
     name: "Joseph",
     email: "demo.operator@purehive.test",
-    invitePath: "/operator",
   },
 };
 
@@ -97,11 +95,6 @@ export default function RoleLoginPage({ role }: { role: RoleLogin }) {
           <button className={authStyles.loginButton} type="submit" disabled={signingIn}>
             {signingIn ? "Signing in…" : "Log in"}
           </button>
-
-          <p className={authStyles.newAccount}>
-            <span>Have an invite?</span>
-            <Link href={details.invitePath}>Accept your invite</Link>
-          </p>
         </form>
       </main>
     </div>
