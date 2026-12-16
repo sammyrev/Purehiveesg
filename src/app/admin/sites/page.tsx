@@ -47,8 +47,6 @@ const workspaceNav = [
 const filterOptions = [
   { key: "all", label: "All sites · 12" },
   { key: "attention", label: "Needs attention · 3" },
-  { key: "healthcare", label: "Healthcare · 2" },
-  { key: "education", label: "Education · 3" },
   { key: "archived", label: "Archived · 1" },
 ] as const;
 const siteRows = [
@@ -82,7 +80,7 @@ export default function SitesPage() {
   const [filter, setFilter] = useState<(typeof filterOptions)[number]["key"]>("all");
   const [query, setQuery] = useState("");
   const [drawerOpen, setDrawerOpen] = useState(false);
-  const [openDropdown, setOpenDropdown] = useState<"client" | "siteType" | "supervisor" | null>(null);
+  const [openDropdown, setOpenDropdown] = useState<"siteType" | "supervisor" | null>(null);
   const [siteName, setSiteName] = useState("Canary Wharf Tower");
   const [client, setClient] = useState("Meridian Facilities Ltd");
   const [address, setAddress] = useState("25 Canada Square, London");
@@ -107,7 +105,7 @@ export default function SitesPage() {
   const addOperative = () => {
     setOperatives((current) => current.some((operative) => operative.id === "tunde") ? current : [...current, { id: "tunde", initials: "TA", name: "Tunde Adeyemi" }]);
   };
-  const renderDropdown = (id: "client" | "siteType" | "supervisor", label: string, value: string, options: string[], onChange: (nextValue: string) => void) => <div className={styles.formGroup}>
+  const renderDropdown = (id: "siteType" | "supervisor", label: string, value: string, options: string[], onChange: (nextValue: string) => void) => <div className={styles.formGroup}>
     <span className={styles.formLabel}>{label}</span>
     <div className={styles.dropdownWrap}>
       <button className={styles.fieldButton} type="button" aria-haspopup="listbox" aria-expanded={openDropdown === id} onClick={() => setOpenDropdown((current) => current === id ? null : id)}><span>{value}</span><img src="/assets/dashboard/drawer-chevron.svg" alt="" /></button>
@@ -183,7 +181,10 @@ export default function SitesPage() {
             <span className={styles.formLabel}>Site name</span>
             <input className={styles.field} value={siteName} onChange={(event) => setSiteName(event.target.value)} />
           </label>
-          {renderDropdown("client", "Client", client, ["Meridian Facilities Ltd", "NHS Property Services", "Lambeth Education"], setClient)}
+          <label className={styles.formGroup}>
+            <span className={styles.formLabel}>Client</span>
+            <input className={styles.field} value={client} onChange={(event) => setClient(event.target.value)} />
+          </label>
           <label className={styles.formGroup}>
             <span className={styles.formLabel}>Address</span>
             <input className={styles.field} value={address} onChange={(event) => setAddress(event.target.value)} />

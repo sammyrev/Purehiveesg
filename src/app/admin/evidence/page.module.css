@@ -48,7 +48,7 @@
 .tableCard { overflow: hidden; border: 1px solid #e4e2eb; border-radius: 16px; background: #fff; }
 .tableHeader, .tableRow { display: grid; grid-template-columns: minmax(280px, 1fr) 170px 140px minmax(190px, 240px) 110px; gap: 16px; align-items: center; padding: 12px 20px; }
 .tableHeader { border-bottom: 1px solid #e4e2eb; background: #f1ede8; color: #8b879a; font-size: 12px; font-weight: 500; line-height: 16px; }
-.tableRow { width: 100%; min-height: 68px; border: 0; border-bottom: 1px solid #e4e2eb; background: #fff; color: #55516a; cursor: pointer; font: 400 14px/20px inherit; text-align: left; }
+.tableRow { width: 100%; min-height: 68px; border: 0; border-bottom: 1px solid #e4e2eb; background: #fff; color: #55516a; cursor: pointer; font: 400 14px/20px inherit; text-align: left; text-decoration: none; }
 .tableRow:last-of-type { border-bottom: 0; }
 .tableRow:hover { background: #fbfaf9; }
 .recordCell { display: flex; min-width: 0; align-items: center; gap: 10px; }
@@ -234,6 +234,7 @@
     cursor: pointer;
     font: inherit;
     text-align: left;
+    text-decoration: none;
   }
 
   .mobilePhoto {

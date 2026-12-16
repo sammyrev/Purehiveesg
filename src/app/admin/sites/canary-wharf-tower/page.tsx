@@ -2,7 +2,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import DemoSkeleton from "@/components/DemoSkeleton";
 import { MobileFooter } from "@/components/MobileFooter";
 import { useDemoLoading } from "@/lib/use-demo-loading";
@@ -100,26 +100,10 @@ export default function CanaryWharfTowerPage() {
   const [siteType, setSiteType] = useState("Commercial office");
   const [supervisor, setSupervisor] = useState("Tunde Adeyemi");
   const [accessNotes, setAccessNotes] = useState("Security desk, ground floor. Store B1, code 4471.");
-  const [selectedEvidence, setSelectedEvidence] = useState<(typeof recentEvidence)[number] | null>(null);
-  const selectedEvidenceIndex = selectedEvidence ? recentEvidence.indexOf(selectedEvidence) : -1;
   const closeEdit = () => {
     setEditOpen(false);
     setEditDropdown(null);
   };
-  const moveEvidence = useCallback((direction: -1 | 1) => {
-    const nextIndex = selectedEvidenceIndex + direction;
-    if (nextIndex >= 0 && nextIndex < recentEvidence.length) setSelectedEvidence(recentEvidence[nextIndex]);
-  }, [selectedEvidenceIndex]);
-  useEffect(() => {
-    if (!selectedEvidence) return;
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setSelectedEvidence(null);
-      if (event.key === "ArrowLeft") moveEvidence(-1);
-      if (event.key === "ArrowRight") moveEvidence(1);
-    };
-    document.addEventListener("keydown", handleKeyDown);
-    return () => document.removeEventListener("keydown", handleKeyDown);
-  }, [moveEvidence, selectedEvidence]);
   const renderEditDropdown = (id: "client" | "siteType" | "supervisor", label: string, value: string, options: string[], onChange: (nextValue: string) => void) => <label className={styles.editFormGroup}><span className={styles.editFormLabel}>{label}</span><span className={styles.editDropdownWrap}><button className={styles.editFieldButton} type="button" aria-haspopup="listbox" aria-expanded={editDropdown === id} onClick={() => setEditDropdown((current) => current === id ? null : id)}><span>{value}</span><img src="/assets/dashboard/drawer-chevron.svg" alt="" /></button>{editDropdown === id ? <span className={styles.editDropdownMenu} role="listbox">{options.map((option) => <button key={option} type="button" role="option" aria-selected={option === value} onClick={() => { onChange(option); setEditDropdown(null); }}>{option}</button>)}</span> : null}</span></label>;
 
   return <main className={styles.page}>
@@ -189,7 +173,7 @@ export default function CanaryWharfTowerPage() {
               <h1 className={styles.desktopSiteTitle}>Canary Wharf Tower</h1>
               <div className={styles.siteBadgeRow}>
                 <span className={styles.activeBadge}><img src="/assets/site-detail/dot-active.svg" alt="" />Active</span>
-                <span className={styles.contractsBadge}><img src="/assets/site-detail/dot-partial.svg" alt="" />2 contracts</span>
+                <span className={styles.contractsBadge}><img src="/assets/site-detail/neutral-dot.svg" alt="" />2 contracts</span>
               </div>
             </div>
             <div className={styles.siteMetaRow}>
@@ -254,7 +238,7 @@ export default function CanaryWharfTowerPage() {
 
             <section className={`${styles.card} ${styles.evidenceCard}`}>
               <div className={styles.cardHeader}><div><h2>Recent evidence</h2><p>Latest photos from this site</p></div><Link className={styles.textLink} href="/admin/sites/canary-wharf-tower/evidence">All evidence<img src="/assets/site-detail/chevron-right-small.svg" alt="" /></Link></div>
-              <div className={styles.photoGrid}>{recentEvidence.map((item, index) => <button className={styles.photoButton} key={`${item.title}-${index}`} type="button" aria-label={`View ${item.alt} in full size`} onClick={() => setSelectedEvidence(item)}><img className={styles.evidencePhoto} src={item.src} alt={item.alt} /></button>)}</div>
+              <div className={styles.photoGrid}>{recentEvidence.map((item, index) => <Link className={styles.photoButton} href="/admin/evidence/ev-20481" key={`${item.title}-${index}`} aria-label={`View ${item.alt}`}><img className={styles.evidencePhoto} src={item.src} alt={item.alt} /></Link>)}</div>
             </section>
           </div>
 
@@ -268,7 +252,6 @@ export default function CanaryWharfTowerPage() {
       </div>
     </section>
     <MobileFooter active="sites" />
-    {selectedEvidence ? <div className={styles.lightbox} role="dialog" aria-modal="true" aria-labelledby="evidence-preview-title"><button className={styles.lightboxScrim} type="button" aria-label="Close image preview" onClick={() => setSelectedEvidence(null)} /><div className={styles.lightboxPanel}><header className={styles.lightboxHeader}><div><h2 id="evidence-preview-title">{selectedEvidence.title}</h2><p>Recent evidence from Canary Wharf Tower · {selectedEvidenceIndex + 1} of {recentEvidence.length}</p></div><button className={styles.lightboxClose} type="button" aria-label="Close image preview" onClick={() => setSelectedEvidence(null)}>×</button></header><div className={styles.lightboxImageWrap}><button className={`${styles.lightboxNav} ${styles.lightboxPrevious}`} type="button" aria-label="Previous image" onClick={() => moveEvidence(-1)} disabled={selectedEvidenceIndex === 0}><img src="/assets/site-detail/evidence-chevron-right.svg" alt="" /></button><img src={selectedEvidence.src} alt={selectedEvidence.alt} /><button className={`${styles.lightboxNav} ${styles.lightboxNext}`} type="button" aria-label="Next image" onClick={() => moveEvidence(1)} disabled={selectedEvidenceIndex === recentEvidence.length - 1}><img src="/assets/site-detail/evidence-chevron-right.svg" alt="" /></button></div></div></div> : null}
     {editOpen ? <div className={styles.editLayer}>
       <button className={styles.editScrim} type="button" aria-label="Close edit site drawer" onClick={closeEdit} />
       <aside className={styles.editDrawer} role="dialog" aria-modal="true" aria-labelledby="edit-site-title">

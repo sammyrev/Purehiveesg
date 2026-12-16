@@ -1,0 +1,236 @@
+.contractHeading {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.contractTitleRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.contractTitleRow h2 {
+  margin: 0;
+  color: #120048;
+  font-family: "Bricolage Grotesque", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  font-size: 20px;
+  font-weight: 500;
+  letter-spacing: -0.2px;
+  line-height: 26px;
+}
+
+.contractHeading p {
+  margin: 0;
+  color: #8b879a;
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.activePill,
+.mobileStatus {
+  display: inline-flex;
+  width: fit-content;
+  height: 24px;
+  align-items: center;
+  gap: 6px;
+  padding: 0 10px;
+  border-radius: 999px;
+  background: #d7f6ec;
+  color: #05664d;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 16px;
+  white-space: nowrap;
+}
+
+.activePill i,
+.mobileStatus::before {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  content: "";
+}
+
+.requirementTable {
+  overflow: hidden;
+  border: 1px solid #e4e2eb;
+  border-radius: 16px;
+  background: #fff;
+}
+
+.requirementTableHeader,
+.requirementTableRow {
+  display: grid;
+  grid-template-columns: 44px minmax(180px, 1.1fr) 65px minmax(190px, 1.7fr) 90px 100px 110px 24px;
+  gap: 10px;
+  align-items: center;
+  padding: 0 16px;
+}
+
+.requirementTableHeader {
+  min-height: 40px;
+  background: #f1ede8;
+  color: #8b879a;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 14px;
+}
+
+.requirementTableRow {
+  min-height: 64px;
+  border-top: 1px solid #e4e2eb;
+  color: #55516a;
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.requirementRef {
+  color: #8b879a;
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.requirementName {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.requirementName strong {
+  color: #120048;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 17px;
+  white-space: normal;
+}
+
+.requirementName small {
+  color: #8b879a;
+  font-size: 11px;
+  line-height: 14px;
+}
+
+.evidenceTags {
+  display: flex;
+  min-width: 0;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.evidenceTag {
+  display: inline-flex;
+  height: 22px;
+  align-items: center;
+  gap: 4px;
+  padding: 0 7px;
+  border-radius: 6px;
+  background: #f1ede8;
+  color: #55516a;
+  font-size: 10px;
+  line-height: 14px;
+  white-space: nowrap;
+}
+
+.evidenceTag svg { color: #55516a; }
+
+.progressCell {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 8px;
+}
+
+.progressCell i {
+  display: block;
+  width: 70px;
+  height: 6px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: linear-gradient(to right, currentColor 0 var(--progress), #f3f2f6 var(--progress) 100%);
+}
+
+.progressCell strong { min-width: 32px; color: #55516a; font-size: 11px; font-weight: 500; line-height: 14px; }
+.progressPartial { --progress: 72%; color: #ffb246; }
+.progressCovered { --progress: 100%; color: #0fa37c; }
+.progressMissing { --progress: 50%; color: #d82b18; }
+
+.rowMenu {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #8b879a;
+  cursor: pointer;
+  font-size: 14px;
+  letter-spacing: 1px;
+  line-height: 16px;
+}
+
+.mobileRequirements { display: none; }
+
+@media (max-width: 1100px) {
+  .requirementTableHeader,
+  .requirementTableRow {
+    grid-template-columns: 40px minmax(170px, 1.1fr) 60px minmax(170px, 1.7fr) 82px 92px 104px 22px;
+    gap: 8px;
+    padding-right: 12px;
+    padding-left: 12px;
+  }
+
+  .progressCell i { width: 54px; }
+}
+
+@media (max-width: 620px) {
+  .contractHeading { gap: 3px; }
+  .contractTitleRow { gap: 6px; }
+  .contractTitleRow h2 { font-size: 14px; line-height: 18px; }
+  .contractHeading p { display: none; }
+  .activePill { height: 20px; padding: 0 8px; font-size: 10px; line-height: 14px; }
+  .activePill i { width: 5px; height: 5px; }
+
+  .requirementTable { display: none; }
+
+  .mobileRequirements {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .mobileRequirementCard {
+    display: flex;
+    min-height: 98px;
+    flex-direction: column;
+    gap: 4px;
+    padding: 14px;
+    border: 1px solid #e4e2eb;
+    border-radius: 12px;
+    background: #fff;
+  }
+
+  .mobileHidden { display: none; }
+
+  .mobileRequirementTop {
+    display: grid;
+    grid-template-columns: 24px minmax(0, 1fr) auto;
+    gap: 4px;
+    align-items: center;
+  }
+
+  .mobileRequirementTop .requirementRef { font-size: 9px; line-height: 12px; }
+  .mobileRequirementTop h3 { margin: 0; overflow: hidden; color: #120048; font-size: 11px; font-weight: 500; line-height: 15px; text-overflow: ellipsis; white-space: nowrap; }
+  .mobileStatus { height: 20px; padding: 0 7px; font-size: 9px; line-height: 12px; }
+  .mobileStatus::before { width: 5px; height: 5px; }
+  .mobileStatusPartial { background: #fff1db; color: #985e12; }
+  .mobileStatusCovered { background: #d7f6ec; color: #05664d; }
+  .mobileStatusMissing { background: #fde5e1; color: #b42318; }
+  .mobileRequirementCard p { margin: 0 0 2px 28px; color: #8b879a; font-size: 9px; line-height: 12px; }
+  .mobileProgress { margin-left: 28px; font-size: 9px; font-weight: 500; line-height: 12px; }
+  .mobileProgressPartial { color: #985e12; }
+  .mobileProgressCovered { color: #05664d; }
+  .mobileProgressMissing { color: #b42318; }
+}

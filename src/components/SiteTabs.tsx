@@ -1,7 +1,7 @@
 import Link from "next/link";
 import styles from "./SiteTabs.module.css";
 
-export type SiteTab = "overview" | "evidence";
+export type SiteTab = "overview" | "evidence" | "issues" | "requirements";
 
 export function SiteTabs({ current }: { current: SiteTab }) {
   return (
@@ -26,14 +26,28 @@ export function SiteTabs({ current }: { current: SiteTab }) {
           <span className={styles.mobileLabel}>Evidence 126</span>
         </Link>
       )}
-      <button className={styles.tab} type="button">
-        <span className={styles.desktopLabel}>Issues (2)</span>
-        <span className={styles.mobileLabel}>Issues 2</span>
-      </button>
-      <button className={styles.tab} type="button">
-        <span className={styles.desktopLabel}>Contract requirements (8)</span>
-        <span className={styles.mobileLabel}>Requirements</span>
-      </button>
+      {current === "issues" ? (
+        <button className={styles.tabActive} type="button" aria-current="page">
+          <span className={styles.desktopLabel}>Issues (2)</span>
+          <span className={styles.mobileLabel}>Issues 2</span>
+        </button>
+      ) : (
+        <Link className={styles.tab} href="/admin/sites/canary-wharf-tower/issues">
+          <span className={styles.desktopLabel}>Issues (2)</span>
+          <span className={styles.mobileLabel}>Issues 2</span>
+        </Link>
+      )}
+      {current === "requirements" ? (
+        <button className={styles.tabActive} type="button" aria-current="page">
+          <span className={styles.desktopLabel}>Contract requirements (8)</span>
+          <span className={styles.mobileLabel}>Reqs 8</span>
+        </button>
+      ) : (
+        <Link className={styles.tab} href="/admin/sites/canary-wharf-tower/requirements">
+          <span className={styles.desktopLabel}>Contract requirements (8)</span>
+          <span className={styles.mobileLabel}>Reqs 8</span>
+        </Link>
+      )}
     </nav>
   );
 }

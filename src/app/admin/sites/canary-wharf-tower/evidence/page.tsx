@@ -208,7 +208,7 @@ export default function EvidencePage() {
                 <span className={styles.mobileDayLabel}>{group.mobileLabel}</span>
               </div>
               {group.items.map((item, index) => (
-                <button className={`${styles.evidenceRow} ${index === group.items.length - 1 ? styles.evidenceRowLast : ""}`} key={`${group.label}-${item.title}-${item.time}`} type="button">
+                <Link className={`${styles.evidenceRow} ${index === group.items.length - 1 ? styles.evidenceRowLast : ""}`} href="/admin/evidence/ev-20481" key={`${group.label}-${item.title}-${item.time}`}>
                   <span className={styles.photoPlaceholder}><img className={styles.evidencePhoto} src={item.photoSrc} alt={`${item.title} evidence`} /></span>
                   <span className={styles.evidenceCopy}>
                     <strong>
@@ -223,7 +223,7 @@ export default function EvidencePage() {
                   <span className={styles.requirementCell}><EvidenceBadge type={item.requirement === "Not mapped" ? "not-mapped" : "requirement"}>{item.requirement}</EvidenceBadge></span>
                   <span className={styles.statusCell}><EvidenceBadge type={item.status}>{item.status[0].toUpperCase() + item.status.slice(1)}</EvidenceBadge></span>
                   <img className={styles.rowChevron} src="/assets/site-detail/evidence-chevron-right.svg" alt="" />
-                </button>
+                </Link>
               ))}
             </section>
           ))}

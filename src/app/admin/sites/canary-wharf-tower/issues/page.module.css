@@ -1,0 +1,204 @@
+.issueStats {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.issueStat {
+  display: flex;
+  min-height: 96px;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid #e4e2eb;
+  border-radius: 16px;
+  background: #fff;
+}
+
+.issueStat > strong {
+  color: #120048;
+  font-family: "Bricolage Grotesque", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  font-size: 28px;
+  font-weight: 500;
+  letter-spacing: -0.4px;
+  line-height: 32px;
+}
+
+.issuePill {
+  display: inline-flex;
+  width: fit-content;
+  height: 24px;
+  align-items: center;
+  gap: 6px;
+  padding: 0 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 16px;
+  white-space: nowrap;
+}
+
+.issuePill i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.issuePillOpen,
+.issuePillHigh,
+.issuePillReopened { background: #fde5e1; color: #b42318; }
+.issuePillAssigned { background: #dfe9ff; color: #264a99; }
+.issuePillProgress,
+.issuePillMedium { background: #fde9d3; color: #775e43; }
+.issuePillAwaiting { background: #fff1db; color: #985e12; }
+.issuePillResolved { background: #d7f6ec; color: #05664d; }
+
+.issueTable {
+  overflow: hidden;
+  border: 1px solid #e4e2eb;
+  border-radius: 16px;
+  background: #fff;
+}
+
+.issueTableHeader,
+.issueTableRow {
+  display: grid;
+  grid-template-columns: 72px minmax(180px, 1fr) 86px 130px 106px 165px 48px;
+  gap: 12px;
+  align-items: center;
+  padding: 0 20px;
+}
+
+.issueTableHeader {
+  min-height: 40px;
+  background: #f1ede8;
+  color: #8b879a;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 16px;
+}
+
+.issueTableRow {
+  min-height: 66px;
+  border-top: 1px solid #e4e2eb;
+  color: #55516a;
+  font-size: 12px;
+  line-height: 16px;
+  text-decoration: none;
+}
+
+.issueId { color: #8b879a; font-size: 12px; line-height: 16px; }
+
+.issueDetail {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.issueDetail strong {
+  overflow: hidden;
+  color: #120048;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 18px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.issueDetail small {
+  overflow: hidden;
+  color: #8b879a;
+  font-size: 12px;
+  line-height: 16px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.assignee {
+  display: inline-flex;
+  min-width: 0;
+  align-items: center;
+  gap: 8px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.assignee i,
+.mobileAssignee i {
+  display: inline-flex;
+  width: 24px;
+  height: 24px;
+  flex: 0 0 24px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: #ffcf99;
+  color: #775e43;
+  font-size: 10px;
+  font-style: normal;
+  font-weight: 500;
+  line-height: 12px;
+}
+
+.mobileIssueList { display: none; }
+
+@media (max-width: 1100px) {
+  .issueStats { gap: 12px; }
+  .issueStat { padding: 14px; }
+  .issueTableHeader,
+  .issueTableRow {
+    grid-template-columns: 64px minmax(160px, 1fr) 82px 122px 96px 150px 40px;
+    gap: 8px;
+    padding-right: 14px;
+    padding-left: 14px;
+  }
+}
+
+@media (max-width: 620px) {
+  .issueStats,
+  .issueTable { display: none; }
+
+  .mobileIssueList {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .issueCard {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 14px 16px;
+    border: 1px solid #e4e2eb;
+    border-radius: 14px;
+    background: #fff;
+    color: inherit;
+    text-decoration: none;
+  }
+
+  .issueCardTop {
+    display: grid;
+    grid-template-columns: 1fr auto auto;
+    gap: 6px;
+    align-items: center;
+  }
+
+  .issueCardTop .issuePill { height: 22px; padding: 0 8px; font-size: 10px; line-height: 14px; }
+  .issueCardTop .issuePill i { width: 5px; height: 5px; }
+  .issueCard h2 { margin: 0; color: #120048; font-size: 14px; font-weight: 500; line-height: 18px; }
+  .issueCard p { margin: 0; color: #8b879a; font-size: 10px; line-height: 14px; }
+
+  .mobileAssignee {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    color: #55516a;
+    font-size: 10px;
+    line-height: 14px;
+  }
+
+  .mobileAssignee i { width: 22px; height: 22px; flex-basis: 22px; font-size: 9px; }
+}

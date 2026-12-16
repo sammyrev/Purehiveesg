@@ -357,6 +357,13 @@
 
   .contractsBadge {
     display: inline-flex;
+    height: auto;
+    padding: 0;
+    border-radius: 0;
+    background: transparent;
+    color: #55516a;
+    font-size: 10px;
+    line-height: 14px;
   }
 
   .siteMetaRow {
