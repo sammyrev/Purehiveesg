@@ -71,11 +71,16 @@ export default function NewContractPage() {
   const clientDropdownRef = useRef<HTMLDivElement | null>(null);
   const siteDropdownRef = useRef<HTMLDivElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const mobileClientDropdownRef = useRef<HTMLDivElement | null>(null);
+  const mobileSiteDropdownRef = useRef<HTMLDivElement | null>(null);
+  const mobileFileInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
     if (!openDropdown) return;
     const handlePointerDown = (event: PointerEvent) => {
-      if (event.target instanceof Node && (openDropdown === "client" ? clientDropdownRef.current?.contains(event.target) : siteDropdownRef.current?.contains(event.target))) return;
+      const dropdownRef = openDropdown === "client" ? clientDropdownRef : siteDropdownRef;
+      const mobileDropdownRef = openDropdown === "client" ? mobileClientDropdownRef : mobileSiteDropdownRef;
+      if (event.target instanceof Node && (dropdownRef.current?.contains(event.target) || mobileDropdownRef.current?.contains(event.target))) return;
       setOpenDropdown(null);
     };
     document.addEventListener("pointerdown", handlePointerDown);
@@ -94,10 +99,11 @@ export default function NewContractPage() {
       <div className={shell.feedback}><strong>Pilot programme</strong><p>Something not working? Tell us in under a minute.</p><button type="button"><Icon name="message" size={16} />Give feedback</button></div>
       <div className={shell.userRow}><span className={shell.userAvatar}>AO</span><span className={shell.userCopy}><strong>Adaeze Okafor</strong><small>Company admin</small></span><Link className={shell.logout} href="/login" aria-label="Log out"><Icon name="logout" size={18} /></Link></div>
     </aside>
-    <section className={shell.main}>
+    <section className={`${shell.main} ${styles.contractMain}`}>
       <header className={shell.topbar}><p className={shell.breadcrumb}>Contracts / New contract</p><label className={shell.search}><img src="/assets/dashboard/topbar-search.svg" alt="" /><input placeholder="Search sites, evidence, issues…" aria-label="Search sites, evidence, issues" /></label><button className={shell.notification} type="button" aria-label="Notifications"><img src="/assets/dashboard/topbar-bell.svg" alt="" /></button></header>
       <div className={styles.content}>
         {loading ? <DemoSkeleton variant="contractCreate" /> : <>
+          <div className={styles.desktopContractCreateView}>
           <div className={styles.pageHeader}><div><h1>New contract</h1><p>Step 1 of 2 — contract details. You&apos;ll add requirements next.</p></div><div className={styles.headerActions}><Link className={styles.cancelButton} href="/admin/contracts">Cancel</Link><Link className={styles.saveButton} href="/admin/contracts/new/requirements">Save &amp; add requirements</Link></div></div>
           <form className={styles.formLayout} onSubmit={(event) => event.preventDefault()}>
             <section className={styles.formCard}>
@@ -117,6 +123,23 @@ export default function NewContractPage() {
               <section className={styles.nextCard}><h2>What happens next?</h2>{["Add requirements from the contract (e.g. “Daily washroom inspection”).", "Choose what evidence proves each one — photo, checklist, log, supervisor sign-off.", "Evidence recorded on site is mapped to them automatically."].map((step, index) => <div className={styles.nextRow} key={step}><span>{index + 1}</span><p>{step}</p></div>)}</section>
             </aside>
           </form>
+          </div>
+          <div className={styles.mobileContractCreateView}>
+            <header className={styles.mobileContractHeader}><Link className={styles.mobileBackButton} href="/admin/contracts" aria-label="Back to contracts"><img src="/assets/contracts/chevron-left.svg" alt="" /></Link><h1>New contract</h1><span className={styles.mobileHeaderSpacer} /></header>
+            <div className={styles.mobileContractBody}>
+              <p className={styles.mobileStep}>Step 1 of 2 · Contract details</p>
+              <form className={styles.mobileContractForm} onSubmit={(event) => event.preventDefault()}>
+                <label className={styles.formGroup}><span>Contract name</span><input className={styles.field} value={contractName} onChange={(event) => setContractName(event.target.value)} /></label>
+                <div className={styles.formGroup}><span>Client</span><div className={`${styles.dropdownWrap} ${styles.mobileDropdownWrap}`} ref={mobileClientDropdownRef}><button className={styles.fieldButton} type="button" aria-haspopup="listbox" aria-expanded={openDropdown === "client"} onClick={() => setOpenDropdown((current) => current === "client" ? null : "client")}><span>{client}</span><img src="/assets/contracts/chevron-down.svg" alt="" /></button>{openDropdown === "client" ? <div className={styles.dropdownMenu} role="listbox">{clientOptions.map((option) => <button key={option} type="button" role="option" aria-selected={option === client} onClick={() => { setClient(option); setOpenDropdown(null); }}>{option}</button>)}</div> : null}</div></div>
+                <label className={styles.formGroup}><span>Client reference</span><input className={styles.field} value={clientReference} onChange={(event) => setClientReference(event.target.value)} /></label>
+                <div className={`${styles.formRow} ${styles.mobileDateRow}`}><label className={styles.formGroup}><span>Start</span><input className={styles.field} value={startDate} onChange={(event) => setStartDate(event.target.value)} /></label><label className={styles.formGroup}><span>End</span><input className={styles.field} value={endDate} onChange={(event) => setEndDate(event.target.value)} /></label></div>
+                <div className={styles.formGroup}><span>Sites covered</span><div className={`${styles.chipRow} ${styles.mobileSiteChipRow}`}>{sites.map((site) => <span className={styles.siteChip} key={site}>{site}<button type="button" aria-label={`Remove ${site}`} onClick={() => setSites((current) => current.filter((item) => item !== site))}><Icon name="x" size={14} /></button></span>)}<div className={styles.sitePicker} ref={mobileSiteDropdownRef}><button className={styles.addSiteButton} type="button" onClick={() => setOpenDropdown((current) => current === "site" ? null : "site")}><Icon name="plus" size={14} />Add</button>{openDropdown === "site" ? <div className={styles.dropdownMenu} role="listbox">{availableSites.length > 0 ? availableSites.map((site) => <button key={site} type="button" role="option" aria-selected="false" onClick={() => { setSites((current) => [...current, site]); setOpenDropdown(null); }}>{site}</button>) : <span className={styles.noOptions}>All available sites added</span>}</div> : null}</div></div></div>
+                <div className={styles.formGroup}><span>Reporting frequency</span><div className={styles.frequencyRow}>{frequencyOptions.slice(0, 3).map((option) => <button className={`${styles.frequencyChip} ${frequency === option ? styles.frequencyActive : ""}`} key={option} type="button" onClick={() => setFrequency(option)}>{option}</button>)}</div></div>
+                <section className={`${styles.uploadCard} ${styles.mobileUploadCard}`}><span className={styles.uploadIcon}><img src="/assets/contracts/upload.svg" alt="" /></span><div><h2>Upload contract (optional)</h2><p>PDF or Word, kept for audits</p></div><input ref={mobileFileInputRef} className={styles.fileInput} type="file" accept=".pdf,.doc,.docx" onChange={(event) => setFileName(event.target.files?.[0]?.name ?? "")} />{fileName ? <small className={styles.fileName}>{fileName}</small> : null}<button className={styles.chooseButton} type="button" onClick={() => mobileFileInputRef.current?.click()}>{fileName ? "Replace file" : "Choose file"}</button></section>
+              </form>
+            </div>
+            <div className={styles.mobileBottomAction}><Link className={styles.mobileSaveButton} href="/admin/contracts/new/requirements">Save &amp; add requirements</Link></div>
+          </div>
         </>}
       </div>
     </section>

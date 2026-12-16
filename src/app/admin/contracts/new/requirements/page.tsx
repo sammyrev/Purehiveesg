@@ -4,6 +4,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import DemoSkeleton from "@/components/DemoSkeleton";
+import { MobileFooter } from "@/components/MobileFooter";
 import { useDemoLoading } from "@/lib/use-demo-loading";
 import shell from "../../../dashboard/page.module.css";
 import styles from "./page.module.css";
@@ -107,7 +108,7 @@ function AddRequirementModal({ mode = "add", initialRequirement = requirements[0
   const [days, setDays] = useState(["Mon", "Tue", "Wed", "Thu", "Fri"]);
   const [evidence, setEvidence] = useState(initialRequirement.evidence.map((item) => item.label === "Sign-off" ? "Supervisor sign-off" : item.label === "Document" || item.label === "Log" ? "Log / document" : item.label));
   const [target, setTarget] = useState(initialRequirement.target);
-  const [reportedToClient, setReportedToClient] = useState("Yes — include in client reports");
+  const [reportedToClient, setReportedToClient] = useState(mode === "edit" ? "Monthly report" : "Yes — include in client reports");
   const [autoMap, setAutoMap] = useState(true);
   const [openSelect, setOpenSelect] = useState<"category" | "appliesTo" | "reportedToClient" | null>(null);
   const categoryRef = useRef<HTMLDivElement | null>(null);
@@ -150,14 +151,14 @@ function AddRequirementModal({ mode = "add", initialRequirement = requirements[0
 
   const isEdit = mode === "edit";
   return <div className={styles.modalScrim} role="presentation" onClick={onClose}><section className={styles.addModal} role="dialog" aria-modal="true" aria-labelledby="requirement-modal-title" onClick={(event) => event.stopPropagation()}>
-    <header className={styles.modalHeader}><div><h2 id="requirement-modal-title">{isEdit ? `Edit requirement · ${initialRequirement.ref}` : "Add requirement"}</h2><p>{isEdit ? "Changes apply from today. Evidence already mapped stays linked, and the change is logged in the audit history." : "Copy the obligation from the contract, then choose what evidence proves it."}</p></div><button className={styles.modalClose} type="button" aria-label={`Close ${isEdit ? "edit" : "add"} requirement`} onClick={onClose}><Icon name="x" size={18} /></button></header>
+    <header className={styles.modalHeader}><div><h2 id="requirement-modal-title">{isEdit ? `Edit requirement · ${initialRequirement.ref}` : "Add requirement"}</h2><p>{isEdit ? "Changes apply from today. Evidence already mapped stays linked, and the change is logged in the audit history." : "Copy the obligation from the contract, then choose what evidence proves it."}</p></div><button className={styles.modalClose} type="button" aria-label={`Close ${isEdit ? "edit" : "add"} requirement`} onClick={onClose}><span className={styles.desktopModalCloseIcon}><Icon name="x" size={18} /></span><span className={styles.mobileModalBackIcon}><Icon name="chevron-left" size={18} /></span></button></header>
     <div className={styles.modalBody}>
-      <div className={styles.modalRow}><label className={styles.modalFieldGroup}><span>Requirement</span><input className={styles.modalField} value={requirement} onChange={(event) => setRequirement(event.target.value)} /></label><label className={styles.modalFieldGroup}><span>Contract ref (optional)</span><input className={styles.modalField} value={contractRef} onChange={(event) => setContractRef(event.target.value)} /></label></div>
+      <div className={styles.modalRow}><label className={styles.modalFieldGroup}><span>Requirement</span><input className={styles.modalField} value={requirement} onChange={(event) => setRequirement(event.target.value)} /></label><label className={`${styles.modalFieldGroup} ${styles.modalOptionalRef}`}><span>Contract ref (optional)</span><input className={styles.modalField} value={contractRef} onChange={(event) => setContractRef(event.target.value)} /></label></div>
       <div className={styles.modalRow}>{renderSelect("category", "Category", category, setCategory, categoryRef)}{renderSelect("appliesTo", "Applies to", appliesTo, setAppliesTo, appliesToRef)}</div>
       <div className={styles.modalGroup}><span className={styles.modalLabel}>Frequency</span><div className={styles.chipRow}>{["Daily", "Weekly", "Monthly", "Per visit", "Per issue"].map((option) => <button className={`${styles.choiceChip} ${frequency === option ? styles.choiceChipActive : ""}`} type="button" key={option} onClick={() => setFrequency(option)}>{option}</button>)}</div></div>
       <div className={styles.modalGroup}><span className={styles.modalLabel}>Required on</span><div className={styles.dayRow}>{["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((day) => <button className={`${styles.dayButton} ${days.includes(day) ? styles.dayActive : ""}`} type="button" key={day} onClick={() => toggleDay(day)}>{day}</button>)}</div></div>
       <div className={styles.modalGroup}><span className={styles.modalLabel}>Evidence that proves it</span><div className={styles.evidenceGrid}>{evidenceOptions.map((item) => { const selected = evidence.includes(item.label); return <button className={`${styles.evidenceOption} ${selected ? styles.evidenceOptionSelected : ""}`} type="button" key={item.label} onClick={() => toggleEvidence(item.label)}><span className={`${styles.checkbox} ${selected ? styles.checkboxSelected : ""}`}>{selected ? <Icon name="check" size={14} /> : null}</span><Icon name={item.icon} size={18} /><span><strong>{item.label}</strong><small>{item.copy}</small></span></button>; })}</div></div>
-      <div className={styles.modalRow}><label className={styles.modalFieldGroup}><span>Target / KPI</span><input className={styles.modalField} value={target} onChange={(event) => setTarget(event.target.value)} /></label>{renderSelect("reportedToClient", "Reported to client", reportedToClient, setReportedToClient, reportedToClientRef)}</div>
+      <div className={`${styles.modalRow} ${styles.modalTargetRow}`}><label className={styles.modalFieldGroup}><span>Target / KPI</span><input className={styles.modalField} value={target} onChange={(event) => setTarget(event.target.value)} /></label>{renderSelect("reportedToClient", "Reported to client", reportedToClient, setReportedToClient, reportedToClientRef)}</div>
       <div className={styles.autoMapRule}><div className={styles.autoMapHeader}><Icon name="link" size={18} /><strong>Automatic mapping</strong><span /><button className={`${styles.toggle} ${autoMap ? styles.toggleOn : ""}`} type="button" aria-pressed={autoMap} onClick={() => setAutoMap((current) => !current)}><i /></button></div><p>When an operative records “Washroom inspection” at Canary Wharf Tower or Kingsway Offices, link it to this requirement.</p></div>
     </div>
     <footer className={`${styles.modalFooter} ${isEdit ? styles.modalFooterEdit : ""}`}>{isEdit ? <button className={styles.modalArchive} type="button" onClick={onArchive}><Icon name="x" size={16} />Archive requirement</button> : <span>Saved to the contract&apos;s requirement library</span>}<div><button className={styles.modalCancel} type="button" onClick={onClose}>Cancel</button><button className={styles.modalSave} type="button" onClick={onSave}>{isEdit ? "Save changes" : "Add requirement"}</button></div></footer>
@@ -262,5 +263,6 @@ export default function ContractRequirementsPage() {
       {addRequirementOpen ? <AddRequirementModal onClose={() => setAddRequirementOpen(false)} onSave={() => { setAddRequirementOpen(false); showNotice("Requirement added to the library."); }} /> : null}
       {editRequirement ? <AddRequirementModal mode="edit" initialRequirement={editRequirement} onClose={() => setEditRequirement(null)} onSave={() => { setEditRequirement(null); showNotice("Requirement changes saved."); }} onArchive={() => { setEditRequirement(null); showNotice("Requirement archived."); }} /> : null}
     </section>
+    <MobileFooter active="contracts" />
   </main>;
 }

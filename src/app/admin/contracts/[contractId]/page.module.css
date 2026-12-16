@@ -60,10 +60,12 @@
 .rowAction > button { width: 28px; height: 28px; border-radius: 6px; }
 .rowAction > button[aria-expanded="true"] { background: #eff4ff; color: #2f66e8; }
 .actionMenu { position: absolute; z-index: 8; top: 32px; right: 0; display: flex; width: 168px; flex-direction: column; gap: 2px; padding: 6px; border: 1px solid #e4e2eb; border-radius: 10px; background: #fff; box-shadow: 0 14px 28px -10px rgb(18 0 71 / 24%); }
-.actionMenu button { padding: 9px 10px; border: 0; border-radius: 7px; background: transparent; color: #120048; cursor: pointer; font: 400 12px/16px inherit; text-align: left; }
+.actionMenu button { display: flex; align-items: center; gap: 8px; padding: 9px 10px; border: 0; border-radius: 7px; background: transparent; color: #120048; cursor: pointer; font: 400 12px/16px inherit; text-align: left; }
 .actionMenu button:hover { background: #eff4ff; }
 .actionMenu .destructive { color: #b53a2e; }
 .actionMenu .destructive:hover { background: #fff0ed; }
+.desktopContractView { display: flex; flex-direction: column; gap: 24px; }
+.mobileContractView { display: none; }
 
 @media (max-width: 1220px) {
   .table { overflow-x: auto; }
@@ -78,7 +80,41 @@
 }
 
 @media (max-width: 620px) {
-  .content { padding: 24px 16px 32px; }
+  .content { gap: 0; padding: 0 0 calc(92px + env(safe-area-inset-bottom)); }
+  .desktopContractView { display: none; }
+  .mobileContractView { display: flex; min-width: 0; flex-direction: column; gap: 12px; }
+  .mobileContractTopbar { display: flex; height: 56px; min-height: 56px; flex: 0 0 56px; align-items: center; justify-content: space-between; gap: 12px; margin-top: 47px; padding: 0 16px; background: transparent; }
+  .mobileContractTopbar h1 { min-width: 0; flex: 1; margin: 0; overflow: hidden; color: #120048; font-family: "Bricolage Grotesque", "Helvetica Neue", Helvetica, Arial, sans-serif; font-size: 18px; font-weight: 500; line-height: 24px; text-align: center; text-overflow: ellipsis; white-space: nowrap; }
+  .mobileBackButton, .mobileMoreButton { display: inline-flex; width: 40px; height: 40px; flex: 0 0 40px; align-items: center; justify-content: center; padding: 0; border: 1px solid #e4e2eb; border-radius: 999px; background: #fff; color: #120048; text-decoration: none; }
+  .mobileMoreButton { border: 0; background: transparent; cursor: pointer; }
+  .mobileContractMeta { display: flex; min-width: 0; flex-wrap: wrap; align-items: center; gap: 6px; padding: 0 16px; color: #55516a; font-size: 12px; line-height: 16px; }
+  .mobileContractMeta small { width: 100%; overflow: hidden; color: #8b879a; font-size: 10px; line-height: 14px; text-overflow: ellipsis; white-space: nowrap; }
+  .mobileActiveBadge { display: inline-flex; height: 24px; align-items: center; gap: 6px; padding: 0 10px; border-radius: 999px; background: #d7f6ec; color: #05664d; font-size: 12px; font-weight: 500; line-height: 16px; }
+  .mobileActiveBadge i { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+  .mobileContractTabs { display: flex; min-width: 0; gap: 8px; overflow-x: auto; padding: 0 16px; }
+  .mobileContractTabs button { display: inline-flex; height: 32px; flex: 0 0 auto; align-items: center; padding: 0 12px; border: 1px solid #e4e2eb; border-radius: 999px; background: #fff; color: #55516a; cursor: pointer; font: 500 12px/16px inherit; white-space: nowrap; }
+  .mobileContractTabs .mobileContractTabActive { border-color: #0e1036; background: #0e1036; color: #fff; }
+  .mobileCoverageSummary { display: flex; min-height: 78px; align-items: center; justify-content: space-between; gap: 16px; margin: 0 16px; padding: 14px; border-radius: 12px; background: #0e1036; color: #fff; }
+  .mobileCoverageSummary > div:first-child { display: flex; min-width: 0; flex-direction: column; gap: 2px; }
+  .mobileCoverageSummary span { color: #c2d5ff; font-size: 10px; font-weight: 500; letter-spacing: 0.6px; line-height: 14px; }
+  .mobileCoverageSummary strong { font-family: "Bricolage Grotesque", "Helvetica Neue", Helvetica, Arial, sans-serif; font-size: 30px; font-weight: 500; letter-spacing: -0.5px; line-height: 32px; }
+  .mobileCoverageSummary > div:last-child { display: flex; min-width: 0; flex-direction: column; gap: 2px; align-items: flex-end; }
+  .mobileCoverageSummary small { color: #c2d5ff; font-size: 12px; line-height: 16px; white-space: nowrap; }
+  .mobileRequirementList { display: flex; min-width: 0; flex-direction: column; gap: 12px; padding: 0 16px; }
+  .mobileRequirementCard { display: flex; min-width: 0; flex-direction: column; gap: 10px; padding: 14px; border: 1px solid #e4e2eb; border-radius: 14px; background: #fff; }
+  .mobileRequirementHeading { display: flex; min-width: 0; align-items: center; gap: 8px; }
+  .mobileRequirementRef { flex: 0 0 auto; color: #8b879a; font-size: 10px; line-height: 14px; }
+  .mobileRequirementHeading strong { min-width: 0; flex: 1; overflow: hidden; color: #120048; font-size: 14px; font-weight: 500; line-height: 18px; text-overflow: ellipsis; white-space: nowrap; }
+  .mobileEditRequirement { display: inline-flex; width: 28px; height: 28px; flex: 0 0 28px; align-items: center; justify-content: center; padding: 0; border: 0; border-radius: 999px; background: transparent; color: #55516a; cursor: pointer; }
+  .mobileEditRequirement:hover, .mobileEditRequirement:focus-visible { background: #f3f2f6; color: #120048; }
+  .mobileRequirementEvidence { display: flex; min-width: 0; align-items: center; gap: 8px; }
+  .mobileRequirementFrequency { display: inline-flex; height: 24px; align-items: center; padding: 0 8px; border-radius: 999px; background: #f3f2f6; color: #55516a; font-size: 12px; line-height: 16px; }
+  .mobileRequirementPills { display: flex; min-width: 0; flex-wrap: wrap; gap: 4px; }
+  .mobileRequirementPill { display: inline-flex; height: 24px; align-items: center; gap: 4px; padding: 0 8px; border-radius: 999px; background: #f3f2f6; color: #55516a; font-size: 12px; line-height: 16px; white-space: nowrap; }
+  .mobileRequirementProgress { display: flex; align-items: center; gap: 8px; }
+  .mobileRequirementProgress .coverageLine { width: auto; height: 6px; flex: 1; }
+  .mobileRequirementProgress small { min-width: 28px; color: #55516a; font-size: 12px; line-height: 16px; text-align: right; }
+  .mobileAddRequirement { position: fixed; z-index: 13; right: 16px; bottom: calc(74px + env(safe-area-inset-bottom)); display: inline-flex; height: 48px; align-items: center; gap: 8px; padding: 0 18px; border: 0; border-radius: 999px; background: #407bff; color: #fff; box-shadow: 0 8px 20px rgb(64 123 255 / 22%); cursor: pointer; font: 500 14px/18px inherit; }
   .contractHeaderMain { align-items: flex-start; }
   .titleRow { align-items: flex-start; flex-wrap: wrap; }
   .titleRow h1 { font-size: 24px; line-height: 30px; }

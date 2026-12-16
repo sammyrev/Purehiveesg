@@ -19,6 +19,7 @@
 .contractCard:hover, .contractCard:focus-visible { border-color: #c7d7ff; box-shadow: 0 10px 24px -18px rgb(18 0 71 / 35%); transform: translateY(-1px); }
 .contractHeader { display: flex; min-width: 0; align-items: center; gap: 12px; }
 .contractIcon { display: inline-flex; width: 44px; height: 44px; flex: 0 0 44px; align-items: center; justify-content: center; border-radius: 13px; background: #fde9d3; color: #c26a00; }
+.contractIcon img { display: block; width: 20px; height: 20px; }
 .contractTitle { display: flex; min-width: 0; flex: 1; flex-direction: column; gap: 2px; }
 .contractTitle strong { display: -webkit-box; overflow: hidden; color: #120048; font-family: "Bricolage Grotesque", "Helvetica Neue", Helvetica, Arial, sans-serif; font-size: 16px; font-weight: 500; line-height: 22px; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 .contractTitle small { overflow: hidden; color: #8b879a; font-size: 12px; line-height: 16px; text-overflow: ellipsis; white-space: nowrap; }
@@ -45,6 +46,11 @@
 .noticeSuccess { background: #d7f6ec; color: #05664d; }
 .noticeDraft { background: #f3f2f6; color: #55516a; }
 .emptyState { grid-column: 1 / -1; padding: 40px 20px; border: 1px solid #e4e2eb; border-radius: 16px; background: #fff; color: #8b879a; text-align: center; }
+.mobileContractsHeader,
+.mobileHeaderSpacer,
+.mobileContractControls,
+.mobileContractList,
+.mobileNewContract { display: none; }
 
 @media (max-width: 1180px) {
   .content { padding-right: 24px; padding-left: 24px; }
@@ -57,10 +63,35 @@
 }
 
 @media (max-width: 620px) {
-  .content { padding: 24px 16px calc(96px + env(safe-area-inset-bottom)); }
-  .filters { align-items: stretch; flex-direction: column; }
-  .filterChips { width: 100%; overflow-x: auto; }
-  .filterSpacer { display: none; }
-  .contractSearch { width: 100%; flex-basis: 40px; }
-  .contractGrid { grid-template-columns: 1fr; }
+  .page { background: #f8f6f4; }
+  .sidebar { display: none; }
+  .main { width: 100%; min-height: 100dvh; padding-bottom: calc(72px + env(safe-area-inset-bottom)); }
+  .topbar { display: none; }
+  .content { gap: 12px; padding: 0 16px calc(96px + env(safe-area-inset-bottom)); }
+  .pageHeader, .filters, .contractGrid { display: none; }
+  .mobileContractsHeader { display: grid; grid-template-columns: 36px minmax(0, 1fr) 36px; align-items: center; min-height: 36px; padding: 40px 0 8px; }
+  .mobileHeaderSpacer { display: block; width: 36px; height: 36px; }
+  .mobileContractsHeader h1 { margin: 0; color: #120048; font-family: "Bricolage Grotesque", "Helvetica Neue", Helvetica, Arial, sans-serif; font-size: 17px; font-weight: 600; letter-spacing: -0.2px; line-height: 22px; text-align: center; }
+  .mobileContractsHeader button { display: inline-flex; width: 36px; height: 36px; align-items: center; justify-content: center; padding: 0; border: 0; background: transparent; color: #55516a; cursor: pointer; }
+  .mobileContractControls { display: flex; width: 100%; flex-direction: column; gap: 12px; }
+  .mobileFilterChips { display: flex; width: 100%; gap: 8px; overflow-x: auto; }
+  .mobileFilterChips .filterChip { height: 30px; padding: 0 12px; }
+  .mobileContractList { display: flex; width: 100%; flex-direction: column; gap: 10px; }
+  .mobileContractCard { display: flex; width: 100%; min-width: 0; flex-direction: column; gap: 10px; padding: 14px; border: 1px solid #e4e2eb; border-radius: 12px; background: #fff; color: #120048; text-decoration: none; }
+  .mobileContractCard:focus-visible { outline: 2px solid #407bff; outline-offset: 2px; }
+  .mobileContractHeader { display: flex; min-width: 0; align-items: center; gap: 8px; }
+  .mobileContractIcon { display: inline-flex; width: 32px; height: 32px; flex: 0 0 32px; align-items: center; justify-content: center; border-radius: 9px; background: #fde9d3; color: #c26a00; }
+  .mobileContractIcon img { display: block; width: 17px; height: 17px; }
+  .mobileContractTitle { display: flex; min-width: 0; flex: 1; flex-direction: column; gap: 1px; }
+  .mobileContractTitle strong { display: -webkit-box; overflow: hidden; color: #120048; font-family: "Bricolage Grotesque", "Helvetica Neue", Helvetica, Arial, sans-serif; font-size: 13px; font-weight: 600; line-height: 16px; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+  .mobileContractTitle small { overflow: hidden; color: #8b879a; font-size: 10px; line-height: 13px; text-overflow: ellipsis; white-space: nowrap; }
+  .mobileContractCard .statusBadge { height: 22px; gap: 5px; padding: 0 8px; font-size: 10px; line-height: 13px; }
+  .mobileContractCard .statusBadge i { width: 5px; height: 5px; }
+  .mobileCoverage { display: flex; align-items: center; gap: 8px; }
+  .mobileCoverage .progressTrack { height: 5px; }
+  .mobileCoverage strong { min-width: 26px; color: #55516a; font-size: 10px; font-weight: 500; line-height: 13px; text-align: right; }
+  .mobileContractCard .contractNotice { min-height: 28px; gap: 6px; padding: 6px 8px; border-radius: 8px; font-size: 10px; line-height: 13px; }
+  .mobileContractCard .contractNotice span { white-space: nowrap; }
+  .mobileNewContract { position: fixed; z-index: 13; right: 16px; bottom: calc(74px + env(safe-area-inset-bottom)); display: inline-flex; height: 40px; align-items: center; gap: 6px; padding: 0 16px; border: 0; border-radius: 999px; background: #407bff; color: #fff; box-shadow: 0 8px 20px rgb(64 123 255 / 22%); font: 500 12px/16px inherit; text-decoration: none; }
+  .mobileContractList .emptyState { width: 100%; box-sizing: border-box; padding: 32px 20px; }
 }

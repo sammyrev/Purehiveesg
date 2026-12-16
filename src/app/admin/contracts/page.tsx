@@ -9,7 +9,7 @@ import { useDemoLoading } from "@/lib/use-demo-loading";
 import shell from "../dashboard/page.module.css";
 import styles from "./page.module.css";
 
-type IconName = "activity" | "alert" | "bell" | "check-circle" | "chevron-down" | "clipboard" | "contract" | "file" | "grid" | "logout" | "message" | "plus" | "search" | "settings" | "sites" | "team";
+type IconName = "activity" | "alert" | "bell" | "check-circle" | "chevron-down" | "clipboard" | "contract" | "file" | "grid" | "logout" | "message" | "more" | "plus" | "search" | "settings" | "sites" | "team";
 type ContractStatus = "active" | "draft" | "ended";
 
 const iconPaths: Record<IconName, ReactNode> = {
@@ -24,6 +24,7 @@ const iconPaths: Record<IconName, ReactNode> = {
   grid: <path d="M4 4h6v6H4V4Zm10 0h6v6h-6V4ZM4 14h6v6H4v-6Zm10 0h6v6h-6v-6Z" />,
   logout: <path d="M10 5H5v14h5m5-4 4-3-4-3m4 3H9" />,
   message: <path d="M4 5h16v11H8l-4 4V5Zm4 5h8m-8 3h5" />,
+  more: <path d="M5 12h.01M12 12h.01M19 12h.01" strokeWidth="2.4" />,
   plus: <path d="M12 5v14M5 12h14" />,
   search: <path d="m20 20-4.5-4.5m2-4.5a6.5 6.5 0 1 1-13 0 6.5 6.5 0 0 1 13 0Z" />,
   settings: <path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8Zm0-5v2m0 14v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M3 12h2m14 0h2M4.9 19.1l1.4-1.4m11.4-11.4 1.4-1.4" />,
@@ -73,13 +74,26 @@ function ContractCard({ contract }: { contract: (typeof contracts)[number] }) {
   const complete = contract.coverage >= 95;
   return <Link className={styles.contractCard} href={`/admin/contracts/${contract.id}`} aria-label={`Open ${contract.name} contract`}>
     <div className={styles.contractHeader}>
-      <span className={styles.contractIcon}><Icon name="contract" size={22} /></span>
+      <span className={styles.contractIcon}><img src="/assets/site-detail/contract.svg" alt="" /></span>
       <span className={styles.contractTitle}><strong>{contract.name}</strong><small>{contract.client} · {contract.id === "RIVERSIDE-DRAFT" ? "—" : contract.id}</small></span>
       <span className={`${styles.statusBadge} ${contract.status === "draft" ? styles.statusDraft : styles.statusActive}`}><i />{contract.status === "draft" ? "Draft" : "Active"}</span>
     </div>
     <div className={styles.contractStats}><span><small>Sites</small><strong>{contract.sites}</strong></span><span><small>Requirements</small><strong>{contract.requirements}</strong></span><span><small>Next report</small><strong>{contract.nextReport}</strong></span></div>
     <div className={styles.coverage}><div><small>Evidence coverage · this month</small><strong>{contract.coverage}%</strong></div><span className={styles.progressTrack}><i className={contract.coverage === 0 ? styles.progressDanger : complete ? styles.progressSuccess : styles.progressWarning} style={{ width: `${Math.max(contract.coverage, contract.coverage === 0 ? 1 : 0)}%` }} /></span></div>
     <div className={`${styles.contractNotice} ${complete ? styles.noticeSuccess : contract.status === "draft" ? styles.noticeDraft : styles.noticeDanger}`}><Icon name={complete ? "check-circle" : "alert"} size={16} /><span>{contract.missing}</span></div>
+  </Link>;
+}
+
+function MobileContractCard({ contract }: { contract: (typeof contracts)[number] }) {
+  const complete = contract.coverage >= 95;
+  return <Link className={styles.mobileContractCard} href={`/admin/contracts/${contract.id}`} aria-label={`Open ${contract.name} contract`}>
+    <div className={styles.mobileContractHeader}>
+      <span className={styles.mobileContractIcon}><img src="/assets/site-detail/contract.svg" alt="" /></span>
+      <span className={styles.mobileContractTitle}><strong>{contract.name}</strong><small>{contract.client} · {contract.sites} {contract.sites === 1 ? "site" : "sites"}</small></span>
+      <span className={`${styles.statusBadge} ${contract.status === "draft" ? styles.statusDraft : styles.statusActive}`}><i />{contract.status === "draft" ? "Draft" : "Active"}</span>
+    </div>
+    <div className={styles.mobileCoverage}><span className={styles.progressTrack}><i className={contract.coverage === 0 ? styles.progressDanger : complete ? styles.progressSuccess : styles.progressWarning} style={{ width: `${Math.max(contract.coverage, contract.coverage === 0 ? 1 : 0)}%` }} /></span><strong>{contract.coverage}%</strong></div>
+    <div className={`${styles.contractNotice} ${complete ? styles.noticeSuccess : contract.status === "draft" ? styles.noticeDraft : styles.noticeDanger}`}><Icon name={complete ? "check-circle" : "alert"} size={14} /><span>{contract.missing}</span></div>
   </Link>;
 }
 
@@ -110,12 +124,22 @@ export default function ContractsPage() {
       <header className={shell.topbar}><p className={shell.breadcrumb}>Contracts</p><label className={shell.search}><img src="/assets/dashboard/topbar-search.svg" alt="" /><input placeholder="Search sites, evidence, issues…" aria-label="Search sites, evidence, issues" /></label><button className={shell.notification} type="button" aria-label="Notifications"><img src="/assets/dashboard/topbar-bell.svg" alt="" /></button></header>
       <div className={styles.content}>
         {loading ? <DemoSkeleton variant="contracts" /> : <>
+          <header className={styles.mobileContractsHeader}>
+            <span className={styles.mobileHeaderSpacer} aria-hidden="true" />
+            <h1>Contracts</h1>
+            <button type="button" aria-label="More contract options"><Icon name="more" size={20} /></button>
+          </header>
+          <div className={styles.mobileContractControls}>
+            <div className={styles.mobileFilterChips}>{filterOptions.map((option) => <button className={`${styles.filterChip} ${(filter === "all" ? option.key === "active" : filter === option.key) ? styles.filterChipActive : ""}`} key={option.key} type="button" onClick={() => setFilter((current) => current === option.key ? "all" : option.key)}>{option.label}</button>)}</div>
+          </div>
+          <div className={styles.mobileContractList}>{visibleContracts.map((contract) => <MobileContractCard contract={contract} key={contract.id} />)}{visibleContracts.length === 0 ? <div className={styles.emptyState}>No contracts match your search.</div> : null}</div>
           <div className={styles.pageHeader}><div><h1>Contracts</h1><p>Client contracts and the evidence each one requires.</p></div><Link className={styles.primaryButton} href="/admin/contracts/new"><Icon name="plus" size={18} />New contract</Link></div>
           <div className={styles.filters}><div className={styles.filterChips}>{filterOptions.map((option) => <button className={`${styles.filterChip} ${(filter === "all" ? option.key === "active" : filter === option.key) ? styles.filterChipActive : ""}`} key={option.key} type="button" onClick={() => setFilter((current) => current === option.key ? "all" : option.key)}>{option.label}</button>)}</div><span className={styles.filterSpacer} /><label className={styles.contractSearch}><Icon name="search" size={16} /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search contracts" aria-label="Search contracts" /></label></div>
           <div className={styles.contractGrid}>{visibleContracts.map((contract) => <ContractCard contract={contract} key={contract.id} />)}{visibleContracts.length === 0 ? <div className={styles.emptyState}>No contracts match your search.</div> : null}</div>
         </>}
       </div>
     </section>
+    <Link className={styles.mobileNewContract} href="/admin/contracts/new"><Icon name="plus" size={18} />New contract</Link>
     <MobileFooter active="contracts" />
   </main>;
 }

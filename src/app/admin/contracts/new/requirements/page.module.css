@@ -40,6 +40,9 @@
 .modalHeader p { margin: 4px 0 0; color: #55516a; font-size: 14px; line-height: 20px; }
 .modalClose { display: inline-flex; width: 36px; height: 36px; flex: 0 0 36px; align-items: center; justify-content: center; border: 1px solid #e4e2eb; border-radius: 999px; background: #fff; color: #55516a; cursor: pointer; }
 .modalClose:hover { background: #f8f6f4; color: #120048; }
+.desktopModalCloseIcon { display: inline-flex; }
+.mobileModalBackIcon { display: none; }
+.modalOptionalRef { min-width: 0; }
 .modalBody { display: flex; min-height: 0; flex-direction: column; gap: 16px; overflow-y: auto; padding: 16px 24px; }
 .modalRow { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
 .modalFieldGroup { display: flex; min-width: 0; flex-direction: column; gap: 6px; color: #120048; font-size: 14px; font-weight: 500; line-height: 18px; }
@@ -294,10 +297,40 @@
   .contractIdentity p { max-width: 100%; white-space: normal; }
   .headerActions, .libraryActions { align-items: stretch; flex-direction: column; }
   .statsGrid { grid-template-columns: 1fr; }
-  .modalScrim { align-items: flex-start; padding: 16px; }
-  .addModal { max-height: calc(100vh - 32px); }
+  .modalScrim { align-items: stretch; padding: 0; background: #fff; overflow: hidden; }
+  .addModal { width: 100%; height: 100dvh; max-height: none; border-radius: 0; box-shadow: none; }
+  .modalHeader { position: relative; min-height: 36px; align-items: center; justify-content: center; padding: 40px 56px 12px; }
+  .modalHeader h2 { overflow: hidden; font-size: 18px; line-height: 24px; text-align: center; text-overflow: ellipsis; white-space: nowrap; }
+  .modalHeader p { display: none; }
+  .modalClose { position: absolute; top: 40px; left: 16px; width: 32px; height: 32px; flex-basis: 32px; }
+  .desktopModalCloseIcon { display: none; }
+  .mobileModalBackIcon { display: inline-flex; }
+  .modalBody { gap: 12px; padding: 12px 16px calc(84px + env(safe-area-inset-bottom)); }
   .modalRow, .evidenceGrid { grid-template-columns: 1fr; }
-  .modalFooter { align-items: stretch; flex-direction: column; }
+  .modalOptionalRef { display: none; }
+  .modalTargetRow { display: none; }
+  .modalFieldGroup { gap: 6px; font-size: 14px; line-height: 18px; }
+  .modalField, .modalFieldButton { height: 44px; padding: 0 14px; border-radius: 10px; font-size: 14px; line-height: 20px; }
+  .modalGroup { gap: 6px; }
+  .modalLabel { font-size: 14px; line-height: 18px; }
+  .chipRow { gap: 5px; flex-wrap: nowrap; overflow-x: auto; }
+  .choiceChip { height: 32px; padding: 0 14px; font-size: 12px; line-height: 16px; }
+  .dayRow { gap: 4px; flex-wrap: nowrap; }
+  .dayButton { width: auto; height: 36px; flex: 1; border-radius: 10px; font-size: 12px; line-height: 16px; }
+  .evidenceGrid { gap: 6px; }
+  .evidenceOption { min-height: 44px; gap: 8px; padding: 10px 12px; border-radius: 10px; }
+  .evidenceOption strong { font-size: 14px; line-height: 18px; }
+  .evidenceOption small { font-size: 12px; line-height: 16px; }
+  .checkbox { width: 22px; height: 22px; flex-basis: 22px; border-radius: 6px; }
+  .autoMapRule { gap: 6px; padding: 10px; border: 0; border-radius: 8px; background: #fde9d3; }
+  .autoMapHeader strong { font-size: 14px; line-height: 18px; }
+  .autoMapRule p { font-size: 12px; line-height: 16px; }
+  .toggle { width: 34px; height: 20px; flex-basis: 34px; }
+  .toggle i { top: 3px; left: 3px; width: 14px; height: 14px; }
+  .toggleOn i { transform: translateX(14px); }
+  .modalFooter { align-items: stretch; flex-direction: column; min-height: 64px; padding: 12px 16px; background: #fff; }
+  .modalFooter > span, .modalCancel, .modalArchive { display: none; }
   .modalFooter > div { width: 100%; }
-  .modalFooter > div > * { flex: 1; }
+  .modalFooter > div > * { width: 100%; flex: 1; }
+  .modalSave { width: 100%; }
 }
