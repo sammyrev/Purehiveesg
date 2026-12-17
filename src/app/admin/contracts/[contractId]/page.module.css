@@ -64,6 +64,108 @@
 .actionMenu button:hover { background: #eff4ff; }
 .actionMenu .destructive { color: #b53a2e; }
 .actionMenu .destructive:hover { background: #fff0ed; }
+.coveragePanel { display: grid; min-width: 0; grid-template-columns: minmax(0, 1fr) 380px; gap: 20px; }
+.coverageSummaryPanel { display: grid; grid-template-columns: minmax(260px, 1fr) minmax(430px, 1.4fr); gap: 24px; min-height: 140px; padding: 20px 24px; border-radius: 16px; background: #0e1036; color: #fff; }
+.coveragePanel > .coverageSummaryPanel { grid-column: 1 / -1; }
+.coverageSummaryCopy { display: flex; min-width: 0; flex-direction: column; justify-content: center; }
+.coverageOverline { color: #c2d5ff; font-size: 10px; font-weight: 500; letter-spacing: 0.7px; line-height: 14px; text-transform: uppercase; }
+.coverageOverlineMobile { display: none; }
+.coverageSummaryCopy > strong { margin-top: 2px; font-family: "Bricolage Grotesque", "Helvetica Neue", Helvetica, Arial, sans-serif; font-size: 38px; font-weight: 500; letter-spacing: -0.8px; line-height: 44px; }
+.coverageSummaryCopy p { margin: 1px 0 0; color: #c2d5ff; font-size: 12px; line-height: 16px; }
+.coverageChart { display: flex; min-width: 0; align-items: flex-end; justify-content: flex-end; gap: clamp(10px, 2vw, 24px); padding: 0 2px; }
+.coverageBar { display: flex; min-width: 38px; flex: 1 1 0; max-width: 48px; flex-direction: column; align-items: center; justify-content: flex-end; gap: 5px; }
+.coverageBar strong { color: #fff; font-size: 10px; font-weight: 500; line-height: 14px; }
+.coverageBarFill { display: block; width: 44px; max-height: 88px; border-radius: 6px; }
+.coverageBarBrand { background: #407bff; }
+.coverageBarWarning { background: #ffb246; }
+.coverageBarSuccess { background: #49a781; }
+.coverageBar small { color: #c2d5ff; font-size: 9px; line-height: 13px; white-space: nowrap; }
+.coverageRequirementSection { display: flex; min-width: 0; flex-direction: column; gap: 12px; grid-column: 1; }
+.coverageSectionLabel { display: none; color: #8b879a; font-size: 10px; font-weight: 500; letter-spacing: 0.7px; line-height: 14px; text-transform: uppercase; }
+.coverageCard { display: flex; min-width: 0; flex-direction: column; gap: 16px; padding: 20px 24px; border: 1px solid #e4e2eb; border-radius: 16px; background: #fff; }
+.coveragePanel > .coverageCard { width: 380px; align-self: start; grid-column: 2; }
+.coverageRequirementSection > .coverageCard { width: auto; }
+.coverageCardHeader h2 { margin: 0; color: #120048; font-family: "Bricolage Grotesque", "Helvetica Neue", Helvetica, Arial, sans-serif; font-size: 18px; font-weight: 500; line-height: 24px; }
+.coverageCardHeader p { margin: 2px 0 0; color: #8b879a; font-size: 12px; line-height: 16px; }
+.coverageRequirementRow { display: grid; grid-template-columns: minmax(0, 1fr) minmax(140px, 220px) 40px; gap: 16px; min-width: 0; align-items: center; }
+.coverageRequirementTop, .coverageRequirementProgress { display: contents; }
+.coverageRequirementLabel { grid-column: 1; grid-row: 1; min-width: 0; overflow: hidden; color: #120048; font-size: 12px; font-weight: 500; line-height: 18px; text-overflow: ellipsis; white-space: nowrap; }
+.coverageRequirementTopValue { grid-column: 3; grid-row: 1; color: #120048; font-size: 12px; font-weight: 500; line-height: 16px; text-align: right; }
+.coverageDangerText { color: #b42318; }
+.coverageRequirementProgress .coverageLine { grid-column: 2; grid-row: 1; width: 100%; height: 8px; }
+.coverageRequirementProgress small { display: none; }
+.coverageSiteRow { display: flex; min-width: 0; flex-direction: column; gap: 8px; padding: 8px 0; }
+.coverageSiteRow .coverageLine { width: 220px; max-width: 100%; height: 8px; }
+.coverageSiteLabel { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.coverageSiteLabel strong { color: #120048; font-size: 12px; font-weight: 500; line-height: 18px; }
+.coverageSiteRow small { color: #8b879a; font-size: 11px; line-height: 15px; }
+.coverageAssurance { display: flex; align-items: center; gap: 10px; padding: 12px; border-radius: 12px; background: #d7f6ec; color: #05664d; }
+.coverageAssurance svg { flex: 0 0 auto; }
+.coverageAssurance p { margin: 0; color: #05664d; font-size: 11px; line-height: 15px; }
+.missingEvidencePanel { display: flex; min-width: 0; flex-direction: column; gap: 16px; }
+.missingEvidenceWarning { display: flex; align-items: flex-start; gap: 10px; padding: 10px 14px; border: 1px solid #f4d9a6; border-radius: 10px; background: #fff1db; color: #c26a00; }
+.missingEvidenceWarning > svg { flex: 0 0 auto; margin-top: 1px; }
+.missingEvidenceWarning strong { display: block; color: #775e43; font-size: 12px; font-weight: 500; line-height: 16px; }
+.missingEvidenceWarning p { margin: 1px 0 0; color: #996000; font-size: 10px; line-height: 14px; }
+.missingEvidenceTable { overflow-x: auto; border: 1px solid #e4e2eb; border-radius: 14px; background: #fff; }
+.missingEvidenceTableHeader, .missingEvidenceTableRow { display: grid; grid-template-columns: minmax(280px, 1.7fr) minmax(180px, 1fr) 120px 72px minmax(292px, 1.35fr); gap: 16px; min-width: 1040px; align-items: center; padding: 0 20px; }
+.missingEvidenceTableHeader { min-height: 42px; border-bottom: 1px solid #e4e2eb; background: #f1ede8; color: #8b879a; font-size: 12px; font-weight: 500; line-height: 16px; }
+.missingEvidenceTableRow { min-height: 65px; border-bottom: 1px solid #e4e2eb; color: #55516a; font-size: 14px; line-height: 20px; }
+.missingEvidenceTableRow:last-child { border-bottom: 0; }
+.missingEvidenceRequirement { display: flex; min-width: 0; flex-direction: column; gap: 2px; }
+.missingEvidenceRequirement strong { overflow: hidden; color: #120048; font-size: 14px; font-weight: 500; line-height: 18px; text-overflow: ellipsis; white-space: nowrap; }
+.missingEvidenceRequirement small { overflow: hidden; color: #8b879a; font-size: 12px; line-height: 16px; text-overflow: ellipsis; white-space: nowrap; }
+.missingEvidenceDate { color: #b53a2e; font-weight: 500; }
+.missingEvidenceActions { display: flex; min-width: 0; align-items: center; justify-content: flex-end; gap: 12px; }
+.missingEvidenceAction { display: inline-flex; height: 32px; align-items: center; gap: 6px; padding: 0 12px; border: 1px solid #e4e2eb; border-radius: 999px; background: #fff; color: #120048; cursor: pointer; font-family: inherit; font-size: 12px; font-weight: 500; line-height: 16px; white-space: nowrap; }
+.missingEvidenceAction:hover { border-color: #b9c9f2; background: #eff4ff; }
+.missingEvidenceNotRequired { overflow: hidden; padding: 0; border: 0; background: transparent; color: #2f66e8; cursor: pointer; font-family: inherit; font-size: 12px; font-weight: 500; line-height: 16px; text-overflow: ellipsis; white-space: nowrap; }
+.missingEvidenceNotRequired:hover { color: #120048; }
+.documentsPanel { display: flex; min-width: 0; flex-direction: column; gap: 16px; }
+.documentsHeader { display: flex; min-width: 0; align-items: flex-end; justify-content: space-between; gap: 20px; }
+.documentsHeader h2 { margin: 0; color: #120048; font-family: "Bricolage Grotesque", "Helvetica Neue", Helvetica, Arial, sans-serif; font-size: 18px; font-weight: 500; line-height: 24px; }
+.documentsHeader p { margin: 2px 0 0; color: #8b879a; font-size: 11px; line-height: 15px; }
+.documentsUploadButton { display: inline-flex; height: 36px; align-items: center; gap: 7px; padding: 0 14px; border: 0; border-radius: 999px; background: #407bff; color: #fff; cursor: pointer; font: 500 11px/14px inherit; white-space: nowrap; }
+.documentsUploadButton:hover { background: #2f66e8; }
+.documentsTable { overflow: hidden; border: 1px solid #e4e2eb; border-radius: 14px; background: #fff; }
+.documentsTableHeader, .documentsTableRow { display: grid; grid-template-columns: minmax(360px, 2fr) minmax(160px, 1fr) 120px 120px; gap: 16px; min-width: 0; align-items: center; padding: 0 20px; }
+.documentsTableHeader { min-height: 42px; border-bottom: 1px solid #e4e2eb; background: #f1ede8; color: #8b879a; font-size: 12px; font-weight: 500; line-height: 16px; }
+.documentsTableRow { min-height: 65px; border-bottom: 1px solid #e4e2eb; color: #55516a; font-size: 14px; line-height: 20px; }
+.documentsTableRow:last-child { border-bottom: 0; }
+.documentFileCell { display: flex; min-width: 0; align-items: center; gap: 8px; }
+.documentFileCell > svg { flex: 0 0 auto; color: #55516a; }
+.documentFileCell > span { display: flex; min-width: 0; flex-direction: column; gap: 1px; }
+.documentFileCell strong { overflow: hidden; color: #120048; font-size: 14px; font-weight: 500; line-height: 18px; text-overflow: ellipsis; white-space: nowrap; }
+.documentFileCell small { overflow: hidden; color: #8b879a; font-size: 12px; line-height: 16px; text-overflow: ellipsis; white-space: nowrap; }
+.documentUploader { display: inline-flex; min-width: 0; align-items: center; gap: 8px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.documentUploader i { display: inline-flex; width: 24px; height: 24px; flex: 0 0 24px; align-items: center; justify-content: center; border-radius: 50%; background: #f8dba8; color: #775e43; font-size: 10px; font-style: normal; font-weight: 500; line-height: 12px; }
+.documentDownload { display: inline-flex; height: 32px; align-items: center; justify-content: center; gap: 6px; padding: 0 12px; border: 1px solid #e4e2eb; border-radius: 999px; background: #fff; color: #120048; cursor: pointer; font-family: inherit; font-size: 12px; font-weight: 500; line-height: 16px; white-space: nowrap; }
+.documentDownload:hover { border-color: #b9c9f2; background: #eff4ff; }
+.reportsPanel { display: flex; min-width: 0; flex-direction: column; gap: 16px; }
+.reportsSummary { display: flex; min-width: 0; align-items: center; justify-content: space-between; gap: 20px; padding: 12px 14px; border-radius: 10px; background: #eff4ff; }
+.reportsSummaryCopy { display: flex; min-width: 0; align-items: flex-start; gap: 9px; color: #2f66e8; }
+.reportsSummaryCopy > svg { flex: 0 0 auto; margin-top: 1px; }
+.reportsSummaryCopy > span { display: flex; min-width: 0; flex-direction: column; gap: 1px; }
+.reportsSummaryCopy strong { color: #2f66e8; font-size: 12px; font-weight: 500; line-height: 16px; }
+.reportsSummaryCopy small { color: #6b7ea8; font-size: 9px; line-height: 12px; }
+.reportsBuildButton { display: inline-flex; height: 32px; align-items: center; gap: 6px; padding: 0 12px; border: 0; border-radius: 999px; background: #407bff; color: #fff; cursor: pointer; font: 500 10px/13px inherit; white-space: nowrap; }
+.reportsBuildButton:hover { background: #2f66e8; }
+.reportsTable { overflow: hidden; border: 1px solid #e4e2eb; border-radius: 14px; background: #fff; }
+.reportsTableHeader, .reportsTableRow { display: grid; grid-template-columns: minmax(360px, 2fr) 100px 100px 88px; gap: 16px; min-width: 0; align-items: center; padding: 0 20px; }
+.reportsTableHeader { min-height: 42px; border-bottom: 1px solid #e4e2eb; background: #f1ede8; color: #8b879a; font-size: 12px; font-weight: 500; line-height: 16px; }
+.reportsTableRow { min-height: 65px; border-bottom: 1px solid #e4e2eb; color: #55516a; font-size: 14px; line-height: 20px; }
+.reportsTableRow:last-child { border-bottom: 0; }
+.reportFileCell { display: flex; min-width: 0; align-items: center; gap: 8px; }
+.reportFileCell > svg { flex: 0 0 auto; color: #55516a; }
+.reportFileCell > span { display: flex; min-width: 0; flex-direction: column; gap: 1px; }
+.reportFileCell strong { overflow: hidden; color: #120048; font-size: 14px; font-weight: 500; line-height: 18px; text-overflow: ellipsis; white-space: nowrap; }
+.reportFileCell small { overflow: hidden; color: #8b879a; font-size: 12px; line-height: 16px; text-overflow: ellipsis; white-space: nowrap; }
+.reportStatus { display: inline-flex; width: fit-content; height: 24px; align-items: center; gap: 6px; padding: 0 10px; border-radius: 999px; background: #eff4ff; color: #2f66e8; font-size: 12px; font-weight: 500; line-height: 16px; white-space: nowrap; }
+.reportStatus i { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.reportPdfButton { display: inline-flex; height: 32px; align-items: center; justify-content: center; gap: 6px; padding: 0 12px; border: 1px solid #e4e2eb; border-radius: 999px; background: #fff; color: #120048; cursor: pointer; font-family: inherit; font-size: 12px; font-weight: 500; line-height: 16px; white-space: nowrap; }
+.reportPdfButton:hover { border-color: #b9c9f2; background: #eff4ff; }
+.desktopCoverageActive .metrics, .desktopCoverageActive .requirementsSection { display: none; }
+.desktopSecondaryTabActive .metrics, .desktopSecondaryTabActive .requirementsSection { display: none; }
 .desktopContractView { display: flex; flex-direction: column; gap: 24px; }
 .mobileContractView { display: none; }
 
@@ -72,18 +174,37 @@
   .tableRow { min-width: 1040px; }
 }
 
+@media (max-width: 1180px) {
+  .coveragePanel:not(.mobileCoveragePanel) .coverageRequirementRow { grid-template-columns: minmax(0, 1fr) 40px; row-gap: 8px; }
+  .coveragePanel:not(.mobileCoveragePanel) .coverageRequirementLabel { grid-column: 1; grid-row: 1; }
+  .coveragePanel:not(.mobileCoveragePanel) .coverageRequirementTopValue { grid-column: 2; grid-row: 1; }
+  .coveragePanel:not(.mobileCoveragePanel) .coverageRequirementProgress .coverageLine { grid-column: 1 / -1; grid-row: 2; width: 100%; }
+}
+
 @media (max-width: 980px) {
   .contractHeader { align-items: flex-start; flex-direction: column; }
   .headerActions, .toolbarActions { width: 100%; }
   .headerActions > *, .toolbarActions > * { flex: 1; }
   .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .missingEvidenceTable { overflow-x: auto; }
+  .missingEvidenceTableHeader, .missingEvidenceTableRow { min-width: 1040px; }
+  .documentsTable { overflow-x: auto; }
+  .documentsTableHeader, .documentsTableRow { min-width: 960px; }
+  .reportsTable { overflow-x: auto; }
+  .reportsTableHeader, .reportsTableRow { min-width: 800px; }
+  .coveragePanel { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .coveragePanel > .coverageCard { width: auto; }
+  .coverageSummaryPanel { grid-template-columns: minmax(190px, .8fr) minmax(0, 1.2fr); gap: 16px; padding: 16px; }
+  .coverageChart { gap: 4px; }
+  .coverageBar { min-width: 0; }
+  .coverageBarFill { width: 30px; }
 }
 
 @media (max-width: 620px) {
   .content { gap: 0; padding: 0 0 calc(92px + env(safe-area-inset-bottom)); }
   .desktopContractView { display: none; }
-  .mobileContractView { display: flex; min-width: 0; flex-direction: column; gap: 12px; }
-  .mobileContractTopbar { display: flex; height: 56px; min-height: 56px; flex: 0 0 56px; align-items: center; justify-content: space-between; gap: 12px; margin-top: 47px; padding: 0 16px; background: transparent; }
+  .mobileContractView { display: flex; min-width: 0; flex-direction: column; gap: 8px; }
+  .mobileContractTopbar { display: flex; height: 56px; min-height: 56px; flex: 0 0 56px; align-items: center; justify-content: space-between; gap: 12px; margin-top: 40px; padding: 0 16px; background: transparent; }
   .mobileContractTopbar h1 { min-width: 0; flex: 1; margin: 0; overflow: hidden; color: #120048; font-family: "Bricolage Grotesque", "Helvetica Neue", Helvetica, Arial, sans-serif; font-size: 18px; font-weight: 500; line-height: 24px; text-align: center; text-overflow: ellipsis; white-space: nowrap; }
   .mobileBackButton, .mobileMoreButton { display: inline-flex; width: 40px; height: 40px; flex: 0 0 40px; align-items: center; justify-content: center; padding: 0; border: 1px solid #e4e2eb; border-radius: 999px; background: #fff; color: #120048; text-decoration: none; }
   .mobileMoreButton { border: 0; background: transparent; cursor: pointer; }
@@ -91,7 +212,9 @@
   .mobileContractMeta small { width: 100%; overflow: hidden; color: #8b879a; font-size: 10px; line-height: 14px; text-overflow: ellipsis; white-space: nowrap; }
   .mobileActiveBadge { display: inline-flex; height: 24px; align-items: center; gap: 6px; padding: 0 10px; border-radius: 999px; background: #d7f6ec; color: #05664d; font-size: 12px; font-weight: 500; line-height: 16px; }
   .mobileActiveBadge i { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
-  .mobileContractTabs { display: flex; min-width: 0; gap: 8px; overflow-x: auto; padding: 0 16px; }
+  .mobileContractTabs { display: flex; min-width: 0; gap: 8px; overflow-x: auto; margin-top: 4px; padding: 0 16px; }
+  .mobileCoverageActiveView .mobileContractTabs { margin-top: 0; }
+  .mobileMissingEvidenceActiveView .mobileContractTabs { margin-top: 4px; }
   .mobileContractTabs button { display: inline-flex; height: 32px; flex: 0 0 auto; align-items: center; padding: 0 12px; border: 1px solid #e4e2eb; border-radius: 999px; background: #fff; color: #55516a; cursor: pointer; font: 500 12px/16px inherit; white-space: nowrap; }
   .mobileContractTabs .mobileContractTabActive { border-color: #0e1036; background: #0e1036; color: #fff; }
   .mobileCoverageSummary { display: flex; min-height: 78px; align-items: center; justify-content: space-between; gap: 16px; margin: 0 16px; padding: 14px; border-radius: 12px; background: #0e1036; color: #fff; }
@@ -115,6 +238,66 @@
   .mobileRequirementProgress .coverageLine { width: auto; height: 6px; flex: 1; }
   .mobileRequirementProgress small { min-width: 28px; color: #55516a; font-size: 12px; line-height: 16px; text-align: right; }
   .mobileAddRequirement { position: fixed; z-index: 13; right: 16px; bottom: calc(74px + env(safe-area-inset-bottom)); display: inline-flex; height: 48px; align-items: center; gap: 8px; padding: 0 18px; border: 0; border-radius: 999px; background: #407bff; color: #fff; box-shadow: 0 8px 20px rgb(64 123 255 / 22%); cursor: pointer; font: 500 14px/18px inherit; }
+  .mobileCoveragePanel { display: flex; min-width: 0; flex-direction: column; gap: 12px; margin-top: 4px; padding: 0 16px; }
+  .mobileCoverageSummaryPanel { display: flex; min-height: 230px; flex-direction: column; align-items: stretch; justify-content: space-between; gap: 12px; padding: 16px; border-radius: 14px; }
+  .mobileCoveragePanel .coverageSummaryCopy { justify-content: flex-start; }
+  .mobileCoveragePanel .coverageSummaryCopy > strong { font-size: 38px; line-height: 44px; }
+  .mobileCoveragePanel .coverageChart { min-height: 112px; align-items: flex-end; justify-content: space-between; gap: 8px; padding: 0; }
+  .mobileCoveragePanel .coverageBar { min-width: 0; max-width: none; gap: 0; }
+  .mobileCoveragePanel .coverageBar strong, .mobileCoveragePanel .coverageBar small { display: none; }
+  .mobileCoveragePanel .coverageBarFill { width: 32px; max-height: 88px; border-radius: 5px; }
+  .coverageOverlineDesktop { display: none; }
+  .coverageOverlineMobile { display: inline; }
+  .mobileCoveragePanel .coverageRequirementSection { gap: 8px; }
+  .mobileCoveragePanel .coverageSectionLabel { display: block; }
+  .mobileCoveragePanel .coverageRequirementSection > .coverageCard { width: auto; gap: 12px; padding: 0; border: 0; background: transparent; }
+  .mobileCoveragePanel .coverageCardHeader { display: none; }
+  .mobileCoveragePanel .coverageRequirementRow { display: flex; min-height: 74px; flex-direction: column; align-items: stretch; justify-content: center; gap: 10px; padding: 14px; border: 1px solid #e4e2eb; border-radius: 14px; background: #fff; }
+  .mobileCoveragePanel .coverageRequirementTop { display: flex; min-width: 0; align-items: center; justify-content: space-between; gap: 12px; }
+  .mobileCoveragePanel .coverageRequirementLabel { font-size: 12px; line-height: 16px; }
+  .mobileCoveragePanel .coverageRequirementTopValue { font-size: 12px; line-height: 16px; }
+  .mobileCoveragePanel .coverageRequirementProgress { display: flex; min-width: 0; align-items: center; gap: 8px; }
+  .mobileCoveragePanel .coverageRequirementProgress .coverageLine { width: auto; flex: 1; }
+  .mobileCoveragePanel .coverageRequirementProgress small { display: block; min-width: 28px; color: #55516a; font-size: 12px; line-height: 16px; text-align: right; }
+  .mobileCoveragePanel > .coverageCard { width: auto; align-self: stretch; gap: 12px; padding: 14px; border-radius: 14px; }
+  .mobileCoveragePanel .coverageCardHeader h2 { font-size: 16px; line-height: 22px; }
+  .mobileCoveragePanel .coverageCardHeader p { font-size: 11px; line-height: 15px; }
+  .mobileCoveragePanel .coverageSiteRow { gap: 8px; padding: 4px 0; }
+  .mobileCoveragePanel .coverageSiteLabel strong { font-size: 12px; line-height: 16px; }
+  .mobileCoveragePanel .coverageSiteRow small { font-size: 11px; line-height: 15px; }
+  .mobileCoveragePanel .coverageAssurance { padding: 10px; }
+  .mobileCoveragePanel .coverageAssurance p { font-size: 11px; line-height: 15px; }
+  .mobileCoverageActiveView .mobileAddRequirement { display: none; }
+  .mobileMissingEvidencePanel { display: flex; min-width: 0; flex-direction: column; gap: 8px; margin-top: 4px; padding: 0 16px; }
+  .mobileMissingEvidenceCard { display: flex; min-width: 0; flex-direction: column; gap: 6px; padding: 12px 14px; border: 1px solid #e4e2eb; border-radius: 14px; background: #fff; }
+  .mobileMissingEvidenceCard > strong { overflow: hidden; color: #120048; font-size: 13px; font-weight: 500; line-height: 18px; text-overflow: ellipsis; white-space: nowrap; }
+  .mobileMissingEvidenceCard > small { overflow: hidden; color: #8b879a; font-size: 10px; line-height: 14px; text-overflow: ellipsis; white-space: nowrap; }
+  .mobileMissingEvidenceActions { display: flex; min-width: 0; align-items: center; gap: 12px; margin-top: 2px; }
+  .mobileMissingEvidenceActions .missingEvidenceAction { height: 28px; padding: 0 9px; font-size: 11px; line-height: 14px; }
+  .mobileMissingEvidenceNotRequired { min-width: 0; margin-left: auto; overflow: hidden; padding: 0; border: 0; background: transparent; color: #2f66e8; cursor: pointer; font: 500 11px/14px inherit; text-overflow: ellipsis; white-space: nowrap; }
+  .mobileDocumentsPanel { display: flex; min-width: 0; flex-direction: column; gap: 8px; margin-top: 4px; padding: 0 16px; }
+  .mobileDocumentCard { display: flex; min-width: 0; align-items: center; gap: 8px; padding: 10px 12px; border: 1px solid #e4e2eb; border-radius: 12px; background: #fff; color: #55516a; }
+  .mobileDocumentCard > svg { flex: 0 0 auto; }
+  .mobileDocumentCopy { display: flex; min-width: 0; flex: 1; flex-direction: column; gap: 1px; }
+  .mobileDocumentCopy strong { overflow: hidden; color: #120048; font-size: 10px; font-weight: 500; line-height: 14px; text-overflow: ellipsis; white-space: nowrap; }
+  .mobileDocumentCopy small { overflow: hidden; color: #8b879a; font-size: 8px; line-height: 11px; text-overflow: ellipsis; white-space: nowrap; }
+  .mobileDocumentDownload { display: inline-flex; width: 24px; height: 24px; flex: 0 0 24px; align-items: center; justify-content: center; padding: 0; border: 0; background: transparent; color: #2f66e8; cursor: pointer; }
+  .mobileUploadDocument { display: inline-flex; height: 36px; align-items: center; justify-content: center; gap: 6px; margin-top: 1px; border: 1px solid #cfccda; border-radius: 999px; background: #fff; color: #120048; cursor: pointer; font: 500 11px/14px inherit; }
+  .mobileUploadDocument:hover { background: #f8f6f4; }
+  .mobileReportsPanel { display: flex; min-width: 0; flex-direction: column; gap: 8px; margin-top: 4px; padding: 0 16px; }
+  .mobileReportsSummary { display: flex; min-width: 0; flex-direction: column; gap: 8px; padding: 10px; border: 1px solid #e4e2eb; border-radius: 12px; background: #eff4ff; }
+  .mobileReportsSummary > div { display: flex; min-width: 0; flex-direction: column; gap: 1px; }
+  .mobileReportsSummaryTitle { color: #2f66e8; font-size: 10px; font-weight: 500; line-height: 14px; }
+  .mobileReportsSummary small { color: #6b7ea8; font-size: 8px; line-height: 11px; }
+  .mobileBuildReportButton { display: inline-flex; height: 28px; align-items: center; justify-content: center; gap: 5px; border: 0; border-radius: 999px; background: #407bff; color: #fff; cursor: pointer; font: 500 10px/13px inherit; }
+  .mobileBuildReportButton:hover { background: #2f66e8; }
+  .mobileReportsList { display: flex; min-width: 0; flex-direction: column; gap: 8px; }
+  .mobileReportCard { display: flex; min-width: 0; align-items: center; gap: 8px; padding: 10px 12px; border: 1px solid #e4e2eb; border-radius: 12px; background: #fff; }
+  .mobileReportCard > svg { flex: 0 0 auto; color: #55516a; }
+  .mobileReportCard > span:not(.reportStatus) { display: flex; min-width: 0; flex: 1; flex-direction: column; gap: 1px; }
+  .mobileReportCard strong { overflow: hidden; color: #120048; font-size: 10px; font-weight: 500; line-height: 14px; text-overflow: ellipsis; white-space: nowrap; }
+  .mobileReportCard small { overflow: hidden; color: #8b879a; font-size: 8px; line-height: 11px; text-overflow: ellipsis; white-space: nowrap; }
+  .mobileReportCard .reportStatus { flex: 0 0 auto; }
   .contractHeaderMain { align-items: flex-start; }
   .titleRow { align-items: flex-start; flex-wrap: wrap; }
   .titleRow h1 { font-size: 24px; line-height: 30px; }
