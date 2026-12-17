@@ -9,7 +9,7 @@ import { useDemoLoading } from "@/lib/use-demo-loading";
 import shell from "../../../dashboard/page.module.css";
 import styles from "../page.module.css";
 
-type IconName = "activity" | "alert" | "bell" | "check" | "chevron-down" | "clipboard" | "contract" | "file" | "grid" | "logout" | "message" | "settings" | "sites" | "team";
+type IconName = "activity" | "alert" | "bell" | "check" | "chevron-down" | "chevron-left" | "clipboard" | "contract" | "file" | "grid" | "logout" | "message" | "settings" | "sites" | "team";
 
 const iconPaths: Record<IconName, ReactNode> = {
   activity: <path d="M4 13h4l2-8 4 14 2-6h4" />,
@@ -17,6 +17,7 @@ const iconPaths: Record<IconName, ReactNode> = {
   bell: <path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9m-8 13h4" />,
   check: <path d="m5 12 4 4L19 6" />,
   "chevron-down": <path d="m6 9 6 6 6-6" />,
+  "chevron-left": <path d="m14 5-7 7 7 7" />,
   clipboard: <path d="M9 5h6m-8 0H5v16h14V5h-2M9 3h6v4H9V3Zm0 8h6m-6 4h6" />,
   contract: <path d="M7 3h7l4 4v14H7V3Zm7 0v5h4M10 12h5m-5 4h5" />,
   file: <path d="M7 3h7l4 4v14H7V3Zm7 0v5h4M10 12h5m-5 4h3" />,
@@ -84,7 +85,10 @@ export default function GenerateReportSelectContractPage() {
     <section className={shell.main}>
       <header className={shell.topbar}><p className={shell.breadcrumb}>Reports / Generate report</p><label className={shell.search}><img src="/assets/dashboard/topbar-search.svg" alt="" /><input placeholder="Search sites, evidence, issues…" aria-label="Search sites, evidence, issues" /></label><button className={shell.notification} type="button" aria-label="Notifications"><img src="/assets/dashboard/topbar-bell.svg" alt="" /></button></header>
       <div className={styles.content}>
-        {loading ? <DemoSkeleton variant="reportSelectContract" /> : <div className={styles.reportLayout}>
+        {loading ? <DemoSkeleton variant="reportSelectContract" /> : <>
+          <header className={styles.mobileReportHeader}><button type="button" aria-label="Back to site selection" onClick={() => router.push(`/admin/reports/new?site=${encodeURIComponent(selectedSite)}`)}><Icon name="chevron-left" size={18} /></button><h1>Generate report</h1><span aria-hidden="true" /></header>
+          <div className={styles.mobileStepProgress}><div><strong>Contract</strong><small>Step 2 of 4</small></div><div className={styles.mobileProgressBars}><i className={styles.mobileProgressActive} /><i className={styles.mobileProgressActive} /><i /><i /></div></div>
+          <div className={styles.reportLayout}>
           <nav className={styles.steps} aria-label="Report setup steps">
             <div className={styles.step + " " + styles.stepComplete}><span><Icon name="check" size={14} /></span><span><small>Step 1</small><strong>Site</strong></span></div>
             <div className={`${styles.step} ${styles.stepActive}`}><span>2</span><span><small>Step 2</small><strong>Contract</strong></span></div>
@@ -92,15 +96,18 @@ export default function GenerateReportSelectContractPage() {
             <div className={styles.step}><span>4</span><span><small>Step 4</small><strong>Report contents</strong></span></div>
           </nav>
           <section className={styles.stepBody}>
-            <div className={styles.stepIntro}><h1>Which contract are you reporting against?</h1><p>The report is structured around this contract&apos;s requirements.</p></div>
+            <div className={styles.stepIntro}><h1><span className={styles.desktopCopy}>Which contract are you reporting against?</span><span className={styles.mobileCopy}>Which contract?</span></h1><p><span className={styles.desktopCopy}>The report is structured around this contract&apos;s requirements.</span><span className={styles.mobileCopy}>The report follows this contract&apos;s requirements.</span></p></div>
             <div className={styles.options} role="radiogroup" aria-label="Report contract">
-              {contractOptions.map((contract) => <button className={`${styles.option} ${selectedContract === contract.name ? styles.optionSelected : ""}`} key={contract.name} type="button" role="radio" aria-checked={selectedContract === contract.name} onClick={() => { setSelectedContract(contract.name); setNotice(""); }}><span className={`${styles.radio} ${selectedContract === contract.name ? styles.radioSelected : ""}`}>{selectedContract === contract.name ? <i /> : null}</span><span className={styles.optionCopy}><strong>{contract.name}</strong><small>{contract.detail}</small></span></button>)}
+              {contractOptions.map((contract) => <button className={`${styles.option} ${selectedContract === contract.name ? styles.optionSelected : ""}`} key={contract.name} type="button" role="radio" aria-checked={selectedContract === contract.name} onClick={() => { setSelectedContract(contract.name); setNotice(""); }}><span className={`${styles.radio} ${selectedContract === contract.name ? styles.radioSelected : ""}`}>{selectedContract === contract.name ? <i /> : null}</span><span className={styles.optionCopy}><strong>{contract.name}</strong><small><span className={styles.desktopCopy}>{contract.detail}</span><span className={styles.mobileCopy}>{contract.name === "Office cleaning 2025–27" ? "MF-2025-014 · 8 requirements" : "MF-2025-022 · 3 requirements"}</span></small></span></button>)}
             </div>
+            <div className={styles.mobileSelectedContext}><Icon name="file" size={13} />{selectedSite}</div>
             <div className={styles.contractActions}><button className={styles.backButton} type="button" onClick={() => router.push(`/admin/reports/new?site=${encodeURIComponent(selectedSite)}`)}>Back</button><button className={styles.continueButton} type="button" onClick={continueToNextStep}>Continue</button></div>
             {notice ? <p className={styles.notice} role="status">{notice}</p> : null}
           </section>
           <aside className={styles.summary}><h2>Your report</h2><SummaryRow label="Site" value={selectedSite} complete /><SummaryRow label="Contract" value={selectedContract} complete /><SummaryRow label="Period" value="Not chosen" /><SummaryRow label="Contents" value="Not chosen" /></aside>
-        </div>}
+          </div>
+          <div className={styles.mobileStepFooter}><button className={styles.mobilePrimaryButton} type="button" onClick={continueToNextStep}>Continue</button></div>
+        </>}
       </div>
     </section>
   </main>;

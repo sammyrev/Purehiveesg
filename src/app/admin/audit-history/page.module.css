@@ -46,6 +46,7 @@
 .sourceCell { color: #55516a; font-size: 14px; line-height: 20px; }
 .emptyState { margin: 0; padding: 32px 20px; color: #8b879a; font-size: 14px; text-align: center; }
 .notice { margin: -12px 0 0; color: #2f66e8; font-size: 12px; line-height: 16px; text-align: right; }
+.mobileAuditHeader, .mobileAuditFilters, .mobileAuditFeed, .mobileCopy { display: none; }
 
 @media (max-width: 1180px) {
   .content { padding-right: 24px; padding-left: 24px; }
@@ -60,8 +61,32 @@
 }
 
 @media (max-width: 620px) {
-  .content { padding: 24px 16px 32px; }
-  .pageHeader { align-items: flex-start; flex-direction: column; }
-  .exportButton { width: 100%; }
-  .auditSearch { width: 100%; }
+  .page { min-height: 100dvh; background: #f8f6f4; }
+  .sidebar { display: none; }
+  .main { width: 100%; min-height: 100dvh; padding-bottom: 68px; }
+  .topbar { display: none; }
+  .content { gap: 10px; padding: 0 16px calc(82px + env(safe-area-inset-bottom)); }
+  .desktopCopy { display: none; }
+  .mobileCopy { display: inline; }
+  .mobileAuditHeader { display: grid; grid-template-columns: 36px minmax(0, 1fr) 36px; align-items: center; min-height: 36px; padding: 40px 0 8px; }
+  .mobileAuditHeader h1 { margin: 0; color: #120048; font-family: "Bricolage Grotesque", "Helvetica Neue", Helvetica, Arial, sans-serif; font-size: 17px; font-weight: 600; line-height: 22px; text-align: center; }
+  .mobileAuditHeader button { display: inline-flex; width: 36px; height: 36px; align-items: center; justify-content: center; padding: 0; border: 1px solid #e4e2eb; border-radius: 999px; background: #fff; color: #120048; cursor: pointer; font: 500 18px/20px inherit; }
+  .mobileAuditHeader button:last-child { border: 0; background: transparent; color: #55516a; }
+  .pageHeader, .toolbar, .auditTable { display: none; }
+  .infoAlert { gap: 6px; padding: 8px 10px; border-radius: 8px; }
+  .infoAlert svg { width: 14px; height: 14px; flex-basis: 14px; }
+  .infoAlert strong { color: #264a99; font-size: 8px; font-weight: 500; line-height: 11px; }
+  .infoAlert p { display: none; }
+  .mobileAuditFilters { display: flex; min-width: 0; gap: 5px; overflow-x: auto; padding: 1px 0 2px; }
+  .mobileAuditFilters button { display: inline-flex; height: 24px; flex: 0 0 auto; align-items: center; justify-content: center; padding: 0 10px; border: 1px solid #e4e2eb; border-radius: 999px; background: #fff; color: #55516a; cursor: pointer; font: 500 9px/12px inherit; }
+  .mobileAuditFilters .mobileAuditFilterActive { border-color: #0e1036; background: #0e1036; color: #fff; }
+  .mobileAuditFeed { display: flex; min-width: 0; flex-direction: column; gap: 8px; }
+  .mobileAuditGroup { color: #8b879a; font-size: 9px; font-weight: 500; letter-spacing: .7px; line-height: 12px; text-transform: uppercase; }
+  .mobileAuditCard { display: flex; min-width: 0; align-items: center; gap: 8px; padding: 9px 10px; border: 1px solid #e4e2eb; border-radius: 10px; background: #fff; }
+  .mobileAuditCard > span:last-child { display: flex; min-width: 0; flex: 1; flex-direction: column; gap: 1px; }
+  .mobileAuditCard strong { overflow: hidden; color: #120048; font-size: 10px; font-weight: 500; line-height: 13px; text-overflow: ellipsis; white-space: nowrap; }
+  .mobileAuditCard small { overflow: hidden; color: #8b879a; font-size: 8px; line-height: 11px; text-overflow: ellipsis; white-space: nowrap; }
+  .mobileAuditCard .avatar { width: 24px; height: 24px; flex-basis: 24px; font-size: 9px; line-height: 12px; }
+  .mobileAuditFeed .emptyState { padding: 24px 16px; }
+  .notice { display: none; }
 }

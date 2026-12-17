@@ -129,6 +129,7 @@ export default function ReportPreviewPage() {
       <header className={shell.topbar}><p className={shell.breadcrumb}>Reports / Preview report</p><label className={shell.search}><img src="/assets/dashboard/topbar-search.svg" alt="" /><input placeholder="Search sites, evidence, issues…" aria-label="Search sites, evidence, issues" /></label><button className={shell.notification} type="button" aria-label="Notifications"><img src="/assets/dashboard/topbar-bell.svg" alt="" /></button></header>
       <div className={styles.content}>
         {loading ? <DemoSkeleton variant="reportPreview" /> : <>
+          <header className={styles.mobilePreviewHeader}><button type="button" aria-label="Back to report contents" onClick={editOptions}><Icon name="chevron-left" size={18} /></button><h1>Preview</h1><button type="button" aria-label="More preview options">…</button></header>
           <div className={styles.pageHeader}><div className={styles.pageHeaderCopy}><h1>Preview: Monthly evidence report — November 2025</h1><p>{selectedSite} · {selectedContract} · {period}</p></div><button className={styles.editButton} type="button" onClick={editOptions}><img src="/assets/site-detail/edit.svg" alt="" />Edit options</button></div>
           <div className={styles.previewLayout}>
             <div className={styles.previewStage}>
@@ -152,6 +153,18 @@ export default function ReportPreviewPage() {
               {notice ? <p className={styles.notice} role="status">{notice}</p> : null}
             </aside>
           </div>
+          <div className={styles.mobilePreviewBody}>
+            <article className={styles.mobileReportCard} aria-label="Evidence report preview">
+              <div className={styles.mobileReportCardHeader}><span className={styles.mobileReportBrandMark}>BC</span><span><strong>Brightway Cleaning Ltd</strong><small>Evidence report</small></span><small>For Meridian</small></div>
+              <h2>Monthly Evidence Report — Nov 2025</h2>
+              <div className={styles.mobileReportStats}><div><strong>96%</strong><span>Coverage</span></div><div><strong>412</strong><span>Verified</span></div><div><strong>9/9</strong><span>Actions</span></div></div>
+              <div className={styles.mobileReportPhotos}>{photoCaptions.map((caption) => <div className={styles.mobileReportPhoto} key={`mobile-${caption}`}><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="4" width="18" height="16" rx="2" /><circle cx="8" cy="9" r="1.5" /><path d="m5 17 4-4 3 3 3-4 4 5" /></svg></div>)}</div>
+              <div className={styles.mobileReportWarning}>3.1 w/c 24 Nov not evidenced — kitchen closed (agreed)</div>
+            </article>
+            <p className={styles.mobilePageHint}>Page 1 of 14 · swipe for more</p>
+            <div className={styles.mobilePreviewChecks}><p><Icon name="check-circle" size={14} />All 412 records supervisor-verified</p><p><Icon name="alert" size={14} />1 gap explained</p></div>
+          </div>
+          <div className={styles.mobilePreviewActions}><button className={styles.mobileDownloadPrimary} type="button" onClick={openExportModal}><Icon name="download" size={15} />Download PDF</button><button className={styles.mobileDownloadSecondary} type="button" onClick={openExportModal}><Icon name="file" size={15} />Export to Excel (.xlsx)</button></div>
         </>}
       </div>
     </section>
@@ -159,14 +172,14 @@ export default function ReportPreviewPage() {
       <section className={styles.exportModal} role="dialog" aria-modal="true" aria-labelledby="report-ready-title" onMouseDown={(event) => event.stopPropagation()}>
         <header className={styles.modalHeader}>
           <div className={styles.modalHeaderCopy}><h2 id="report-ready-title">Report ready</h2><p>Saved to Reports. The PDF is locked — any later change creates a new version.</p></div>
-          <button className={styles.modalClose} type="button" aria-label="Close export dialog" onClick={() => setExportModalOpen(false)}><Icon name="x" size={18} /></button>
+          <button className={styles.modalClose} type="button" aria-label="Close export dialog" onClick={() => setExportModalOpen(false)}><span className={styles.desktopCloseIcon}><Icon name="x" size={18} /></span><span className={styles.mobileCloseIcon}><Icon name="chevron-left" size={18} /></span></button>
         </header>
         <div className={styles.modalBody}>
-          <div className={styles.successRow}><Icon name="check-circle" size={20} /><span>RPT-2511-014 generated · 14 pages · 2 Dec 2025, 09:14</span></div>
-          <div className={styles.downloadRow}><span className={styles.downloadTile}><Icon name="file" size={20} /></span><span className={styles.downloadCopy}><strong>Brightway_Meridian_CanaryWharf_Nov-2025.pdf</strong><small>PDF · 4.2 MB</small></span><button className={styles.downloadButton} type="button" onClick={() => setNotice("PDF download started.")}><Icon name="download" size={16} />Download</button></div>
-          <div className={styles.downloadRow}><span className={styles.downloadTile}><Icon name="grid" size={20} /></span><span className={styles.downloadCopy}><strong>Brightway_Meridian_CanaryWharf_Nov-2025.xlsx</strong><small>Excel · 6 sheets · 180 KB</small></span><button className={styles.downloadButton} type="button" onClick={() => setNotice("Excel download started.")}><Icon name="download" size={16} />Download</button></div>
-          <div className={styles.shareStack}><strong>Send to client</strong><div className={styles.shareRow}><label className={styles.emailField}><span>Client email</span><input value={clientEmail} onChange={(event) => setClientEmail(event.target.value)} /></label><button className={styles.sendButton} type="button" onClick={sendToClient}><Icon name="send" size={18} />Send</button></div></div>
-          <label className={styles.toggleRow}><button className={`${styles.toggle} ${shareLinkEnabled ? styles.toggleOn : ""}`} type="button" role="switch" aria-checked={shareLinkEnabled} aria-label="Share link expiry" onClick={() => setShareLinkEnabled((current) => !current)}><span /></button><span>Share link expires after 30 days and records every view</span></label>
+          <div className={styles.successRow}><Icon name="check-circle" size={20} /><span className={styles.desktopCopy}>RPT-2511-014 generated · 14 pages · 2 Dec 2025, 09:14</span><span className={styles.mobileCopy}>RPT-2511-014 · 14 pages · locked PDF</span></div>
+          <div className={styles.downloadRow}><span className={styles.downloadTile}><Icon name="file" size={20} /></span><span className={styles.downloadCopy}><strong><span className={styles.desktopCopy}>Brightway_Meridian_CanaryWharf_Nov-2025.pdf</span><span className={styles.mobileCopy}>Brightway_Meridian_Nov-2025.pdf</span></strong><small>PDF · 4.2 MB</small></span><button className={styles.downloadButton} type="button" onClick={() => setNotice("PDF download started.")}><Icon name="download" size={16} /><span className={styles.downloadButtonText}>Download</span></button></div>
+          <div className={styles.downloadRow}><span className={styles.downloadTile}><Icon name="grid" size={20} /></span><span className={styles.downloadCopy}><strong><span className={styles.desktopCopy}>Brightway_Meridian_CanaryWharf_Nov-2025.xlsx</span><span className={styles.mobileCopy}>Brightway_Meridian_Nov-2025.xlsx</span></strong><small><span className={styles.desktopCopy}>Excel · 6 sheets · 180 KB</span><span className={styles.mobileCopy}>Excel · 6 sheets</span></small></span><button className={styles.downloadButton} type="button" onClick={() => setNotice("Excel download started.")}><Icon name="download" size={16} /><span className={styles.downloadButtonText}>Download</span></button></div>
+          <div className={styles.shareStack}><strong>Send to client</strong><div className={styles.shareRow}><label className={styles.emailField}><span>Client email</span><input value={clientEmail} onChange={(event) => setClientEmail(event.target.value)} /></label><button className={styles.sendButton} type="button" onClick={sendToClient}><Icon name="send" size={18} /><span className={styles.desktopCopy}>Send</span><span className={styles.mobileCopy}>Send report</span></button></div></div>
+          <label className={styles.toggleRow}><button className={`${styles.toggle} ${shareLinkEnabled ? styles.toggleOn : ""}`} type="button" role="switch" aria-checked={shareLinkEnabled} aria-label="Share link expiry" onClick={() => setShareLinkEnabled((current) => !current)}><span /></button><span>Share link expires in 30 days and logs every view</span></label>
         </div>
         <footer className={styles.modalFooter}><span className={styles.modalFooterSpacer} /> <button className={styles.doneButton} type="button" onClick={() => setExportModalOpen(false)}>Done</button></footer>
       </section>

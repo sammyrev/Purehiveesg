@@ -79,6 +79,7 @@
 .summaryCopy small { color: #8b879a; font-size: 12px; line-height: 16px; }
 .summaryCopy strong { overflow: hidden; color: #120048; font-size: 14px; font-weight: 500; line-height: 18px; text-overflow: ellipsis; white-space: nowrap; }
 .summaryMuted { color: #8b879a !important; }
+.mobileReportHeader, .mobileStepProgress, .mobileStepFooter, .mobileCopy, .mobileSelectedContext { display: none; }
 
 @media (max-width: 1180px) {
   .content { padding-right: 24px; padding-left: 24px; }
@@ -89,13 +90,71 @@
   .summary { grid-column: 2; }
 }
 @media (max-width: 620px) {
-  .content { padding: 24px 16px 32px; }
-  .reportLayout { display: flex; flex-direction: column; }
-  .steps { width: 100%; flex-direction: row; overflow-x: auto; }
-  .step { min-width: 160px; }
-  .summary { width: 100%; }
-  .optionCopy strong { font-size: 14px; }
-  .sectionOptionCopy strong { font-size: 14px; }
-  .coverage { padding: 0 8px; font-size: 11px; }
-  .dateRow { grid-template-columns: 1fr; }
+  .page { min-height: 100dvh; background: #f8f6f4; }
+  .sidebar { display: none; }
+  .main { width: 100%; min-height: 100dvh; padding-bottom: 68px; }
+  .topbar { display: none; }
+  .content { min-height: 100dvh; padding: 0 16px calc(78px + env(safe-area-inset-bottom)); }
+  .mobileReportHeader { display: grid; grid-template-columns: 36px minmax(0, 1fr) 36px; align-items: center; min-height: 36px; padding: 40px 0 8px; }
+  .mobileReportHeader button { display: inline-flex; width: 36px; height: 36px; align-items: center; justify-content: center; padding: 0; border: 1px solid #e4e2eb; border-radius: 999px; background: #fff; color: #120048; cursor: pointer; }
+  .mobileReportHeader h1 { margin: 0; color: #120048; font-family: "Bricolage Grotesque", "Helvetica Neue", Helvetica, Arial, sans-serif; font-size: 17px; font-weight: 600; letter-spacing: -0.2px; line-height: 22px; text-align: center; }
+  .mobileReportHeader > span { display: block; width: 36px; height: 36px; }
+  .mobileStepProgress { display: flex; flex-direction: column; gap: 4px; margin-bottom: 6px; }
+  .mobileStepProgress > div:first-child { display: flex; align-items: center; justify-content: space-between; color: #55516a; font-size: 9px; line-height: 12px; }
+  .mobileStepProgress strong { color: #55516a; font-size: 9px; font-weight: 500; line-height: 12px; }
+  .mobileStepProgress small { color: #8b879a; font-size: 9px; line-height: 12px; }
+  .mobileProgressBars { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
+  .mobileProgressBars i { display: block; height: 3px; border-radius: 999px; background: #e4e2eb; }
+  .mobileProgressBars .mobileProgressActive { background: #407bff; }
+  .desktopCopy { display: none; }
+  .mobileCopy { display: inline; }
+  .reportLayout { display: flex; flex-direction: column; gap: 0; }
+  .steps, .summary { display: none; }
+  .stepBody { width: 100%; gap: 14px; }
+  .stepIntro { gap: 2px; }
+  .stepIntro h1 { font-size: 20px; line-height: 24px; letter-spacing: -0.3px; }
+  .stepIntro p { font-size: 10px; line-height: 14px; }
+  .options { gap: 8px; }
+  .options[role="radiogroup"] .option:nth-child(5) { display: none; }
+  .option { min-height: 44px; gap: 8px; padding: 10px; border-radius: 10px; }
+  .radio { width: 16px; height: 16px; flex-basis: 16px; }
+  .radio i { width: 6px; height: 6px; }
+  .optionCopy { gap: 1px; }
+  .optionCopy strong { font-size: 11px; line-height: 15px; }
+  .optionCopy small { font-size: 9px; line-height: 12px; }
+  .coverage { display: none; }
+  .continueRow, .contractActions { display: none; }
+  .mobileSelectedContext { display: flex; min-width: 0; height: 28px; align-items: center; gap: 6px; overflow: hidden; padding: 0 10px; border-radius: 8px; background: #f1ede8; color: #8b879a; font-size: 9px; line-height: 12px; text-overflow: ellipsis; white-space: nowrap; }
+  .mobileSelectedContext svg { flex: 0 0 auto; color: #55516a; }
+  .periodChips { flex-wrap: nowrap; gap: 4px; overflow: hidden; }
+  .periodChip { height: 26px; min-width: 0; flex: 1 1 auto; justify-content: center; padding: 0 8px; font-size: 9px; line-height: 12px; }
+  .periodChip .mobileCopy { white-space: nowrap; }
+  .customPeriodChip { display: none; }
+  .dateRow { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .dateField { gap: 4px; }
+  .dateField label { font-size: 9px; line-height: 12px; }
+  .dateField input { height: 32px; padding: 0 10px; border-radius: 8px; font-size: 10px; line-height: 14px; }
+  .periodAlert { gap: 8px; padding: 10px; border-radius: 9px; }
+  .periodAlert img { width: 15px; height: 15px; }
+  .periodAlertCopy { gap: 1px; }
+  .periodAlertCopy strong { font-size: 10px; line-height: 14px; }
+  .periodAlertCopy p { font-size: 9px; line-height: 12px; }
+  .sectionOptions { gap: 0; overflow: hidden; border: 1px solid #e4e2eb; border-radius: 10px; background: #fff; }
+  .sectionOption { min-height: 31px; gap: 7px; padding: 7px 9px; border: 0; border-bottom: 1px solid #e4e2eb; border-radius: 0; }
+  .sectionOption:last-child { border-bottom: 0; }
+  .checkbox { width: 16px; height: 16px; flex-basis: 16px; border-radius: 4px; }
+  .checkbox svg { width: 11px; height: 11px; }
+  .sectionOptionCopy { gap: 0; }
+  .sectionOptionCopy strong { font-size: 9px; font-weight: 500; line-height: 13px; }
+  .sectionOptionCopy small { display: none; }
+  .sectionBadge { height: 19px; gap: 4px; padding: 0 6px; font-size: 8px; line-height: 11px; }
+  .sectionBadge i { width: 4px; height: 4px; }
+  .photosGroup { gap: 5px; }
+  .photosGroup > strong { font-size: 9px; line-height: 12px; }
+  .photoChipRow { flex-wrap: nowrap; gap: 5px; }
+  .photoChip { height: 25px; padding: 0 10px; font-size: 9px; line-height: 12px; }
+  .nonePhotoChip { display: none; }
+  .notice { display: none; }
+  .mobileStepFooter { position: fixed; z-index: 15; right: 0; bottom: 0; left: 0; display: block; padding: 8px 16px calc(12px + env(safe-area-inset-bottom)); border-top: 1px solid #e4e2eb; background: #fff; }
+  .mobilePrimaryButton { display: inline-flex; width: 100%; height: 34px; align-items: center; justify-content: center; border: 0; border-radius: 999px; background: #407bff; color: #fff; cursor: pointer; font: 500 11px/15px inherit; }
 }

@@ -9,7 +9,7 @@ import { useDemoLoading } from "@/lib/use-demo-loading";
 import shell from "../../dashboard/page.module.css";
 import styles from "./page.module.css";
 
-type IconName = "activity" | "alert" | "bell" | "check" | "chevron-down" | "clipboard" | "contract" | "file" | "grid" | "logout" | "message" | "search" | "settings" | "sites" | "team";
+type IconName = "activity" | "alert" | "bell" | "check" | "chevron-down" | "chevron-left" | "clipboard" | "contract" | "file" | "grid" | "logout" | "message" | "search" | "settings" | "sites" | "team";
 
 const iconPaths: Record<IconName, ReactNode> = {
   activity: <path d="M4 13h4l2-8 4 14 2-6h4" />,
@@ -17,6 +17,7 @@ const iconPaths: Record<IconName, ReactNode> = {
   bell: <path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9m-8 13h4" />,
   check: <path d="m5 12 4 4L19 6" />,
   "chevron-down": <path d="m6 9 6 6 6-6" />,
+  "chevron-left": <path d="m14 5-7 7 7 7" />,
   clipboard: <path d="M9 5h6m-8 0H5v16h14V5h-2M9 3h6v4H9V3Zm0 8h6m-6 4h6" />,
   contract: <path d="M7 3h7l4 4v14H7V3Zm7 0v5h4M10 12h5m-5 4h5" />,
   file: <path d="M7 3h7l4 4v14H7V3Zm7 0v5h4M10 12h5m-5 4h3" />,
@@ -48,11 +49,11 @@ const workspaceNav = [
 ];
 
 const siteOptions = [
-  { name: "All sites on a contract", detail: "Choose the contract next", coverage: "", tone: "neutral" },
-  { name: "Canary Wharf Tower", detail: "Meridian Facilities · 2 contracts", coverage: "84% coverage", tone: "warning" },
-  { name: "Kingsway Offices", detail: "Meridian Facilities · 1 contract", coverage: "95% coverage", tone: "success" },
-  { name: "Harbour Medical Centre", detail: "NHS Property Services · 1 contract", coverage: "96% coverage", tone: "success" },
-  { name: "St Anne's School", detail: "Lambeth Education · 1 contract", coverage: "62% coverage", tone: "danger" },
+  { name: "All sites on a contract", detail: "Choose the contract next", mobileDetail: "Choose the contract next", coverage: "", tone: "neutral" },
+  { name: "Canary Wharf Tower", detail: "Meridian Facilities · 2 contracts", mobileDetail: "Meridian · 84% coverage", coverage: "84% coverage", tone: "warning" },
+  { name: "Kingsway Offices", detail: "Meridian Facilities · 1 contract", mobileDetail: "Meridian · 95% coverage", coverage: "95% coverage", tone: "success" },
+  { name: "Harbour Medical Centre", detail: "NHS Property Services · 1 contract", mobileDetail: "NHS PS · 96% coverage", coverage: "96% coverage", tone: "success" },
+  { name: "St Anne's School", detail: "Lambeth Education · 1 contract", mobileDetail: "Lambeth · 62% coverage", coverage: "62% coverage", tone: "danger" },
 ] as const;
 
 function NavItem({ label, icon, count, href, active = false }: { label: string; icon: IconName; count?: string; href?: string; active?: boolean }) {
@@ -86,7 +87,10 @@ export default function GenerateReportSelectSitePage() {
     <section className={shell.main}>
       <header className={shell.topbar}><p className={shell.breadcrumb}>Reports / Generate report</p><label className={shell.search}><img src="/assets/dashboard/topbar-search.svg" alt="" /><input placeholder="Search sites, evidence, issues…" aria-label="Search sites, evidence, issues" /></label><button className={shell.notification} type="button" aria-label="Notifications"><img src="/assets/dashboard/topbar-bell.svg" alt="" /></button></header>
       <div className={styles.content}>
-        {loading ? <DemoSkeleton variant="reportSelectSite" /> : <div className={styles.reportLayout}>
+        {loading ? <DemoSkeleton variant="reportSelectSite" /> : <>
+          <header className={styles.mobileReportHeader}><button type="button" aria-label="Back to Reports" onClick={() => router.push("/admin/reports")}><Icon name="chevron-left" size={18} /></button><h1>Generate report</h1><span aria-hidden="true" /></header>
+          <div className={styles.mobileStepProgress}><div><strong>Site</strong><small>Step 1 of 4</small></div><div className={styles.mobileProgressBars}><i className={styles.mobileProgressActive} /><i /><i /><i /></div></div>
+          <div className={styles.reportLayout}>
           <nav className={styles.steps} aria-label="Report setup steps">
             <div className={`${styles.step} ${styles.stepActive}`}><span>1</span><span><small>Step 1</small><strong>Site</strong></span></div>
             <div className={styles.step}><span>2</span><span><small>Step 2</small><strong>Contract</strong></span></div>
@@ -94,14 +98,16 @@ export default function GenerateReportSelectSitePage() {
             <div className={styles.step}><span>4</span><span><small>Step 4</small><strong>Report contents</strong></span></div>
           </nav>
           <section className={styles.stepBody}>
-            <div className={styles.stepIntro}><h1>Which site is this report for?</h1><p>Pick one site, or all sites on a contract.</p></div>
+            <div className={styles.stepIntro}><h1><span className={styles.desktopCopy}>Which site is this report for?</span><span className={styles.mobileCopy}>Which site?</span></h1><p><span className={styles.desktopCopy}>Pick one site, or all sites on a contract.</span><span className={styles.mobileCopy}>Pick one site, or all sites on a contract.</span></p></div>
             <div className={styles.options} role="radiogroup" aria-label="Report site">
-              {siteOptions.map((site) => <button className={`${styles.option} ${selectedSite === site.name ? styles.optionSelected : ""}`} key={site.name} type="button" role="radio" aria-checked={selectedSite === site.name} onClick={() => setSelectedSite(site.name)}><span className={`${styles.radio} ${selectedSite === site.name ? styles.radioSelected : ""}`}>{selectedSite === site.name ? <i /> : null}</span><span className={styles.optionCopy}><strong>{site.name}</strong><small>{site.detail}</small></span>{site.coverage ? <span className={`${styles.coverage} ${styles[`coverage${site.tone[0].toUpperCase()}${site.tone.slice(1)}`]}`}><i />{site.coverage}</span> : null}</button>)}
+              {siteOptions.map((site) => <button className={`${styles.option} ${selectedSite === site.name ? styles.optionSelected : ""}`} key={site.name} type="button" role="radio" aria-checked={selectedSite === site.name} onClick={() => setSelectedSite(site.name)}><span className={`${styles.radio} ${selectedSite === site.name ? styles.radioSelected : ""}`}>{selectedSite === site.name ? <i /> : null}</span><span className={styles.optionCopy}><strong>{site.name}</strong><small><span className={styles.desktopCopy}>{site.detail}</span><span className={styles.mobileCopy}>{site.mobileDetail}</span></small></span>{site.coverage ? <span className={`${styles.coverage} ${styles[`coverage${site.tone[0].toUpperCase()}${site.tone.slice(1)}`]}`}><i />{site.coverage}</span> : null}</button>)}
             </div>
             <div className={styles.continueRow}><button className={styles.continueButton} type="button" onClick={continueToNextStep}>Continue</button></div>
           </section>
           <aside className={styles.summary}><h2>Your report</h2><SummaryRow label="Site" value={selectedSite} complete /><SummaryRow label="Contract" value="Not chosen" /><SummaryRow label="Period" value="Not chosen" /><SummaryRow label="Contents" value="Not chosen" /></aside>
-        </div>}
+          </div>
+          <div className={styles.mobileStepFooter}><button className={styles.mobilePrimaryButton} type="button" onClick={continueToNextStep}>Continue</button></div>
+        </>}
       </div>
     </section>
   </main>;

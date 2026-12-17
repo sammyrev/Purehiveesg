@@ -4,6 +4,7 @@
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import DemoSkeleton from "@/components/DemoSkeleton";
+import { MobileFooter } from "@/components/MobileFooter";
 import { useDemoLoading } from "@/lib/use-demo-loading";
 import shell from "../dashboard/page.module.css";
 import styles from "./page.module.css";
@@ -55,7 +56,7 @@ function NavItem({ label, icon, count, href, active = false }: { label: string; 
 
 type ReportFilter = "all" | "generated" | "shared" | "drafts";
 type ReportStatus = "Shared" | "Generated" | "Draft";
-type ReportRow = { id: string; title: string; subtitle: string; sites: string; period: string; initials: string; created: string; status: ReportStatus; filter: Exclude<ReportFilter, "all"> };
+type ReportRow = { id: string; title: string; subtitle: string; mobileTitle: string; mobileMeta: string; sites: string; period: string; initials: string; created: string; status: ReportStatus; filter: Exclude<ReportFilter, "all"> };
 
 const filters: Array<{ key: ReportFilter; label: string }> = [
   { key: "all", label: "All reports" },
@@ -65,17 +66,17 @@ const filters: Array<{ key: ReportFilter; label: string }> = [
 ];
 
 const dueSoon = [
-  { title: "Clinical cleaning — Nov", client: "NHS Property Services", due: "due 15 Dec", ready: "96%", tone: "urgent" },
-  { title: "Office cleaning — Dec", client: "Meridian Facilities", due: "due 31 Dec", ready: "88%", tone: "normal" },
-  { title: "School cleaning — Dec", client: "Lambeth Education", due: "due 31 Dec", ready: "71%", tone: "normal" },
+  { title: "Clinical cleaning — Nov", client: "NHS Property Services", mobileMeta: "NHS PS · Due 15 Dec · 96% ready", due: "due 15 Dec", ready: "96%", tone: "urgent" },
+  { title: "Office cleaning — Dec", client: "Meridian Facilities", mobileMeta: "Meridian · Due 31 Dec · 88% ready", due: "due 31 Dec", ready: "88%", tone: "normal" },
+  { title: "School cleaning — Dec", client: "Lambeth Education", mobileMeta: "Lambeth · Due 31 Dec · 71% ready", due: "due 31 Dec", ready: "71%", tone: "normal" },
 ];
 
 const reports: ReportRow[] = [
-  { id: "meridian-nov", title: "Monthly evidence report — November", subtitle: "Office cleaning 2025–27 · Meridian", sites: "2 sites", period: "1–30 Nov 2025", initials: "AO", created: "2 Dec", status: "Shared", filter: "shared" },
-  { id: "nhs-nov", title: "Monthly evidence report — November", subtitle: "Clinical cleaning · NHS Property Services", sites: "1 site", period: "1–30 Nov 2025", initials: "AO", created: "1 Dec", status: "Generated", filter: "generated" },
-  { id: "lambeth-nov", title: "Monthly evidence report — November", subtitle: "School cleaning · Lambeth", sites: "3 sites", period: "1–30 Nov 2025", initials: "SM", created: "1 Dec", status: "Shared", filter: "shared" },
-  { id: "corrective-q4", title: "Corrective actions summary — Q4", subtitle: "All contracts", sites: "12 sites", period: "1 Oct–30 Nov", initials: "AO", created: "28 Nov", status: "Generated", filter: "generated" },
-  { id: "weekly-snapshot", title: "Weekly snapshot — w/c 1 Dec", subtitle: "Office cleaning 2025–27 · Meridian", sites: "Canary Wharf", period: "1–7 Dec 2025", initials: "TA", created: "Today", status: "Draft", filter: "drafts" },
+  { id: "meridian-nov", title: "Monthly evidence report — November", subtitle: "Office cleaning 2025–27 · Meridian", mobileTitle: "Monthly report — November", mobileMeta: "Meridian · Canary Wharf · 2 Dec", sites: "2 sites", period: "1–30 Nov 2025", initials: "AO", created: "2 Dec", status: "Shared", filter: "shared" },
+  { id: "nhs-nov", title: "Monthly evidence report — November", subtitle: "Clinical cleaning · NHS PS", mobileTitle: "Monthly report — November", mobileMeta: "NHS PS · Harbour Medical · 1 Dec", sites: "1 site", period: "1–30 Nov 2025", initials: "AO", created: "1 Dec", status: "Generated", filter: "generated" },
+  { id: "lambeth-nov", title: "Monthly evidence report — November", subtitle: "School cleaning · Lambeth", mobileTitle: "Monthly report — November", mobileMeta: "Lambeth · 1 Dec", sites: "3 sites", period: "1–30 Nov 2025", initials: "SM", created: "1 Dec", status: "Shared", filter: "shared" },
+  { id: "corrective-q4", title: "Corrective actions summary — Q4", subtitle: "All contracts", mobileTitle: "Corrective actions — Q4", mobileMeta: "All contracts · 28 Nov", sites: "12 sites", period: "1 Oct–30 Nov", initials: "AO", created: "28 Nov", status: "Generated", filter: "generated" },
+  { id: "weekly-snapshot", title: "Weekly snapshot — w/c 1 Dec", subtitle: "Office cleaning 2025–27 · Meridian", mobileTitle: "Weekly snapshot — w/c 1 Dec", mobileMeta: "Meridian · Today", sites: "Canary Wharf", period: "1–7 Dec 2025", initials: "TA", created: "Today", status: "Draft", filter: "drafts" },
 ];
 
 export default function ReportsPage() {
@@ -117,13 +118,17 @@ export default function ReportsPage() {
       <header className={shell.topbar}><p className={shell.breadcrumb}>Reports</p><label className={shell.search}><img src="/assets/dashboard/topbar-search.svg" alt="" /><input placeholder="Search sites, evidence, issues…" aria-label="Search sites, evidence, issues" /></label><button className={shell.notification} type="button" aria-label="Notifications"><img src="/assets/dashboard/topbar-bell.svg" alt="" /></button></header>
       <div className={styles.content}>
         {loading ? <DemoSkeleton variant="reports" /> : <>
+          <header className={styles.mobileReportsHeader}><span aria-hidden="true" /><h1>Reports</h1><button type="button" aria-label="More report options"><Icon name="more" size={20} /></button></header>
           <div className={styles.pageHeader}><div><h1>Reports</h1><p>Client-ready evidence packs built from verified records.</p></div><Link className={styles.generateButton} href="/admin/reports/new"><Icon name="plus" size={16} />Generate report</Link></div>
-          <section className={styles.dueSoon}><span className={styles.sectionLabel}>Due soon</span><div className={styles.dueGrid}>{dueSoon.map((report) => <article className={`${styles.dueCard} ${report.tone === "urgent" ? styles.dueCardUrgent : ""}`} key={report.title}><span className={`${styles.dueIcon} ${report.tone === "urgent" ? styles.dueIconUrgent : ""}`}><Icon name="calendar" size={17} /></span><div className={styles.dueCopy}><strong>{report.title}</strong><small>{report.client} · {report.due}</small></div><div className={styles.dueReady}><strong>{report.ready}</strong><small>ready</small></div><button className={styles.buildButton} type="button" onClick={() => showNotice(`Building ${report.title}.`)}>Build</button></article>)}</div></section>
+          <section className={styles.dueSoon}><span className={styles.sectionLabel}>Due soon</span><div className={styles.dueGrid}>{dueSoon.map((report) => <article className={`${styles.dueCard} ${report.tone === "urgent" ? styles.dueCardUrgent : ""}`} key={report.title}><span className={`${styles.dueIcon} ${report.tone === "urgent" ? styles.dueIconUrgent : ""}`}><Icon name="calendar" size={17} /></span><div className={styles.dueCopy}><strong>{report.title}</strong><small className={styles.desktopDueMeta}>{report.client} · {report.due}</small><small className={styles.mobileDueMeta}>{report.mobileMeta}</small></div><div className={styles.dueReady}><strong>{report.ready}</strong><small>ready</small></div><button className={styles.buildButton} type="button" onClick={() => showNotice(`Building ${report.title}.`)}>Build</button></article>)}</div></section>
           <div className={styles.filters}>{filters.map((item) => <button className={`${styles.filterChip} ${filter === item.key ? styles.filterChipActive : ""}`} type="button" key={item.key} onClick={() => setFilter(item.key)}>{item.label}</button>)}</div>
           {notice ? <div className={styles.notice} role="status">{notice}</div> : null}
           <section className={styles.reportsTable} aria-label="Reports history"><div className={styles.tableHeader}><span>Report</span><span>Sites</span><span>Period</span><span>Created</span><span>Status</span><span aria-hidden="true" /></div>{visibleReports.map((report) => <div className={styles.tableRow} key={report.id}><div className={styles.reportCell}><span className={styles.reportIcon}><Icon name="file" size={17} /></span><span><strong>{report.title}</strong><small>{report.subtitle}</small></span></div><span>{report.sites}</span><span>{report.period}</span><span className={styles.createdCell}><i>{report.initials}</i>{report.created}</span><span className={`${styles.statusBadge} ${report.status === "Shared" ? styles.statusShared : report.status === "Generated" ? styles.statusGenerated : styles.statusDraft}`}><i />{report.status}</span><div className={styles.rowActions} ref={openMenu === report.id ? actionRef : undefined}><button className={styles.pdfButton} type="button" onClick={() => showNotice(`Preparing PDF for ${report.title}.`)}><Icon name="download" size={15} />PDF</button><button className={styles.moreButton} type="button" aria-label={`Actions for ${report.title}`} aria-expanded={openMenu === report.id} onClick={() => setOpenMenu((current) => current === report.id ? null : report.id)}><Icon name="more" size={18} /></button>{openMenu === report.id ? <div className={styles.actionMenu} role="menu"><button type="button" onClick={() => showNotice(`Opening ${report.title}.`)}>Open report</button><button type="button" onClick={() => showNotice(`Duplicated ${report.title}.`)}>Duplicate</button><button type="button" onClick={() => showNotice(`Archived ${report.title}.`)}>Archive</button></div> : null}</div></div>)}{visibleReports.length === 0 ? <div className={styles.emptyState}>No reports match this filter.</div> : null}</section>
+          <section className={styles.mobileReportsList} aria-label="Reports history">{visibleReports.map((report) => <article className={styles.mobileReportCard} key={`mobile-${report.id}`}><span className={styles.mobileReportIcon}><Icon name="file" size={16} /></span><span className={styles.mobileReportCopy}><strong>{report.mobileTitle}</strong><small>{report.mobileMeta}</small></span><span className={`${styles.statusBadge} ${report.status === "Shared" ? styles.statusShared : report.status === "Generated" ? styles.statusGenerated : styles.statusDraft}`}><i />{report.status}</span></article>)}{visibleReports.length === 0 ? <div className={styles.emptyState}>No reports match this filter.</div> : null}</section>
         </>}
       </div>
     </section>
+    <Link className={styles.mobileGenerateButton} href="/admin/reports/new"><Icon name="plus" size={15} />Generate report</Link>
+    <MobileFooter active="more" />
   </main>;
 }

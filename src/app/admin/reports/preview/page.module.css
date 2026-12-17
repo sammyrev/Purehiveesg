@@ -110,6 +110,8 @@
 .modalFooterSpacer { min-width: 0; flex: 1; }
 .doneButton { display: inline-flex; height: 40px; align-items: center; justify-content: center; padding: 0 18px; border: 1px solid #cfccda; border-radius: 999px; background: #fff; color: #120048; cursor: pointer; font: 500 14px/18px inherit; }
 .doneButton:hover { background: #f8f6f4; }
+.mobilePreviewHeader, .mobilePreviewBody, .mobilePreviewActions, .mobileCloseIcon, .mobileCopy { display: none; }
+.desktopCloseIcon { display: inline-flex; }
 
 @media (max-width: 1100px) {
   .content { padding-right: 24px; padding-left: 24px; }
@@ -125,21 +127,76 @@
 }
 
 @media (max-width: 620px) {
-  .content { padding: 24px 16px 32px; }
-  .pageHeader { align-items: flex-start; flex-direction: column; }
-  .pageHeader h1 { font-size: 24px; line-height: 30px; }
-  .previewStage { padding: 16px; }
-  .reportPaper { padding: 24px 20px; }
-  .reportStats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .reportTable { overflow-x: auto; }
-  .reportTableHeader, .reportTableRow { min-width: 460px; }
-  .reportPhotos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .exportPanel { display: flex; }
-  .modalScrim { padding: 16px; }
-  .modalHeader { padding-right: 16px; padding-left: 16px; }
-  .modalBody { padding-right: 16px; padding-left: 16px; }
-  .modalFooter { padding-right: 16px; padding-left: 16px; }
-  .downloadRow { align-items: flex-start; flex-wrap: wrap; }
-  .downloadCopy { width: calc(100% - 52px); flex: 0 0 calc(100% - 52px); }
-  .downloadButton { margin-left: 52px; }
+  .page { min-height: 100dvh; background: #f8f6f4; }
+  .sidebar { display: none; }
+  .main { width: 100%; min-height: 100dvh; padding-bottom: 88px; }
+  .topbar { display: none; }
+  .content { gap: 14px; padding: 0 16px calc(96px + env(safe-area-inset-bottom)); }
+  .desktopCopy { display: none; }
+  .mobileCopy { display: inline; }
+  .pageHeader, .previewLayout { display: none; }
+  .mobilePreviewHeader { display: grid; grid-template-columns: 36px minmax(0, 1fr) 36px; align-items: center; min-height: 36px; padding: 40px 0 8px; }
+  .mobilePreviewHeader button { display: inline-flex; width: 36px; height: 36px; align-items: center; justify-content: center; padding: 0; border: 1px solid #e4e2eb; border-radius: 999px; background: #fff; color: #120048; cursor: pointer; font: 500 18px/20px inherit; }
+  .mobilePreviewHeader h1 { margin: 0; color: #120048; font-family: "Bricolage Grotesque", "Helvetica Neue", Helvetica, Arial, sans-serif; font-size: 17px; font-weight: 600; line-height: 22px; text-align: center; }
+  .mobilePreviewBody { display: flex; min-width: 0; flex-direction: column; gap: 10px; }
+  .mobileReportCard { display: flex; min-width: 0; flex-direction: column; gap: 9px; padding: 12px; border-radius: 10px; background: #fff; box-shadow: 0 2px 6px rgb(18 0 71 / 4%); }
+  .mobileReportCardHeader { display: flex; min-width: 0; align-items: center; gap: 7px; }
+  .mobileReportCardHeader > span:nth-child(2) { display: flex; min-width: 0; flex: 1; flex-direction: column; gap: 1px; }
+  .mobileReportCardHeader > small { color: #8b879a; font-size: 8px; line-height: 11px; white-space: nowrap; }
+  .mobileReportCardHeader strong { overflow: hidden; color: #120048; font-size: 9px; font-weight: 500; line-height: 12px; text-overflow: ellipsis; white-space: nowrap; }
+  .mobileReportCardHeader span:nth-child(2) small { color: #8b879a; font-size: 8px; line-height: 11px; }
+  .mobileReportBrandMark { display: inline-flex; width: 22px; height: 22px; flex: 0 0 22px; align-items: center; justify-content: center; border-radius: 6px; background: #407bff; color: #fff; font-size: 8px; font-weight: 500; line-height: 10px; }
+  .mobileReportCard h2 { margin: 0; color: #120048; font-family: "Bricolage Grotesque", "Helvetica Neue", Helvetica, Arial, sans-serif; font-size: 11px; font-weight: 600; line-height: 15px; }
+  .mobileReportStats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; }
+  .mobileReportStats > div { display: flex; min-width: 0; flex-direction: column; gap: 1px; padding: 6px; border-radius: 5px; background: #f8f6f4; }
+  .mobileReportStats strong { color: #120048; font-size: 11px; font-weight: 500; line-height: 14px; }
+  .mobileReportStats span { color: #8b879a; font-size: 8px; line-height: 10px; }
+  .mobileReportPhotos { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; }
+  .mobileReportPhoto { display: flex; height: 36px; align-items: center; justify-content: center; overflow: hidden; border-radius: 6px; background: linear-gradient(146deg, #dee8ff 0%, #fce8d4 71.43%); color: #8b879a; }
+  .mobileReportPhoto svg { width: 16px; height: 16px; }
+  .mobileReportWarning { padding: 5px 6px; border-radius: 4px; background: #fff1db; color: #985e12; font-size: 8px; line-height: 11px; }
+  .mobilePageHint { margin: 0; color: #8b879a; font-size: 9px; line-height: 12px; }
+  .mobilePreviewChecks { display: flex; flex-direction: column; gap: 6px; }
+  .mobilePreviewChecks p { display: flex; align-items: center; gap: 6px; margin: 0; color: #55516a; font-size: 9px; line-height: 12px; }
+  .mobilePreviewChecks p:first-child { color: #05664d; }
+  .mobilePreviewChecks p:last-child { color: #985e12; }
+  .mobilePreviewActions { position: fixed; z-index: 14; right: 0; bottom: 0; left: 0; display: flex; flex-direction: column; gap: 6px; padding: 8px 16px calc(12px + env(safe-area-inset-bottom)); border-top: 1px solid #e4e2eb; background: #fff; }
+  .mobileDownloadPrimary, .mobileDownloadSecondary { display: inline-flex; width: 100%; height: 34px; align-items: center; justify-content: center; gap: 6px; border-radius: 999px; cursor: pointer; font: 500 11px/15px inherit; }
+  .mobileDownloadPrimary { border: 0; background: #407bff; color: #fff; }
+  .mobileDownloadSecondary { border: 1px solid #cfccda; background: #fff; color: #120048; }
+  .modalScrim { z-index: 50; align-items: stretch; padding: 0; background: #fff; }
+  .exportModal { display: flex; width: 100%; min-height: 100dvh; flex-direction: column; border-radius: 0; box-shadow: none; }
+  .modalHeader { display: grid; grid-template-columns: 36px minmax(0, 1fr) 36px; align-items: center; min-height: 36px; padding: 40px 16px 8px; }
+  .modalHeaderCopy { display: contents; }
+  .modalHeader h2 { grid-column: 2; font-size: 17px; line-height: 22px; text-align: center; }
+  .modalHeader p { display: none; }
+  .modalClose { grid-column: 1; grid-row: 1; width: 36px; height: 36px; border-color: #e4e2eb; }
+  .desktopCloseIcon { display: none; }
+  .mobileCloseIcon { display: inline-flex; }
+  .modalBody { gap: 8px; padding: 8px 16px 16px; }
+  .successRow { gap: 7px; padding: 8px 10px; border-radius: 8px; font-size: 9px; line-height: 12px; }
+  .successRow svg { width: 15px; height: 15px; flex-basis: 15px; }
+  .downloadRow { min-height: 46px; align-items: center; gap: 8px; padding: 7px 9px; border: 1px solid #e4e2eb; border-radius: 9px; background: #fff; }
+  .downloadTile { width: 30px; height: 30px; flex-basis: 30px; border-radius: 8px; background: #f1ede8; }
+  .downloadTile svg { width: 16px; height: 16px; }
+  .downloadCopy { width: auto; flex: 1; }
+  .downloadCopy strong { font-size: 9px; line-height: 12px; }
+  .downloadCopy small { font-size: 8px; line-height: 11px; }
+  .downloadButton { width: 24px; height: 24px; padding: 0; border: 0; background: transparent; color: #407bff; }
+  .downloadButtonText { display: none; }
+  .shareStack { gap: 6px; margin-top: 2px; }
+  .shareStack > strong { color: #8b879a; font-size: 8px; font-weight: 500; letter-spacing: .6px; line-height: 11px; text-transform: uppercase; }
+  .shareRow { width: 100%; flex-direction: column; align-items: stretch; gap: 6px; }
+  .emailField { gap: 4px; }
+  .emailField span { font-size: 9px; line-height: 12px; }
+  .emailField input { height: 32px; padding: 0 10px; border-radius: 8px; font-size: 9px; line-height: 12px; }
+  .sendButton { width: 100%; height: 34px; font-size: 11px; line-height: 15px; }
+  .sendButton svg { width: 15px; height: 15px; }
+  .toggleRow { gap: 6px; font-size: 8px; line-height: 11px; }
+  .toggle { width: 30px; height: 18px; flex-basis: 30px; }
+  .toggle span { top: 2px; left: 2px; width: 14px; height: 14px; }
+  .toggleOn span { transform: translateX(12px); }
+  .modalFooter { margin-top: auto; padding: 8px 16px calc(12px + env(safe-area-inset-bottom)); background: #fff; }
+  .modalFooterSpacer { display: none; }
+  .doneButton { width: 100%; height: 34px; font-size: 11px; line-height: 15px; }
 }

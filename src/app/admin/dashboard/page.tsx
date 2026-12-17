@@ -10,7 +10,7 @@ import styles from "./page.module.css";
 
 type IconName =
   | "activity" | "alert" | "arrow-right" | "bell" | "building" | "calendar" | "camera" | "check"
-  | "chevron-down" | "chevron-right" | "clipboard" | "contract" | "file" | "grid" | "image" | "link"
+  | "chevron-down" | "chevron-left" | "chevron-right" | "clipboard" | "contract" | "file" | "grid" | "image" | "link"
   | "logout" | "message" | "more" | "search" | "send" | "settings" | "sites" | "team" | "x";
 
 const iconPaths: Record<IconName, ReactNode> = {
@@ -23,6 +23,7 @@ const iconPaths: Record<IconName, ReactNode> = {
   camera: <path d="M4 7h3l1.3-2h7.4L17 7h3v11H4V7Zm4 5.5A4 4 0 1 0 16 12.5a4 4 0 0 0-8 0Z" />,
   check: <path d="m5 12 4 4L19 6" />,
   "chevron-down": <path d="m6 9 6 6 6-6" />,
+  "chevron-left": <path d="m15 18-6-6 6-6" />,
   "chevron-right": <path d="m9 5 7 7-7 7" />,
   clipboard: <path d="M9 5h6m-8 0H5v16h14V5h-2M9 3h6v4H9V3Zm0 8h6m-6 4h6" />,
   contract: <path d="M7 3h7l4 4v14H7V3Zm7 0v5h4M10 12h5m-5 4h5" />,
@@ -125,6 +126,7 @@ export default function DashboardPage() {
   const [feedbackLocation, setFeedbackLocation] = useState("Dashboard (detected automatically)");
   const [feedbackLocationOpen, setFeedbackLocationOpen] = useState(false);
   const [feedbackMessage, setFeedbackMessage] = useState("The “Missing contract evidence” list is great, but I wasn't sure if Resolve would notify the operative.");
+  const [feedbackMobileMessage, setFeedbackMobileMessage] = useState("Not sure if Resolve notifies the operative.");
   const [attachScreenshot, setAttachScreenshot] = useState(true);
   const [contactMe, setContactMe] = useState(true);
   const periodRef = useRef<HTMLDivElement | null>(null);
@@ -231,16 +233,16 @@ export default function DashboardPage() {
     {feedbackOpen ? <div className={styles.modalScrim} role="presentation" onMouseDown={() => setFeedbackOpen(false)}>
       <section className={styles.feedbackModal} role="dialog" aria-modal="true" aria-labelledby="feedback-title" onMouseDown={(event) => event.stopPropagation()}>
         <header className={styles.feedbackModalHeader}>
-          <div><h2 id="feedback-title">Share pilot feedback</h2><p>Goes straight to the PureHive team. Takes about a minute.</p></div>
-          <button className={styles.feedbackClose} type="button" aria-label="Close feedback dialog" onClick={() => setFeedbackOpen(false)}><Icon name="x" size={18} /></button>
+          <div><h2 id="feedback-title"><span className={styles.desktopFeedbackTitle}>Share pilot feedback</span><span className={styles.mobileFeedbackTitle}>Pilot feedback</span></h2><p>Goes straight to the PureHive team. Takes about a minute.</p></div>
+          <button className={styles.feedbackClose} type="button" aria-label="Close feedback dialog" onClick={() => setFeedbackOpen(false)}><span className={styles.desktopFeedbackClose}><Icon name="x" size={18} /></span><span className={styles.mobileFeedbackClose}><Icon name="chevron-left" size={20} /></span></button>
         </header>
         <div className={styles.feedbackBody}>
-          <fieldset className={styles.feedbackGroup}><legend>How easy was what you were just doing?</legend><div className={styles.ratingGrid}>{[{ value: 1, label: "Very hard" }, { value: 2, label: "Hard" }, { value: 3, label: "OK" }, { value: 4, label: "Easy" }, { value: 5, label: "Very easy" }].map((rating) => <button key={rating.value} className={`${styles.ratingOption} ${feedbackRating === rating.value ? styles.ratingSelected : ""}`} type="button" onClick={() => setFeedbackRating(rating.value)}><strong>{rating.value}</strong><span>{rating.label}</span></button>)}</div></fieldset>
-          <fieldset className={styles.feedbackGroup}><legend>What kind of feedback?</legend><div className={styles.feedbackChips}>{["Something's broken", "Confusing", "Missing feature", "Idea"].map((type) => <button key={type} className={`${styles.feedbackChip} ${feedbackType === type ? styles.feedbackChipSelected : ""}`} type="button" onClick={() => setFeedbackType(type)}>{type}</button>)}</div></fieldset>
-          <div className={styles.feedbackField}><label htmlFor="feedback-location">Where were you?</label><div className={styles.feedbackSelectWrap}><button id="feedback-location" className={styles.feedbackSelect} type="button" aria-haspopup="listbox" aria-expanded={feedbackLocationOpen} onClick={() => setFeedbackLocationOpen((current) => !current)}><span>{feedbackLocation}</span><Icon name="chevron-down" size={18} /></button>{feedbackLocationOpen ? <div className={styles.feedbackSelectMenu} role="listbox">{["Dashboard (detected automatically)", "Sites", "Evidence", "Issues", "Reports"].map((location) => <button key={location} type="button" role="option" aria-selected={feedbackLocation === location} onClick={() => { setFeedbackLocation(location); setFeedbackLocationOpen(false); }}>{location}</button>)}</div> : null}</div></div>
-          <div className={styles.feedbackField}><label htmlFor="feedback-message">Tell us more</label><textarea id="feedback-message" value={feedbackMessage} onChange={(event) => setFeedbackMessage(event.target.value)} /></div>
-          <label className={styles.feedbackToggleRow}><button className={`${styles.feedbackCheckbox} ${attachScreenshot ? styles.feedbackCheckboxChecked : ""}`} type="button" role="checkbox" aria-checked={attachScreenshot} onClick={() => setAttachScreenshot((current) => !current)}>{attachScreenshot ? <Icon name="check" size={14} /> : null}</button><span>Attach a screenshot of this page</span></label>
-          <label className={styles.feedbackToggleRow}><button className={`${styles.feedbackToggle} ${contactMe ? styles.feedbackToggleOn : ""}`} type="button" role="switch" aria-checked={contactMe} onClick={() => setContactMe((current) => !current)}><span /></button><span>OK to contact me about this</span></label>
+          <fieldset className={styles.feedbackGroup}><legend>How easy was what you were just doing?</legend><div className={styles.ratingGrid}>{[{ value: 1, label: "Very hard" }, { value: 2, label: "Hard" }, { value: 3, label: "OK" }, { value: 4, label: "Easy" }, { value: 5, label: "Very easy" }].map((rating) => <button key={rating.value} className={`${styles.ratingOption} ${feedbackRating === rating.value ? styles.ratingSelected : ""}`} type="button" onClick={() => setFeedbackRating(rating.value)}><strong>{rating.value}</strong><span>{rating.label}</span></button>)}</div><div className={styles.feedbackRatingScale}><span>Very hard</span><span>Very easy</span></div></fieldset>
+          <fieldset className={styles.feedbackGroup}><legend>What kind of feedback?</legend><div className={styles.feedbackChips}>{["Broken", "Confusing", "Missing feature", "Idea"].map((type) => <button key={type} className={`${styles.feedbackChip} ${feedbackType === type ? styles.feedbackChipSelected : ""}`} type="button" onClick={() => setFeedbackType(type)}>{type}</button>)}</div></fieldset>
+          <div className={styles.feedbackField}><label htmlFor="feedback-location">Where were you?</label><div className={styles.feedbackSelectWrap}><button id="feedback-location" className={styles.feedbackSelect} type="button" aria-haspopup="listbox" aria-expanded={feedbackLocationOpen} onClick={() => setFeedbackLocationOpen((current) => !current)}><span className={styles.feedbackLocationDesktop}>{feedbackLocation}</span><span className={styles.feedbackLocationMobile}>{feedbackLocation === "Dashboard (detected automatically)" ? "Dashboard (detected)" : feedbackLocation}</span><Icon name="chevron-down" size={18} /></button>{feedbackLocationOpen ? <div className={styles.feedbackSelectMenu} role="listbox">{["Dashboard (detected automatically)", "Sites", "Evidence", "Issues", "Reports"].map((location) => <button key={location} type="button" role="option" aria-selected={feedbackLocation === location} onClick={() => { setFeedbackLocation(location); setFeedbackLocationOpen(false); }}>{location}</button>)}</div> : null}</div></div>
+          <div className={styles.feedbackField}><label htmlFor="feedback-message-desktop">Tell us more</label><textarea className={styles.feedbackMessageDesktop} id="feedback-message-desktop" value={feedbackMessage} onChange={(event) => setFeedbackMessage(event.target.value)} /><textarea className={styles.feedbackMessageMobile} id="feedback-message-mobile" value={feedbackMobileMessage} onChange={(event) => setFeedbackMobileMessage(event.target.value)} /></div>
+          <label className={styles.feedbackToggleRow}><button className={`${styles.feedbackCheckbox} ${attachScreenshot ? styles.feedbackCheckboxChecked : ""}`} type="button" role="checkbox" aria-checked={attachScreenshot} onClick={() => setAttachScreenshot((current) => !current)}>{attachScreenshot ? <Icon name="check" size={14} /> : null}</button><span>Attach a screenshot</span></label>
+          <label className={`${styles.feedbackToggleRow} ${styles.feedbackContactRow}`}><button className={`${styles.feedbackToggle} ${contactMe ? styles.feedbackToggleOn : ""}`} type="button" role="switch" aria-checked={contactMe} onClick={() => setContactMe((current) => !current)}><span /></button><span>OK to contact me about this</span></label>
         </div>
         <footer className={styles.feedbackFooter}><span /><button className={styles.feedbackCancel} type="button" onClick={() => setFeedbackOpen(false)}>Cancel</button><button className={styles.feedbackSubmit} type="button" onClick={() => setFeedbackOpen(false)}><Icon name="message" size={18} />Send feedback</button></footer>
       </section>

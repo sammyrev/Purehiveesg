@@ -9,7 +9,7 @@ import { useDemoLoading } from "@/lib/use-demo-loading";
 import shell from "../../../dashboard/page.module.css";
 import styles from "../page.module.css";
 
-type IconName = "activity" | "alert" | "bell" | "check" | "chevron-down" | "clipboard" | "contract" | "file" | "grid" | "logout" | "message" | "settings" | "sites" | "team";
+type IconName = "activity" | "alert" | "bell" | "check" | "chevron-down" | "chevron-left" | "clipboard" | "contract" | "file" | "grid" | "logout" | "message" | "settings" | "sites" | "team";
 type PeriodKey = "This week" | "Last month" | "This month" | "Last quarter" | "Custom";
 
 const iconPaths: Record<IconName, ReactNode> = {
@@ -18,6 +18,7 @@ const iconPaths: Record<IconName, ReactNode> = {
   bell: <path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9m-8 13h4" />,
   check: <path d="m5 12 4 4L19 6" />,
   "chevron-down": <path d="m6 9 6 6 6-6" />,
+  "chevron-left": <path d="m14 5-7 7 7 7" />,
   clipboard: <path d="M9 5h6m-8 0H5v16h14V5h-2M9 3h6v4H9V3Zm0 8h6m-6 4h6" />,
   contract: <path d="M7 3h7l4 4v14H7V3Zm7 0v5h4M10 12h5m-5 4h5" />,
   file: <path d="M7 3h7l4 4v14H7V3Zm7 0v5h4M10 12h5m-5 4h3" />,
@@ -106,7 +107,10 @@ export default function GenerateReportSelectPeriodPage() {
     <section className={shell.main}>
       <header className={shell.topbar}><p className={shell.breadcrumb}>Reports / Generate report</p><label className={shell.search}><img src="/assets/dashboard/topbar-search.svg" alt="" /><input placeholder="Search sites, evidence, issues…" aria-label="Search sites, evidence, issues" /></label><button className={shell.notification} type="button" aria-label="Notifications"><img src="/assets/dashboard/topbar-bell.svg" alt="" /></button></header>
       <div className={styles.content}>
-        {loading ? <DemoSkeleton variant="reportSelectPeriod" /> : <div className={styles.reportLayout}>
+        {loading ? <DemoSkeleton variant="reportSelectPeriod" /> : <>
+          <header className={styles.mobileReportHeader}><button type="button" aria-label="Back to contract selection" onClick={() => router.push(`/admin/reports/new/contract?site=${encodeURIComponent(selectedSite)}`)}><Icon name="chevron-left" size={18} /></button><h1>Generate report</h1><span aria-hidden="true" /></header>
+          <div className={styles.mobileStepProgress}><div><strong>Period</strong><small>Step 3 of 4</small></div><div className={styles.mobileProgressBars}><i className={styles.mobileProgressActive} /><i className={styles.mobileProgressActive} /><i className={styles.mobileProgressActive} /><i /></div></div>
+          <div className={styles.reportLayout}>
           <nav className={styles.steps} aria-label="Report setup steps">
             <div className={`${styles.step} ${styles.stepComplete}`}><span><Icon name="check" size={14} /></span><span><small>Step 1</small><strong>Site</strong></span></div>
             <div className={`${styles.step} ${styles.stepComplete}`}><span><Icon name="check" size={14} /></span><span><small>Step 2</small><strong>Contract</strong></span></div>
@@ -114,15 +118,18 @@ export default function GenerateReportSelectPeriodPage() {
             <div className={styles.step}><span>4</span><span><small>Step 4</small><strong>Report contents</strong></span></div>
           </nav>
           <section className={styles.stepBody}>
-            <div className={styles.stepIntro}><h1>Choose the reporting period</h1><p>Defaults to the contract&apos;s reporting frequency (monthly).</p></div>
-            <div className={styles.periodChips} role="group" aria-label="Reporting period presets">{periodOptions.map((period) => <button className={`${styles.periodChip} ${selectedPeriod === period ? styles.periodChipActive : ""}`} key={period} type="button" aria-pressed={selectedPeriod === period} onClick={() => choosePeriod(period)}>{period}</button>)}</div>
+            <div className={styles.stepIntro}><h1><span className={styles.desktopCopy}>Choose the reporting period</span><span className={styles.mobileCopy}>Which period?</span></h1><p><span className={styles.desktopCopy}>Defaults to the contract&apos;s reporting frequency (monthly).</span><span className={styles.mobileCopy}>Defaults to monthly for this contract.</span></p></div>
+            <div className={styles.periodChips} role="group" aria-label="Reporting period presets">{periodOptions.map((period) => <button className={`${styles.periodChip} ${selectedPeriod === period ? styles.periodChipActive : ""} ${period === "Custom" ? styles.customPeriodChip : ""}`} key={period} type="button" aria-pressed={selectedPeriod === period} onClick={() => choosePeriod(period)}><span className={styles.desktopCopy}>{period}</span><span className={styles.mobileCopy}>{period === "Last quarter" ? "Quarter" : period}</span></button>)}</div>
             <div className={styles.dateRow}><div className={styles.dateField}><label htmlFor="report-from">From</label><input id="report-from" value={from} onChange={(event) => { setFrom(event.target.value); setSelectedPeriod("Custom"); setNotice(""); }} /></div><div className={styles.dateField}><label htmlFor="report-to">To</label><input id="report-to" value={to} onChange={(event) => { setTo(event.target.value); setSelectedPeriod("Custom"); setNotice(""); }} /></div></div>
-            <div className={styles.periodAlert}><img src="/assets/dashboard/drawer-shield.svg" alt="" width="20" height="20" /><div className={styles.periodAlertCopy}><strong>November: 96% of required evidence is verified</strong><p>2 gaps have explanations and will be shown in the report as “Not required — site closed”.</p></div></div>
+            <div className={styles.periodAlert}><img src="/assets/dashboard/drawer-shield.svg" alt="" width="20" height="20" /><div className={styles.periodAlertCopy}><strong><span className={styles.desktopCopy}>November: 96% of required evidence is verified</span><span className={styles.mobileCopy}>96% verified in November</span></strong><p><span className={styles.desktopCopy}>2 gaps have explanations and will be shown in the report as “Not required — site closed”.</span><span className={styles.mobileCopy}>2 gaps have explanations and will be shown.</span></p></div></div>
+            <div className={styles.mobileSelectedContext}><Icon name="file" size={13} />Canary Wharf · {selectedContract}</div>
             <div className={styles.contractActions}><button className={styles.backButton} type="button" onClick={() => router.push(`/admin/reports/new/contract?site=${encodeURIComponent(selectedSite)}`)}>Back</button><button className={styles.continueButton} type="button" onClick={continueToNextStep}>Continue</button></div>
             {notice ? <p className={styles.notice} role="status">{notice}</p> : null}
           </section>
           <aside className={styles.summary}><h2>Your report</h2><SummaryRow label="Site" value={selectedSite} complete /><SummaryRow label="Contract" value={selectedContract} complete /><SummaryRow label="Period" value={periodLabel} complete /><SummaryRow label="Contents" value="Not chosen" /></aside>
-        </div>}
+          </div>
+          <div className={styles.mobileStepFooter}><button className={styles.mobilePrimaryButton} type="button" onClick={continueToNextStep}>Continue</button></div>
+        </>}
       </div>
     </section>
   </main>;

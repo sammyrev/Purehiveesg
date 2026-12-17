@@ -4,11 +4,12 @@
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import DemoSkeleton from "@/components/DemoSkeleton";
+import { MobileFooter } from "@/components/MobileFooter";
 import { useDemoLoading } from "@/lib/use-demo-loading";
 import shell from "../dashboard/page.module.css";
 import styles from "./page.module.css";
 
-type IconName = "activity" | "alert" | "bell" | "camera" | "check" | "chevron-down" | "clipboard" | "contract" | "download" | "file" | "grid" | "logout" | "message" | "search" | "settings" | "shield" | "sites" | "team" | "users" | "link" | "refresh";
+type IconName = "activity" | "alert" | "bell" | "camera" | "check" | "chevron-down" | "chevron-left" | "clipboard" | "contract" | "download" | "file" | "grid" | "logout" | "message" | "search" | "settings" | "shield" | "sites" | "team" | "users" | "link" | "refresh";
 
 const iconPaths: Record<IconName, ReactNode> = {
   activity: <path d="M4 13h4l2-8 4 14 2-6h4" />,
@@ -17,6 +18,7 @@ const iconPaths: Record<IconName, ReactNode> = {
   camera: <path d="M4 7h3l1.5-2h7L17 7h3v12H4V7Zm8 3.5a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z" />,
   check: <path d="m5 12 4 4L19 6" />,
   "chevron-down": <path d="m6 9 6 6 6-6" />,
+  "chevron-left": <path d="m14 5-7 7 7 7" />,
   clipboard: <path d="M9 5h6m-8 0H5v16h14V5h-2M9 3h6v4H9V3Zm0 8h6m-6 4h6" />,
   contract: <path d="M7 3h7l4 4v14H7V3Zm7 0v5h4M10 12h5m-5 4h5" />,
   download: <path d="M12 3v12m0 0 4-4m-4 4-4-4M5 21h14" />,
@@ -54,17 +56,17 @@ const workspaceNav = [
 
 type AuditIcon = "file" | "check" | "users" | "camera" | "alert" | "link" | "refresh" | "shield";
 type AuditTone = "neutral" | "success" | "brand" | "danger" | "accent" | "warning";
-type AuditRow = { day: string; time: string; initials: string; user: string; action: string; record: string; details: string; source: string; icon: AuditIcon; tone: AuditTone };
+type AuditRow = { day: string; time: string; initials: string; user: string; action: string; record: string; details: string; mobileMeta: string; source: string; icon: AuditIcon; tone: AuditTone };
 
 const auditRows: AuditRow[] = [
-  { day: "Today", time: "09:14", initials: "AO", user: "Adaeze Okafor", action: "Generated report", record: "RPT-2511-014", details: "Monthly · Meridian · Canary Wharf", source: "Web", icon: "file", tone: "neutral" },
-  { day: "Today", time: "08:58", initials: "TA", user: "Tunde Adeyemi", action: "Verified evidence", record: "EV-20431", details: "Status: Pending → Verified", source: "Web", icon: "check", tone: "success" },
-  { day: "Today", time: "08:51", initials: "TA", user: "Tunde Adeyemi", action: "Assigned issue", record: "IS-0317", details: "Assignee: — → Joseph Bello · due 14:00", source: "Mobile", icon: "users", tone: "brand" },
-  { day: "Today", time: "08:42", initials: "JB", user: "Joseph Bello", action: "Submitted evidence", record: "EV-20481", details: "Washroom inspection · 4 photos · GPS ✓", source: "Mobile", icon: "camera", tone: "brand" },
-  { day: "Today", time: "08:40", initials: "JB", user: "Joseph Bello", action: "Reported issue", record: "IS-0317", details: "Damaged washroom tap · High", source: "Mobile", icon: "alert", tone: "danger" },
-  { day: "Yesterday", time: "17:22", initials: "AO", user: "Adaeze Okafor", action: "Mapped evidence", record: "EV-20402 → 2.2", details: "Manual link to Daily floor cleaning", source: "Web", icon: "link", tone: "accent" },
-  { day: "Yesterday", time: "16:05", initials: "SM", user: "Sarah Mensah", action: "Rejected evidence", record: "EV-20376", details: "Reason: Photo too dark", source: "Web", icon: "refresh", tone: "warning" },
-  { day: "5 Dec", time: "11:30", initials: "AO", user: "Adaeze Okafor", action: "Changed role", record: "Marcus Reid", details: "Role: Operative → Operative (+ St Anne's)", source: "Web", icon: "shield", tone: "neutral" },
+  { day: "Today", time: "09:14", initials: "AO", user: "Adaeze Okafor", action: "Generated report", record: "RPT-2511-014", details: "Monthly · Meridian · Canary Wharf", mobileMeta: "RPT-2511-014 · 09:14", source: "Web", icon: "file", tone: "neutral" },
+  { day: "Today", time: "08:58", initials: "TA", user: "Tunde Adeyemi", action: "Verified evidence", record: "EV-20431", details: "Status: Pending → Verified", mobileMeta: "EV-20431 · Pending → Verified · 08:58", source: "Web", icon: "check", tone: "success" },
+  { day: "Today", time: "08:51", initials: "TA", user: "Tunde Adeyemi", action: "Assigned issue", record: "IS-0317", details: "Assignee: — → Joseph Bello · due 14:00", mobileMeta: "IS-0317 → Joseph B. · 08:51", source: "Mobile", icon: "users", tone: "brand" },
+  { day: "Today", time: "08:42", initials: "JB", user: "Joseph Bello", action: "Submitted evidence", record: "EV-20481", details: "Washroom inspection · 4 photos · GPS ✓", mobileMeta: "EV-20481 · 4 photos · GPS ✓ · 08:42", source: "Mobile", icon: "camera", tone: "brand" },
+  { day: "Today", time: "08:40", initials: "JB", user: "Joseph Bello", action: "Reported issue", record: "IS-0317", details: "Damaged washroom tap · High", mobileMeta: "IS-0317 · High · 08:40", source: "Mobile", icon: "alert", tone: "danger" },
+  { day: "Yesterday", time: "17:22", initials: "AO", user: "Adaeze Okafor", action: "Mapped evidence", record: "EV-20402 → 2.2", details: "Manual link to Daily floor cleaning", mobileMeta: "EV-20402 → 2.2 · 17:22", source: "Web", icon: "link", tone: "accent" },
+  { day: "Yesterday", time: "16:05", initials: "SM", user: "Sarah Mensah", action: "Rejected evidence", record: "EV-20376", details: "Reason: Photo too dark", mobileMeta: "EV-20376 · Photo too dark · 16:05", source: "Web", icon: "refresh", tone: "warning" },
+  { day: "5 Dec", time: "13:40", initials: "AO", user: "Adaeze Okafor", action: "Changed role", record: "Marcus Reid", details: "Role: Operative → Operative (+ St Anne's)", mobileMeta: "Marcus Reid · Role changed · 13:40", source: "Web", icon: "shield", tone: "neutral" },
 ];
 
 function NavItem({ label, icon, count, href, active = false }: { label: string; icon: IconName; count?: string; href?: string; active?: boolean }) {
@@ -80,7 +82,8 @@ function FilterDropdown({ label, value, options, open, onToggle, onSelect }: { l
 }
 
 function AuditIconBadge({ icon, tone }: { icon: AuditIcon; tone: AuditTone }) {
-  return <span className={`${styles.auditIcon} ${styles[`tone${tone}`]}`}><Icon name={icon} size={12} /></span>;
+  const toneClass = `tone${tone.charAt(0).toUpperCase()}${tone.slice(1)}`;
+  return <span className={`${styles.auditIcon} ${styles[toneClass]}`}><Icon name={icon} size={12} /></span>;
 }
 
 export default function AuditHistoryPage() {
@@ -90,6 +93,7 @@ export default function AuditHistoryPage() {
   const [actionFilter, setActionFilter] = useState("All actions");
   const [siteFilter, setSiteFilter] = useState("All sites");
   const [periodFilter, setPeriodFilter] = useState("Last 7 days");
+  const [mobileCategory, setMobileCategory] = useState("All");
   const [query, setQuery] = useState("");
   const [notice, setNotice] = useState("");
   const filterRootRef = useRef<HTMLDivElement | null>(null);
@@ -109,8 +113,9 @@ export default function AuditHistoryPage() {
     const matchesUser = userFilter === "All users" || row.user === userFilter;
     const matchesAction = actionFilter === "All actions" || row.action === actionFilter;
     const matchesSearch = !search || [row.day, row.time, row.user, row.action, row.record, row.details, row.source].some((value) => value.toLowerCase().includes(search));
-    return matchesUser && matchesAction && matchesSearch && (siteFilter === "All sites" || row.details.includes(siteFilter));
-  }), [actionFilter, query, siteFilter, userFilter]);
+    const matchesCategory = mobileCategory === "All" || (mobileCategory === "Evidence" && row.action.toLowerCase().includes("evidence")) || (mobileCategory === "Issues" && row.action.toLowerCase().includes("issue")) || (mobileCategory === "Reports" && row.action.toLowerCase().includes("report")) || (mobileCategory === "Users" && row.action === "Changed role");
+    return matchesUser && matchesAction && matchesSearch && matchesCategory && (siteFilter === "All sites" || row.details.includes(siteFilter));
+  }), [actionFilter, mobileCategory, query, siteFilter, userFilter]);
 
   const selectFilter = (filter: string, value: string) => {
     if (filter === "user") setUserFilter(value);
@@ -134,8 +139,10 @@ export default function AuditHistoryPage() {
       <header className={shell.topbar}><p className={shell.breadcrumb}>Workspace / Audit history</p><label className={shell.search}><img src="/assets/dashboard/topbar-search.svg" alt="" /><input placeholder="Search sites, evidence, issues…" aria-label="Search sites, evidence, issues" /></label><button className={shell.notification} type="button" aria-label="Notifications"><img src="/assets/dashboard/topbar-bell.svg" alt="" /></button></header>
       <div className={styles.content}>
         {loading ? <DemoSkeleton variant="auditHistory" /> : <>
+          <header className={styles.mobileAuditHeader}><button type="button" aria-label="Back to dashboard" onClick={() => window.history.back()}><Icon name="chevron-left" size={18} /></button><h1>Audit history</h1><button type="button" aria-label="More audit history options">…</button></header>
           <div className={styles.pageHeader}><div><h1>Audit history</h1><p>Every action in Brightway Cleaning&apos;s workspace, in order.</p></div><button className={styles.exportButton} type="button" onClick={() => setNotice("Auditor export started.")}><Icon name="download" size={18} />Export for auditor</button></div>
-          <div className={styles.infoAlert}><Icon name="shield" size={20} /><div><strong>Tamper-evident log</strong><p>Entries can&apos;t be edited or deleted — not even by admins. Evidence, issues, reports and permission changes are all recorded.</p></div></div>
+          <div className={styles.infoAlert}><Icon name="shield" size={20} /><div><strong><span className={styles.desktopCopy}>Tamper-evident log</span><span className={styles.mobileCopy}>Tamper-evident — entries can&apos;t be edited or deleted.</span></strong><p>Entries can&apos;t be edited or deleted — not even by admins. Evidence, issues, reports and permission changes are all recorded.</p></div></div>
+          <div className={styles.mobileAuditFilters}>{["All", "Evidence", "Issues", "Reports", "Users"].map((category) => <button className={mobileCategory === category ? styles.mobileAuditFilterActive : ""} type="button" key={category} onClick={() => setMobileCategory(category)}>{category}</button>)}</div>
           <div className={styles.toolbar} ref={filterRootRef}>
             <FilterDropdown label="Users" value={userFilter} options={["All users", "Adaeze Okafor", "Tunde Adeyemi", "Joseph Bello", "Sarah Mensah"]} open={openFilter === "user"} onToggle={() => setOpenFilter(openFilter === "user" ? null : "user")} onSelect={(value) => selectFilter("user", value)} />
             <FilterDropdown label="Actions" value={actionFilter} options={["All actions", "Generated report", "Verified evidence", "Assigned issue", "Submitted evidence", "Reported issue", "Mapped evidence", "Rejected evidence", "Changed role"]} open={openFilter === "action"} onToggle={() => setOpenFilter(openFilter === "action" ? null : "action")} onSelect={(value) => selectFilter("action", value)} />
@@ -155,9 +162,11 @@ export default function AuditHistoryPage() {
             </div>)}
             {filteredRows.length === 0 ? <p className={styles.emptyState}>No audit records match your filters.</p> : null}
           </section>
+          <div className={styles.mobileAuditFeed} aria-label="Recent audit records"><span className={styles.mobileAuditGroup}>Today</span>{filteredRows.slice(0, 5).map((row) => <article className={styles.mobileAuditCard} key={`mobile-${row.time}-${row.record}`}><span className={styles.avatar}>{row.initials}</span><span><strong>{row.user.split(" ")[0]} {row.user.split(" ")[1]?.[0]}. {row.action.toLowerCase()}</strong><small>{row.mobileMeta}</small></span></article>)}{filteredRows.length === 0 ? <p className={styles.emptyState}>No audit records match your filters.</p> : null}</div>
           {notice ? <p className={styles.notice} role="status">{notice}</p> : null}
         </>}
       </div>
     </section>
+    <MobileFooter active="more" />
   </main>;
 }
