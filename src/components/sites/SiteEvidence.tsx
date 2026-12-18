@@ -7,8 +7,9 @@ import { AdminSidebar } from "@/components/AdminSidebar";
 import DemoSkeleton from "@/components/DemoSkeleton";
 import { MobileFooter } from "@/components/MobileFooter";
 import { useDemoLoading } from "@/lib/use-demo-loading";
-import { SiteTabs } from "@/components/SiteTabs";
-import styles from "./page.module.css";
+import { SiteTabs } from "./SiteTabs";
+import { siteRoutes, type SiteRole } from "./siteRoutes";
+import styles from "./SiteEvidence.module.css";
 
 type IconName = "activity" | "alert" | "chevron-down" | "chevron-left" | "contract" | "file" | "grid" | "logout" | "message" | "more" | "settings" | "sites" | "team" | "clipboard";
 
@@ -70,7 +71,8 @@ function EvidenceBadge({ type, children }: { type: "requirement" | EvidenceStatu
   return <span className={`${styles.badge} ${styles[`badge${type[0].toUpperCase()}${type.slice(1).replace("-", "")}`]}`}><img src={`/assets/site-detail/${icon}`} alt="" />{children}</span>;
 }
 
-export default function EvidencePage() {
+export function SiteEvidence({ role = "admin" }: { role?: SiteRole }) {
+  const routes = siteRoutes(role);
   const loading = useDemoLoading();
   const [activeFilter, setActiveFilter] = useState<FilterKey>("all");
   const [dateOpen, setDateOpen] = useState(false);
@@ -104,15 +106,15 @@ export default function EvidencePage() {
   }, [dateOpen]);
 
   return <main className={styles.page}>
-    <AdminSidebar />
+    <AdminSidebar role={role} />
 
     <section className={styles.main}>
-      <header className={styles.topbar}><p className={styles.breadcrumb}>Sites / Canary Wharf Tower / Evidence</p><label className={styles.globalSearch}><img src="/assets/site-detail/search.svg" alt="" /><input placeholder="Search sites, evidence, issues…" aria-label="Search sites, evidence, issues" /></label><button className={styles.notification} type="button" aria-label="Notifications"><img src="/assets/site-detail/bell.svg" alt="" /></button></header>
+      <header className={styles.topbar}><p className={styles.breadcrumb}>{routes.sitesLabel} / Canary Wharf Tower / Evidence</p><label className={styles.globalSearch}><img src="/assets/site-detail/search.svg" alt="" /><input placeholder="Search sites, evidence, issues…" aria-label="Search sites, evidence, issues" /></label><button className={styles.notification} type="button" aria-label="Notifications"><img src="/assets/site-detail/bell.svg" alt="" /></button></header>
 
       <div className={styles.content}>
         {loading ? <DemoSkeleton variant="evidence" /> : <>
         <header className={styles.mobileEvidenceTop}>
-          <Link className={styles.mobileBack} href="/admin/sites/canary-wharf-tower" aria-label="Back to site">
+          <Link className={styles.mobileBack} href={routes.site} aria-label="Back to site">
             <Icon name="chevron-left" size={20} />
           </Link>
           <h1>Evidence · Canary Wharf</h1>
@@ -137,13 +139,13 @@ export default function EvidencePage() {
         </header>
         {menuOpen ? <button className={styles.mobileMoreScrim} type="button" aria-label="Close menu" onClick={() => setMenuOpen(false)} /> : null}
 
-        <div className={styles.breadcrumbRow}><Link href="/admin/sites">Sites</Link><img src="/assets/site-detail/chevron-right.svg" alt="" /><Link href="/admin/sites/canary-wharf-tower">Canary Wharf Tower</Link></div>
+        <div className={styles.breadcrumbRow}><Link href={routes.sites}>{routes.sitesLabel}</Link><img src="/assets/site-detail/chevron-right.svg" alt="" /><Link href={routes.site}>Canary Wharf Tower</Link></div>
         <div className={styles.siteHeader}>
           <div className={styles.siteIconTile}><img src="/assets/site-detail/building.svg" alt="" /></div>
           <div className={styles.siteHeaderCopy}><div className={styles.siteTitleRow}><h1>Canary Wharf Tower</h1><span className={styles.activeBadge}><img src="/assets/site-detail/dot-active.svg" alt="" />Active</span></div><div className={styles.siteMetaRow}><span><img src="/assets/site-detail/pin.svg" alt="" />25 Canada Square, London E14 5LQ</span><span><img src="/assets/site-detail/contract.svg" alt="" />Meridian Facilities · 2 contracts</span></div></div>
           <div className={styles.siteActions}><button className={styles.secondaryButton} type="button"><img src="/assets/site-detail/edit.svg" alt="" />Edit site</button><button className={styles.primaryButton} type="button"><img src="/assets/site-detail/report.svg" alt="" />Generate report</button></div>
         </div>
-        <div className={styles.desktopTabs}><SiteTabs current="evidence" /></div>
+        <div className={styles.desktopTabs}><SiteTabs current="evidence" role={role} /></div>
 
         <div className={styles.filterRow}>
           <div className={styles.filterChips}>
@@ -181,7 +183,7 @@ export default function EvidencePage() {
                 <span className={styles.mobileDayLabel}>{group.mobileLabel}</span>
               </div>
               {group.items.map((item, index) => (
-                <Link className={`${styles.evidenceRow} ${index === group.items.length - 1 ? styles.evidenceRowLast : ""}`} href="/admin/evidence/ev-20481" key={`${group.label}-${item.title}-${item.time}`}>
+                <Link className={`${styles.evidenceRow} ${index === group.items.length - 1 ? styles.evidenceRowLast : ""}`} href={routes.evidenceRecord} key={`${group.label}-${item.title}-${item.time}`}>
                   <span className={styles.photoPlaceholder}><img className={styles.evidencePhoto} src={item.photoSrc} alt={`${item.title} evidence`} /></span>
                   <span className={styles.evidenceCopy}>
                     <strong>
@@ -204,6 +206,6 @@ export default function EvidencePage() {
         </>}
       </div>
     </section>
-    <MobileFooter />
+    <MobileFooter role={role} />
   </main>;
 }

@@ -60,7 +60,7 @@
 .statusMissing { background: #fde5e1; color: #b53a2e; }
 .specCard { min-height: 388px; padding: 20px 24px; }
 .specCard h2 { margin-bottom: 8px; }
-.specRow { display: grid; grid-template-columns: 120px minmax(0, 1fr); min-height: 54px; align-items: center; gap: 12px; border-bottom: 1px solid #e4e2eb; }
+.specRow { display: grid; grid-template-columns: 120px minmax(0, 1fr); min-height: 54px; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid #e4e2eb; }
 .specRow:last-child { border-bottom: 0; }
 .specRow > span { color: #8b879a; font-size: 12px; line-height: 16px; }
 .specRow > strong { color: #120048; font-size: 12px; font-weight: 500; line-height: 18px; }

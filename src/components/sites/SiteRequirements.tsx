@@ -6,10 +6,11 @@ import { type ReactNode } from "react";
 import { AdminSidebar } from "@/components/AdminSidebar";
 import DemoSkeleton from "@/components/DemoSkeleton";
 import { MobileFooter } from "@/components/MobileFooter";
-import { SiteTabs } from "@/components/SiteTabs";
 import { useDemoLoading } from "@/lib/use-demo-loading";
-import baseStyles from "../page.module.css";
-import styles from "./page.module.css";
+import { SiteTabs } from "./SiteTabs";
+import { siteRoutes, type SiteRole } from "./siteRoutes";
+import baseStyles from "./SiteOverview.module.css";
+import styles from "./SiteRequirements.module.css";
 
 type IconName = "activity" | "alert" | "camera" | "chevron-down" | "chevron-left" | "clipboard" | "contract" | "document" | "file" | "grid" | "log" | "logout" | "message" | "settings" | "shield" | "sites" | "team";
 
@@ -52,24 +53,25 @@ function EvidenceTag({ label, icon }: { label: string; icon: IconName }) {
   return <span className={styles.evidenceTag}><Icon name={icon} size={12} />{label}</span>;
 }
 
-export default function SiteRequirementsPage() {
+export function SiteRequirements({ role = "admin" }: { role?: SiteRole }) {
+  const routes = siteRoutes(role);
   const loading = useDemoLoading();
 
   return <main className={baseStyles.page}>
-    <AdminSidebar />
+    <AdminSidebar role={role} />
 
     <section className={baseStyles.main}>
-      <header className={baseStyles.topbar}><p className={baseStyles.breadcrumb}>Sites / Canary Wharf Tower / Contract Requirements</p><label className={baseStyles.globalSearch}><img src="/assets/site-detail/search.svg" alt="" /><input placeholder="Search sites, evidence, issues…" aria-label="Search sites, evidence, issues" /></label><button className={baseStyles.notification} type="button" aria-label="Notifications"><img src="/assets/site-detail/bell.svg" alt="" /></button></header>
+      <header className={baseStyles.topbar}><p className={baseStyles.breadcrumb}>{routes.sitesLabel} / Canary Wharf Tower / Contract Requirements</p><label className={baseStyles.globalSearch}><img src="/assets/site-detail/search.svg" alt="" /><input placeholder="Search sites, evidence, issues…" aria-label="Search sites, evidence, issues" /></label><button className={baseStyles.notification} type="button" aria-label="Notifications"><img src="/assets/site-detail/bell.svg" alt="" /></button></header>
 
       <div className={baseStyles.content}>
         {loading ? <DemoSkeleton variant="site" /> : <>
           <header className={baseStyles.mobileSiteTop}>
-            <Link className={baseStyles.mobileBack} href="/admin/sites" aria-label="Back to sites"><Icon name="chevron-left" size={20} /></Link>
+            <Link className={baseStyles.mobileBack} href={routes.sites} aria-label="Back to sites"><Icon name="chevron-left" size={20} /></Link>
             <h1 className={baseStyles.mobileSiteTitle}>Canary Wharf Tower</h1>
             <div className={baseStyles.mobileMoreWrap}><button className={baseStyles.mobileMore} type="button" aria-label="More site options"><span aria-hidden="true">•••</span></button></div>
           </header>
 
-          <div className={baseStyles.breadcrumbRow}><Link href="/admin/sites">Sites</Link><img src="/assets/site-detail/chevron-right.svg" alt="" /><Link href="/admin/sites/canary-wharf-tower">Canary Wharf Tower</Link><img src="/assets/site-detail/chevron-right.svg" alt="" /><span>Contract Requirements</span></div>
+          <div className={baseStyles.breadcrumbRow}><Link href={routes.sites}>{routes.sitesLabel}</Link><img src="/assets/site-detail/chevron-right.svg" alt="" /><Link href={routes.site}>Canary Wharf Tower</Link><img src="/assets/site-detail/chevron-right.svg" alt="" /><span>Contract Requirements</span></div>
 
           <div className={baseStyles.siteHeader}>
             <div className={baseStyles.siteIconTile}><img src="/assets/site-detail/building.svg" alt="" /></div>
@@ -80,7 +82,7 @@ export default function SiteRequirementsPage() {
             <div className={baseStyles.siteActions}><button className={baseStyles.secondaryButton} type="button"><img src="/assets/site-detail/edit.svg" alt="" />Edit site</button><button className={baseStyles.primaryButton} type="button"><img src="/assets/site-detail/report.svg" alt="" />Generate report</button></div>
           </div>
 
-          <SiteTabs current="requirements" />
+          <SiteTabs current="requirements" role={role} />
 
           <section className={styles.contractHeading}>
             <div className={styles.contractTitleRow}><h2>Office cleaning 2025–27</h2><span className={styles.activePill}><i />Active</span></div>
@@ -89,7 +91,16 @@ export default function SiteRequirementsPage() {
 
           <section className={styles.requirementTable} aria-label="Contract requirements">
             <div className={styles.requirementTableHeader}><span>REF</span><span>Requirement</span><span>Frequency</span><span>Evidence required</span><span>Applies to</span><span>Target</span><span>This month</span><span aria-hidden="true" /></div>
-            {requirements.map((requirement) => <div className={styles.requirementTableRow} key={requirement.ref}>
+            {requirements.map((requirement) => role === "supervisor" ? <Link className={styles.requirementTableRow} href={`${routes.siteRequirements}/${requirement.ref.replace(".", "-")}`} key={requirement.ref}>
+              <span className={styles.requirementRef}>{requirement.ref}</span>
+              <span className={styles.requirementName}><strong>{requirement.title}</strong><small>{requirement.category}</small></span>
+              <span>{requirement.frequency}</span>
+              <span className={styles.evidenceTags}>{requirement.evidence.map((tag) => <EvidenceTag key={tag.label} {...tag} />)}</span>
+              <span>{requirement.appliesTo}</span>
+              <span>{requirement.target}</span>
+              <span className={`${styles.progressCell} ${styles[`progress${requirement.tone[0].toUpperCase()}${requirement.tone.slice(1)}`]}`}><i /><strong>{requirement.progress}</strong></span>
+              <span className={styles.rowMenu} aria-hidden="true">•••</span>
+            </Link> : <div className={styles.requirementTableRow} key={requirement.ref}>
               <span className={styles.requirementRef}>{requirement.ref}</span>
               <span className={styles.requirementName}><strong>{requirement.title}</strong><small>{requirement.category}</small></span>
               <span>{requirement.frequency}</span>
@@ -102,7 +113,11 @@ export default function SiteRequirementsPage() {
           </section>
 
           <section className={styles.mobileRequirements} aria-label="Contract requirements">
-            {requirements.map((requirement) => <article className={`${styles.mobileRequirementCard} ${requirement.mobileHidden ? styles.mobileHidden : ""}`} key={requirement.ref}>
+            {requirements.map((requirement) => role === "supervisor" ? <Link className={`${styles.mobileRequirementCard} ${requirement.mobileHidden ? styles.mobileHidden : ""}`} href={`${routes.siteRequirements}/${requirement.ref.replace(".", "-")}`} key={requirement.ref}>
+              <div className={styles.mobileRequirementTop}><span className={styles.requirementRef}>{requirement.ref}</span><h3>{requirement.mobileTitle}</h3><span className={`${styles.mobileStatus} ${styles[`mobileStatus${requirement.tone[0].toUpperCase()}${requirement.tone.slice(1)}`]}`}>{requirement.tone === "partial" ? "Partial" : requirement.tone === "missing" ? "Missing" : "Covered"}</span></div>
+              <p>{requirement.mobileMeta}</p>
+              <strong className={`${styles.mobileProgress} ${styles[`mobileProgress${requirement.tone[0].toUpperCase()}${requirement.tone.slice(1)}`]}`}>{requirement.progress} this month</strong>
+            </Link> : <article className={`${styles.mobileRequirementCard} ${requirement.mobileHidden ? styles.mobileHidden : ""}`} key={requirement.ref}>
               <div className={styles.mobileRequirementTop}><span className={styles.requirementRef}>{requirement.ref}</span><h3>{requirement.mobileTitle}</h3><span className={`${styles.mobileStatus} ${styles[`mobileStatus${requirement.tone[0].toUpperCase()}${requirement.tone.slice(1)}`]}`}>{requirement.tone === "partial" ? "Partial" : requirement.tone === "missing" ? "Missing" : "Covered"}</span></div>
               <p>{requirement.mobileMeta}</p>
               <strong className={`${styles.mobileProgress} ${styles[`mobileProgress${requirement.tone[0].toUpperCase()}${requirement.tone.slice(1)}`]}`}>{requirement.progress} this month</strong>
@@ -111,6 +126,6 @@ export default function SiteRequirementsPage() {
         </>}
       </div>
     </section>
-    <MobileFooter />
+    <MobileFooter role={role} />
   </main>;
 }

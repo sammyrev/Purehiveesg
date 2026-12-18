@@ -1,53 +1,27 @@
 import Link from "next/link";
+import { siteRoutes, type SiteRole } from "./siteRoutes";
 import styles from "./SiteTabs.module.css";
 
 export type SiteTab = "overview" | "evidence" | "issues" | "requirements";
 
-export function SiteTabs({ current }: { current: SiteTab }) {
+export function SiteTabs({ current, role = "admin" }: { current: SiteTab; role?: SiteRole }) {
+  const routes = siteRoutes(role);
+  const tabs: Array<{ id: SiteTab; href: string; desktop: string; mobile: string }> = [
+    { id: "overview", href: routes.site, desktop: "Overview", mobile: "Overview" },
+    { id: "evidence", href: routes.siteEvidence, desktop: "Evidence (126)", mobile: "Evidence 126" },
+    { id: "issues", href: routes.siteIssues, desktop: "Issues (2)", mobile: "Issues 2" },
+    { id: "requirements", href: routes.siteRequirements, desktop: "Contract requirements (8)", mobile: "Reqs 8" },
+  ];
   return (
     <nav className={styles.tabs} aria-label="Site sections">
-      {current === "overview" ? (
-        <button className={styles.tabActive} type="button" aria-current="page">
-          Overview
-        </button>
-      ) : (
-        <Link className={styles.tab} href="/admin/sites/canary-wharf-tower">
-          Overview
-        </Link>
-      )}
-      {current === "evidence" ? (
-        <button className={styles.tabActive} type="button" aria-current="page">
-          <span className={styles.desktopLabel}>Evidence (126)</span>
-          <span className={styles.mobileLabel}>Evidence 126</span>
-        </button>
-      ) : (
-        <Link className={styles.tab} href="/admin/sites/canary-wharf-tower/evidence">
-          <span className={styles.desktopLabel}>Evidence (126)</span>
-          <span className={styles.mobileLabel}>Evidence 126</span>
-        </Link>
-      )}
-      {current === "issues" ? (
-        <button className={styles.tabActive} type="button" aria-current="page">
-          <span className={styles.desktopLabel}>Issues (2)</span>
-          <span className={styles.mobileLabel}>Issues 2</span>
-        </button>
-      ) : (
-        <Link className={styles.tab} href="/admin/sites/canary-wharf-tower/issues">
-          <span className={styles.desktopLabel}>Issues (2)</span>
-          <span className={styles.mobileLabel}>Issues 2</span>
-        </Link>
-      )}
-      {current === "requirements" ? (
-        <button className={styles.tabActive} type="button" aria-current="page">
-          <span className={styles.desktopLabel}>Contract requirements (8)</span>
-          <span className={styles.mobileLabel}>Reqs 8</span>
-        </button>
-      ) : (
-        <Link className={styles.tab} href="/admin/sites/canary-wharf-tower/requirements">
-          <span className={styles.desktopLabel}>Contract requirements (8)</span>
-          <span className={styles.mobileLabel}>Reqs 8</span>
-        </Link>
-      )}
+      {tabs.map((tab) => {
+        const label = tab.desktop === tab.mobile ? tab.desktop : <><span className={styles.desktopLabel}>{tab.desktop}</span><span className={styles.mobileLabel}>{tab.mobile}</span></>;
+        return tab.id === current ? (
+          <button className={styles.tabActive} type="button" aria-current="page" key={tab.id}>{label}</button>
+        ) : (
+          <Link className={styles.tab} href={tab.href} key={tab.id}>{label}</Link>
+        );
+      })}
     </nav>
   );
 }

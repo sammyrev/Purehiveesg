@@ -84,7 +84,11 @@
   color: #55516a;
   font-size: 12px;
   line-height: 16px;
+  text-decoration: none;
 }
+
+a.requirementTableRow { color: inherit; }
+a.requirementTableRow:hover { background: #fbfaff; }
 
 .requirementRef {
   color: #8b879a;
@@ -210,6 +214,8 @@
     border: 1px solid #e4e2eb;
     border-radius: 12px;
     background: #fff;
+  color: inherit;
+  text-decoration: none;
   }
 
   .mobileHidden { display: none; }

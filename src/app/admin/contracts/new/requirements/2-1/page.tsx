@@ -82,7 +82,7 @@ function RequirementDetails() {
           <div className={styles.evidenceTableHeader} role="row"><span>Day</span><span>Evidence</span><span>Recorded by</span><span>Time</span><span>Verified by</span><span>Status</span></div>
           {linkedEvidence.map((item) => <div className={styles.evidenceRow} role="row" key={item.day}>
             <span className={styles.dayCell}>{item.day}</span>
-            {item.id ? <span className={styles.evidenceCell}><span className={styles.evidenceInner}><PhotoThumb /><span><strong>{item.id}</strong><small>{item.detail}</small></span></span></span> : <span className={styles.emptyEvidence}><strong>Nothing recorded</strong><button type="button" onClick={() => setSelectedDay(3)}>Link evidence</button></span>}
+            {item.id ? <span className={styles.evidenceCell}><span className={styles.evidenceInner}><PhotoThumb /><span><strong>{item.id}</strong><small>{item.detail}</small></span></span></span> : <span className={styles.emptyEvidence}><strong>Nothing</strong></span>}
             <span className={styles.recordedCell}><PersonAvatar initials={item.initials} /><span>{item.person}</span></span>
             <span>{item.time}</span><span>{item.verifiedBy}</span><span>{item.tone === "missing" ? <StatusBadge label={item.status} tone="missing" /> : <StatusBadge label={item.status} tone={item.tone} />}</span>
           </div>)}

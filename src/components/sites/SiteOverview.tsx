@@ -7,8 +7,9 @@ import { AdminSidebar } from "@/components/AdminSidebar";
 import DemoSkeleton from "@/components/DemoSkeleton";
 import { MobileFooter } from "@/components/MobileFooter";
 import { useDemoLoading } from "@/lib/use-demo-loading";
-import { SiteTabs } from "@/components/SiteTabs";
-import styles from "./page.module.css";
+import { SiteTabs } from "./SiteTabs";
+import { siteRoutes, type SiteRole } from "./siteRoutes";
+import styles from "./SiteOverview.module.css";
 
 type IconName = "activity" | "alert" | "chevron-down" | "chevron-left" | "contract" | "file" | "grid" | "logout" | "message" | "more" | "settings" | "sites" | "team" | "clipboard";
 
@@ -69,7 +70,8 @@ function StatusBadge({ tone, children }: { tone: "partial" | "covered" | "missin
   return <span className={`${styles.statusBadge} ${styles[`statusBadge${tone[0].toUpperCase()}${tone.slice(1)}`]}`}><img src={`/assets/site-detail/${tone === "partial" ? "dot-partial.svg" : tone === "covered" ? "dot-active.svg" : "dot-covered.svg"}`} alt="" />{children}</span>;
 }
 
-export default function CanaryWharfTowerPage() {
+export function SiteOverview({ role = "admin" }: { role?: SiteRole }) {
+  const routes = siteRoutes(role);
   const loading = useDemoLoading();
   const [editOpen, setEditOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -88,15 +90,15 @@ export default function CanaryWharfTowerPage() {
   const renderEditDropdown = (id: "client" | "siteType" | "supervisor", label: string, value: string, options: string[], onChange: (nextValue: string) => void) => <label className={styles.editFormGroup}><span className={styles.editFormLabel}>{label}</span><span className={styles.editDropdownWrap}><button className={styles.editFieldButton} type="button" aria-haspopup="listbox" aria-expanded={editDropdown === id} onClick={() => setEditDropdown((current) => current === id ? null : id)}><span>{value}</span><img src="/assets/dashboard/drawer-chevron.svg" alt="" /></button>{editDropdown === id ? <span className={styles.editDropdownMenu} role="listbox">{options.map((option) => <button key={option} type="button" role="option" aria-selected={option === value} onClick={() => { onChange(option); setEditDropdown(null); }}>{option}</button>)}</span> : null}</span></label>;
 
   return <main className={styles.page}>
-    <AdminSidebar />
+    <AdminSidebar role={role} />
 
     <section className={styles.main}>
-      <header className={styles.topbar}><p className={styles.breadcrumb}>Sites / Canary Wharf Tower</p><label className={styles.globalSearch}><img src="/assets/site-detail/search.svg" alt="" /><input placeholder="Search sites, evidence, issues…" aria-label="Search sites, evidence, issues" /></label><button className={styles.notification} type="button" aria-label="Notifications"><img src="/assets/site-detail/bell.svg" alt="" /></button></header>
+      <header className={styles.topbar}><p className={styles.breadcrumb}>{routes.sitesLabel} / Canary Wharf Tower</p><label className={styles.globalSearch}><img src="/assets/site-detail/search.svg" alt="" /><input placeholder="Search sites, evidence, issues…" aria-label="Search sites, evidence, issues" /></label><button className={styles.notification} type="button" aria-label="Notifications"><img src="/assets/site-detail/bell.svg" alt="" /></button></header>
 
       <div className={styles.content}>
         {loading ? <DemoSkeleton variant="site" /> : <>
         <header className={styles.mobileSiteTop}>
-          <Link className={styles.mobileBack} href="/admin/sites" aria-label="Back to sites">
+          <Link className={styles.mobileBack} href={routes.sites} aria-label="Back to sites">
             <Icon name="chevron-left" size={20} />
           </Link>
           <h1 className={styles.mobileSiteTitle}>Canary Wharf Tower</h1>
@@ -137,7 +139,7 @@ export default function CanaryWharfTowerPage() {
         </header>
         {menuOpen ? <button className={styles.mobileMoreScrim} type="button" aria-label="Close menu" onClick={() => setMenuOpen(false)} /> : null}
 
-        <div className={styles.breadcrumbRow}><Link href="/admin/sites">Sites</Link><img src="/assets/site-detail/chevron-right.svg" alt="" /><span>Canary Wharf Tower</span></div>
+        <div className={styles.breadcrumbRow}><Link href={routes.sites}>{routes.sitesLabel}</Link><img src="/assets/site-detail/chevron-right.svg" alt="" /><span>Canary Wharf Tower</span></div>
 
         <div className={styles.siteHeader}>
           <div className={styles.siteIconTile}><img src="/assets/site-detail/building.svg" alt="" /></div>
@@ -158,7 +160,7 @@ export default function CanaryWharfTowerPage() {
           <div className={styles.siteActions}><button className={styles.secondaryButton} type="button" onClick={() => setEditOpen(true)}><img src="/assets/site-detail/edit.svg" alt="" />Edit site</button><button className={styles.primaryButton} type="button"><img src="/assets/site-detail/report.svg" alt="" />Generate report</button></div>
         </div>
 
-        <SiteTabs current="overview" />
+        <SiteTabs current="overview" role={role} />
 
         <div className={styles.statsGrid}>
           {stats.map((stat) => (
@@ -210,8 +212,8 @@ export default function CanaryWharfTowerPage() {
             </section>
 
             <section className={`${styles.card} ${styles.evidenceCard}`}>
-              <div className={styles.cardHeader}><div><h2>Recent evidence</h2><p>Latest photos from this site</p></div><Link className={styles.textLink} href="/admin/sites/canary-wharf-tower/evidence">All evidence<img src="/assets/site-detail/chevron-right-small.svg" alt="" /></Link></div>
-              <div className={styles.photoGrid}>{recentEvidence.map((item, index) => <Link className={styles.photoButton} href="/admin/evidence/ev-20481" key={`${item.title}-${index}`} aria-label={`View ${item.alt}`}><img className={styles.evidencePhoto} src={item.src} alt={item.alt} /></Link>)}</div>
+              <div className={styles.cardHeader}><div><h2>Recent evidence</h2><p>Latest photos from this site</p></div><Link className={styles.textLink} href={routes.siteEvidence}>All evidence<img src="/assets/site-detail/chevron-right-small.svg" alt="" /></Link></div>
+              <div className={styles.photoGrid}>{recentEvidence.map((item, index) => <Link className={styles.photoButton} href={routes.evidenceRecord} key={`${item.title}-${index}`} aria-label={`View ${item.alt}`}><img className={styles.evidencePhoto} src={item.src} alt={item.alt} /></Link>)}</div>
             </section>
           </div>
 
@@ -224,7 +226,7 @@ export default function CanaryWharfTowerPage() {
         </>}
       </div>
     </section>
-    <MobileFooter />
+    <MobileFooter role={role} />
     {editOpen ? <div className={styles.editLayer}>
       <button className={styles.editScrim} type="button" aria-label="Close edit site drawer" onClick={closeEdit} />
       <aside className={styles.editDrawer} role="dialog" aria-modal="true" aria-labelledby="edit-site-title">

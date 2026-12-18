@@ -6,8 +6,9 @@ import { useEffect, useState, type ReactNode } from "react";
 import { AdminSidebar } from "@/components/AdminSidebar";
 import DemoSkeleton from "@/components/DemoSkeleton";
 import { useDemoLoading } from "@/lib/use-demo-loading";
-import baseStyles from "../../page.module.css";
-import styles from "./page.module.css";
+import { siteRoutes, type SiteRole } from "./siteRoutes";
+import baseStyles from "./SiteOverview.module.css";
+import styles from "./SiteEvidenceRecord.module.css";
 
 type IconName = "activity" | "alert" | "camera" | "chevron-down" | "chevron-left" | "clipboard" | "contract" | "file" | "grid" | "logout" | "message" | "pin" | "settings" | "sites" | "team";
 
@@ -47,7 +48,8 @@ function Icon({ name, size = 18 }: { name: IconName; size?: number }) {
   return <svg aria-hidden="true" className={baseStyles.icon} width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">{iconPaths[name]}</svg>;
 }
 
-export default function EvidenceRecordPage() {
+export function SiteEvidenceRecord({ role = "admin" }: { role?: SiteRole }) {
+  const routes = siteRoutes(role);
   const loading = useDemoLoading();
   const [activeImage, setActiveImage] = useState(0);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -62,15 +64,15 @@ export default function EvidenceRecordPage() {
   }, [menuOpen]);
 
   return <main className={`${baseStyles.page} ${styles.recordPage}`}>
-    <AdminSidebar className={styles.recordSidebar} />
+    <AdminSidebar className={styles.recordSidebar} role={role} />
 
     <section className={`${baseStyles.main} ${styles.recordMain}`}>
-      <header className={`${baseStyles.topbar} ${styles.recordTopbar}`}><p className={baseStyles.breadcrumb}>Sites / Canary Wharf Tower / EV-20481</p><label className={baseStyles.globalSearch}><img src="/assets/site-detail/search.svg" alt="" /><input placeholder="Search sites, evidence, issues…" aria-label="Search sites, evidence, issues" /></label><button className={baseStyles.notification} type="button" aria-label="Notifications"><img src="/assets/site-detail/bell.svg" alt="" /></button></header>
+      <header className={`${baseStyles.topbar} ${styles.recordTopbar}`}><p className={baseStyles.breadcrumb}>{routes.sitesLabel} / Canary Wharf Tower / EV-20481</p><label className={baseStyles.globalSearch}><img src="/assets/site-detail/search.svg" alt="" /><input placeholder="Search sites, evidence, issues…" aria-label="Search sites, evidence, issues" /></label><button className={baseStyles.notification} type="button" aria-label="Notifications"><img src="/assets/site-detail/bell.svg" alt="" /></button></header>
 
       <div className={`${baseStyles.content} ${styles.content}`}>
         {loading ? <DemoSkeleton variant="evidence" /> : <>
           <header className={styles.mobileReviewTop}>
-            <Link className={styles.mobileBack} href="/admin/sites/canary-wharf-tower/evidence" aria-label="Back to evidence"><Icon name="chevron-left" size={20} /></Link>
+            <Link className={styles.mobileBack} href={routes.siteEvidence} aria-label="Back to evidence"><Icon name="chevron-left" size={20} /></Link>
             <span>1 of 18</span>
             <div className={styles.mobileMoreWrap}>
               <button className={styles.mobileMore} type="button" aria-label="More options" aria-haspopup="menu" aria-expanded={menuOpen} onClick={() => setMenuOpen((open) => !open)}>•••</button>
@@ -79,7 +81,7 @@ export default function EvidenceRecordPage() {
           </header>
           {menuOpen ? <button className={styles.mobileMoreScrim} type="button" aria-label="Close menu" onClick={() => setMenuOpen(false)} /> : null}
 
-          <div className={styles.reviewBreadcrumb}><Link href="/admin/sites">Sites</Link><span>/</span><Link href="/admin/sites/canary-wharf-tower">Canary Wharf Tower</Link><span>/</span><span>EV-20481</span></div>
+          <div className={styles.reviewBreadcrumb}><Link href={routes.sites}>{routes.sitesLabel}</Link><span>/</span><Link href={routes.site}>Canary Wharf Tower</Link><span>/</span><span>EV-20481</span></div>
           <header className={styles.reviewHeader}>
             <div><h1>Washroom inspection — Level 2</h1><p>EV-20481 · Canary Wharf Tower · Joseph Bello · Today 08:42</p></div>
             <div className={styles.reviewPager}><button type="button" aria-label="Previous evidence" disabled>‹</button><span>1 of 18</span><button type="button" aria-label="Next evidence">›</button></div>

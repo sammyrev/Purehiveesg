@@ -6,10 +6,11 @@ import { type ReactNode } from "react";
 import { AdminSidebar } from "@/components/AdminSidebar";
 import DemoSkeleton from "@/components/DemoSkeleton";
 import { MobileFooter } from "@/components/MobileFooter";
-import { SiteTabs } from "@/components/SiteTabs";
 import { useDemoLoading } from "@/lib/use-demo-loading";
-import baseStyles from "../page.module.css";
-import styles from "./page.module.css";
+import { SiteTabs } from "./SiteTabs";
+import { siteRoutes, type SiteRole } from "./siteRoutes";
+import baseStyles from "./SiteOverview.module.css";
+import styles from "./SiteIssues.module.css";
 
 type IconName = "activity" | "alert" | "chevron-down" | "chevron-left" | "clipboard" | "contract" | "file" | "grid" | "logout" | "message" | "settings" | "sites" | "team";
 
@@ -51,24 +52,25 @@ function Pill({ children, className }: { children: ReactNode; className: string 
   return <span className={`${styles.issuePill} ${className}`}><i />{children}</span>;
 }
 
-export default function SiteIssuesPage() {
+export function SiteIssues({ role = "admin" }: { role?: SiteRole }) {
+  const routes = siteRoutes(role);
   const loading = useDemoLoading();
 
   return <main className={baseStyles.page}>
-    <AdminSidebar />
+    <AdminSidebar role={role} />
 
     <section className={baseStyles.main}>
-      <header className={baseStyles.topbar}><p className={baseStyles.breadcrumb}>Sites / Canary Wharf Tower / Issues</p><label className={baseStyles.globalSearch}><img src="/assets/site-detail/search.svg" alt="" /><input placeholder="Search sites, evidence, issues…" aria-label="Search sites, evidence, issues" /></label><button className={baseStyles.notification} type="button" aria-label="Notifications"><img src="/assets/site-detail/bell.svg" alt="" /></button></header>
+      <header className={baseStyles.topbar}><p className={baseStyles.breadcrumb}>{routes.sitesLabel} / Canary Wharf Tower / Issues</p><label className={baseStyles.globalSearch}><img src="/assets/site-detail/search.svg" alt="" /><input placeholder="Search sites, evidence, issues…" aria-label="Search sites, evidence, issues" /></label><button className={baseStyles.notification} type="button" aria-label="Notifications"><img src="/assets/site-detail/bell.svg" alt="" /></button></header>
 
       <div className={baseStyles.content}>
         {loading ? <DemoSkeleton variant="site" /> : <>
           <header className={baseStyles.mobileSiteTop}>
-            <Link className={baseStyles.mobileBack} href="/admin/sites" aria-label="Back to sites"><Icon name="chevron-left" size={20} /></Link>
+            <Link className={baseStyles.mobileBack} href={routes.sites} aria-label="Back to sites"><Icon name="chevron-left" size={20} /></Link>
             <h1 className={baseStyles.mobileSiteTitle}>Canary Wharf Tower</h1>
             <div className={baseStyles.mobileMoreWrap}><button className={baseStyles.mobileMore} type="button" aria-label="More site options"><span aria-hidden="true">•••</span></button></div>
           </header>
 
-          <div className={baseStyles.breadcrumbRow}><Link href="/admin/sites">Sites</Link><img src="/assets/site-detail/chevron-right.svg" alt="" /><Link href="/admin/sites/canary-wharf-tower">Canary Wharf Tower</Link><img src="/assets/site-detail/chevron-right.svg" alt="" /><span>Issues</span></div>
+          <div className={baseStyles.breadcrumbRow}><Link href={routes.sites}>{routes.sitesLabel}</Link><img src="/assets/site-detail/chevron-right.svg" alt="" /><Link href={routes.site}>Canary Wharf Tower</Link><img src="/assets/site-detail/chevron-right.svg" alt="" /><span>Issues</span></div>
 
           <div className={baseStyles.siteHeader}>
             <div className={baseStyles.siteIconTile}><img src="/assets/site-detail/building.svg" alt="" /></div>
@@ -79,7 +81,7 @@ export default function SiteIssuesPage() {
             <div className={baseStyles.siteActions}><button className={baseStyles.secondaryButton} type="button"><img src="/assets/site-detail/edit.svg" alt="" />Edit site</button><button className={baseStyles.primaryButton} type="button"><img src="/assets/site-detail/report.svg" alt="" />Generate report</button></div>
           </div>
 
-          <SiteTabs current="issues" />
+          <SiteTabs current="issues" role={role} />
 
           <section className={styles.issueStats} aria-label="Issue status summary">
             {issueStats.map((stat) => <article className={styles.issueStat} key={stat.label}><Pill className={styles[`issuePill${stat.tone[0].toUpperCase()}${stat.tone.slice(1)}`]}>{stat.label}</Pill><strong>{stat.value}</strong></article>)}
@@ -87,7 +89,7 @@ export default function SiteIssuesPage() {
 
           <section className={styles.issueTable} aria-label="Issues">
             <div className={styles.issueTableHeader}><span>ID</span><span>Issue</span><span>Priority</span><span>Assigned to</span><span>Due</span><span>Status</span><span>Age</span></div>
-            {issues.map((issue) => <Link className={styles.issueTableRow} href={`/admin/issues/${issue.id}`} key={issue.id}>
+            {issues.map((issue) => <Link className={styles.issueTableRow} href={routes.issue(issue.id)} key={issue.id}>
               <span className={styles.issueId}>{issue.id}</span>
               <span className={styles.issueDetail}><strong>{issue.title}</strong><small>{issue.detail}</small></span>
               <Pill className={styles[`issuePill${issue.priorityTone[0].toUpperCase()}${issue.priorityTone.slice(1)}`]}>{issue.priority}</Pill>
@@ -99,7 +101,7 @@ export default function SiteIssuesPage() {
           </section>
 
           <section className={styles.mobileIssueList} aria-label="Issues">
-            {issues.map((issue) => <Link className={styles.issueCard} href={`/admin/issues/${issue.id}`} key={issue.id}>
+            {issues.map((issue) => <Link className={styles.issueCard} href={routes.issue(issue.id)} key={issue.id}>
               <div className={styles.issueCardTop}><span className={styles.issueId}>{issue.id}</span><Pill className={styles[`issuePill${issue.priorityTone[0].toUpperCase()}${issue.priorityTone.slice(1)}`]}>{issue.priority}</Pill><Pill className={styles[`issuePill${issue.statusTone[0].toUpperCase()}${issue.statusTone.slice(1)}`]}>{issue.status}</Pill></div>
               <h2>{issue.title}</h2>
               <p>{issue.mobileDetail}</p>
@@ -109,6 +111,6 @@ export default function SiteIssuesPage() {
         </>}
       </div>
     </section>
-    <MobileFooter />
+    <MobileFooter role={role} />
   </main>;
 }

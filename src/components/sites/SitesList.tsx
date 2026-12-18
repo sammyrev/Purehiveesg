@@ -7,7 +7,8 @@ import { AdminSidebar } from "@/components/AdminSidebar";
 import DemoSkeleton from "@/components/DemoSkeleton";
 import { MobileFooter } from "@/components/MobileFooter";
 import { useDemoLoading } from "@/lib/use-demo-loading";
-import styles from "./page.module.css";
+import { siteRoutes, type SiteRole } from "./siteRoutes";
+import styles from "./SitesList.module.css";
 
 type IconName = "activity" | "alert" | "chevron-down" | "chevron-left" | "contract" | "file" | "grid" | "logout" | "message" | "more" | "settings" | "sites" | "team" | "clipboard";
 
@@ -32,11 +33,9 @@ function Icon({ name, size = 18 }: { name: IconName; size?: number }) {
   return <svg aria-hidden="true" className={styles.icon} width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">{iconPaths[name]}</svg>;
 }
 
-const filterOptions = [
-  { key: "all", label: "All sites · 12" },
-  { key: "attention", label: "Needs attention · 3" },
-  { key: "archived", label: "Archived · 1" },
-] as const;
+type FilterKey = "all" | "attention" | "archived";
+type SiteRowData = (typeof siteRows)[number];
+
 const siteRows = [
   { name: "Canary Wharf Tower", address: "25 Canada Square, E14", client: "Meridian Facilities", supervisor: "Tunde A.", initials: "TA", coverage: 84, issues: "2 open", issueTone: "warning", last: "08:42 today", tags: ["attention"] },
   { name: "Harbour Medical Centre", address: "3 Dock Rd, SE16", client: "NHS Property Services", supervisor: "Sarah M.", initials: "SM", coverage: 96, issues: "1 open", issueTone: "warning", last: "07:58 today", tags: ["attention", "healthcare"] },
@@ -47,20 +46,47 @@ const siteRows = [
   { name: "Kingsway Offices", address: "70 Kingsway, WC2", client: "Meridian Facilities", supervisor: "Tunde A.", initials: "TA", coverage: 73, issues: "1 open", issueTone: "warning", last: "2 days ago", tags: ["attention", "education"] },
 ];
 
-function SiteRow({ site }: { site: (typeof siteRows)[number] }) {
+const listConfig: Record<SiteRole, { title: string; subtitle: string; canAddSite: boolean; rows: SiteRowData[]; filters: Array<{ key: FilterKey; label: string; mobileLabel: string }> }> = {
+  admin: {
+    title: "Sites",
+    subtitle: "Buildings and locations your teams clean. Each site has its own evidence, issues and contract requirements.",
+    canAddSite: true,
+    rows: siteRows,
+    filters: [
+      { key: "all", label: "All sites · 12", mobileLabel: "All · 12" },
+      { key: "attention", label: "Needs attention · 3", mobileLabel: "Needs attention · 3" },
+      { key: "archived", label: "Archived · 1", mobileLabel: "Archived" },
+    ],
+  },
+  supervisor: {
+    title: "My sites",
+    subtitle: "The 4 sites you supervise.",
+    canAddSite: false,
+    rows: siteRows.filter((site) => site.supervisor === "Tunde A."),
+    filters: [
+      { key: "all", label: "My sites · 4", mobileLabel: "All · 4" },
+      { key: "attention", label: "Needs attention · 2", mobileLabel: "Needs attention · 2" },
+      { key: "archived", label: "Archived · 1", mobileLabel: "Archived" },
+    ],
+  },
+};
+
+function SiteRow({ site, href }: { site: SiteRowData; href: string }) {
   const content = <><div className={styles.siteCell}><span className={styles.siteIcon}><img src="/assets/dashboard/sites-building.svg" alt="" /></span><span className={styles.siteCopy}><strong>{site.name}</strong><small>{site.address}</small></span></div><span className={styles.cellText}>{site.client}</span><div className={styles.supervisorCell}><span className={styles.supervisorAvatar}>{site.initials}</span><span>{site.supervisor}</span></div><div className={styles.coverageCell}><span className={styles.progressTrack}><i className={site.coverage >= 90 ? styles.progressSuccess : site.coverage < 75 ? styles.progressDanger : styles.progressWarning} style={{ width: `${site.coverage}%` }} /></span><strong>{site.coverage}%</strong></div><div className={styles.issuesCell}>{site.issueTone === "none" ? <span className={styles.noIssues}>{site.issues}</span> : <span className={`${styles.issueBadge} ${site.issueTone === "danger" ? styles.issueBadgeDanger : styles.issueBadgeWarning}`}><img src={`/assets/dashboard/${site.issueTone === "danger" ? "sites-dot-danger.svg" : "sites-dot.svg"}`} alt="" />{site.issues}</span>}</div><span className={`${styles.cellText} ${site.last === "Yesterday" ? styles.mutedText : ""}`}>{site.last}</span><span className={styles.rowChevron}><img src="/assets/dashboard/sites-chevron-right.svg" alt="" /></span></>;
-  return site.name === "Canary Wharf Tower" ? <Link className={styles.tableRow} href="/admin/sites/canary-wharf-tower">{content}</Link> : <div className={styles.tableRow}>{content}</div>;
+  return site.name === "Canary Wharf Tower" ? <Link className={styles.tableRow} href={href}>{content}</Link> : <div className={styles.tableRow}>{content}</div>;
 }
 
-function MobileSiteCard({ site }: { site: (typeof siteRows)[number] }) {
+function MobileSiteCard({ site, href }: { site: SiteRowData; href: string }) {
   const coverageClass = site.coverage >= 90 ? styles.progressSuccess : site.coverage < 75 ? styles.progressDanger : styles.progressWarning;
   const content = <><div className={styles.mobileSiteCardTop}><span className={styles.mobileSiteIcon}><img src="/assets/dashboard/sites-building.svg" alt="" /></span><span className={styles.mobileSiteCopy}><strong>{site.name}</strong><small>{site.client} · {site.supervisor}</small></span>{site.issueTone === "none" ? <span className={styles.mobileSiteChevron}><img src="/assets/dashboard/sites-chevron-right.svg" alt="" /></span> : <span className={`${styles.mobileIssueBadge} ${site.issueTone === "danger" ? styles.issueBadgeDanger : styles.issueBadgeWarning}`}><img src={`/assets/dashboard/${site.issueTone === "danger" ? "sites-dot-danger.svg" : "sites-dot.svg"}`} alt="" />{site.issues}</span>}</div><div className={styles.mobileCoverage}><span className={styles.mobileProgressTrack}><i className={coverageClass} style={{ width: `${site.coverage}%` }} /></span><strong>{site.coverage}%</strong></div></>;
-  return site.name === "Canary Wharf Tower" ? <Link className={styles.mobileSiteCard} href="/admin/sites/canary-wharf-tower">{content}</Link> : <article className={styles.mobileSiteCard}>{content}</article>;
+  return site.name === "Canary Wharf Tower" ? <Link className={styles.mobileSiteCard} href={href}>{content}</Link> : <article className={styles.mobileSiteCard}>{content}</article>;
 }
 
-export default function SitesPage() {
+export function SitesList({ role = "admin" }: { role?: SiteRole }) {
+  const routes = siteRoutes(role);
+  const { title, subtitle, canAddSite, rows, filters: filterOptions } = listConfig[role];
   const loading = useDemoLoading();
-  const [filter, setFilter] = useState<(typeof filterOptions)[number]["key"]>("all");
+  const [filter, setFilter] = useState<FilterKey>("all");
   const [query, setQuery] = useState("");
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [openDropdown, setOpenDropdown] = useState<"siteType" | "supervisor" | null>(null);
@@ -75,12 +101,12 @@ export default function SitesPage() {
     { id: "joseph", initials: "JB", name: "Joseph Bello" },
     { id: "grace", initials: "GK", name: "Grace Kowalski" },
   ]);
-  const filteredRows = useMemo(() => siteRows.filter((site) => {
+  const filteredRows = useMemo(() => rows.filter((site) => {
     const normalizedQuery = query.trim().toLowerCase();
     const matchesQuery = !normalizedQuery || [site.name, site.address, site.client, site.supervisor].some((value) => value.toLowerCase().includes(normalizedQuery));
     const matchesFilter = filter === "all" || site.tags.includes(filter);
     return matchesQuery && matchesFilter;
-  }), [filter, query]);
+  }), [filter, query, rows]);
   const closeDrawer = () => {
     setDrawerOpen(false);
     setOpenDropdown(null);
@@ -97,13 +123,13 @@ export default function SitesPage() {
   </div>;
 
   return <main className={styles.page}>
-    <AdminSidebar />
+    <AdminSidebar role={role} />
     <section className={styles.main}>
-      <header className={styles.topbar}><p className={styles.breadcrumb}>Sites</p><label className={styles.globalSearch}><img src="/assets/dashboard/topbar-search.svg" alt="" /><input placeholder="Search sites, evidence, issues…" aria-label="Search sites, evidence, issues" /></label><button className={styles.notification} type="button" aria-label="Notifications"><img src="/assets/dashboard/topbar-bell.svg" alt="" /></button></header>
+      <header className={styles.topbar}><p className={styles.breadcrumb}>{routes.sitesLabel}</p><label className={styles.globalSearch}><img src="/assets/dashboard/topbar-search.svg" alt="" /><input placeholder="Search sites, evidence, issues…" aria-label="Search sites, evidence, issues" /></label><button className={styles.notification} type="button" aria-label="Notifications"><img src="/assets/dashboard/topbar-bell.svg" alt="" /></button></header>
       <div className={styles.content}>
         {loading ? <DemoSkeleton variant="sites" /> : <>
         <header className={styles.mobileSitesHeader}>
-          <h1>Sites</h1>
+          <h1>{title}</h1>
           <button type="button" aria-label="More site options"><Icon name="more" size={20} /></button>
         </header>
         <div className={styles.mobileSitesControls}>
@@ -119,24 +145,24 @@ export default function SitesPage() {
                 type="button"
                 onClick={() => setFilter(option.key)}
               >
-                {option.key === "all" ? "All · 12" : option.key === "attention" ? "Needs attention · 3" : option.label.split(" · ")[0]}
+                {option.mobileLabel}
               </button>
             ))}
           </div>
         </div>
         <div className={styles.mobileSiteList}>
-          {filteredRows.map((site) => <MobileSiteCard key={site.name} site={site} />)}
+          {filteredRows.map((site) => <MobileSiteCard key={site.name} site={site} href={routes.site} />)}
           {filteredRows.length === 0 ? <div className={styles.emptyState}>No sites match your search.</div> : null}
         </div>
-        <div className={styles.pageHeader}><div><h1>Sites</h1><p>Buildings and locations your teams clean. Each site has its own evidence, issues and contract requirements.</p></div><button className={styles.addButton} type="button" onClick={() => setDrawerOpen(true)}><img src="/assets/dashboard/sites-plus.svg" alt="" />Add site</button></div>
+        <div className={styles.pageHeader}><div><h1>{title}</h1><p>{subtitle}</p></div>{canAddSite ? <button className={styles.addButton} type="button" onClick={() => setDrawerOpen(true)}><img src="/assets/dashboard/sites-plus.svg" alt="" />Add site</button> : null}</div>
         <div className={styles.filters}><div className={styles.filterChips}>{filterOptions.map((option) => <button className={`${styles.filterChip} ${filter === option.key ? styles.filterChipActive : ""}`} key={option.key} type="button" onClick={() => setFilter(option.key)}>{option.label}</button>)}</div><span className={styles.filterSpacer} /><label className={styles.tableSearch}><img src="/assets/dashboard/topbar-search.svg" alt="" /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search sites" aria-label="Search sites" /></label></div>
-        <div className={styles.tableScroll}><section className={styles.tableCard}><div className={styles.tableHeader}><span>Site</span><span>Client</span><span>Supervisor</span><span>Evidence coverage</span><span>Open issues</span><span>Last evidence</span><span /></div>{filteredRows.map((site) => <SiteRow key={site.name} site={site} />)}{filteredRows.length === 0 ? <div className={styles.emptyState}>No sites match your search.</div> : null}</section></div>
+        <div className={styles.tableScroll}><section className={styles.tableCard}><div className={styles.tableHeader}><span>Site</span><span>Client</span><span>Supervisor</span><span>Evidence coverage</span><span>Open issues</span><span>Last evidence</span><span /></div>{filteredRows.map((site) => <SiteRow key={site.name} site={site} href={routes.site} />)}{filteredRows.length === 0 ? <div className={styles.emptyState}>No sites match your search.</div> : null}</section></div>
         </>}
       </div>
     </section>
-    <button className={styles.mobileAddButton} type="button" onClick={() => setDrawerOpen(true)}><img src="/assets/dashboard/sites-plus.svg" alt="" />Add site</button>
-    <MobileFooter />
-    {drawerOpen ? <div className={styles.drawerLayer}>
+    {canAddSite ? <button className={styles.mobileAddButton} type="button" onClick={() => setDrawerOpen(true)}><img src="/assets/dashboard/sites-plus.svg" alt="" />Add site</button> : null}
+    <MobileFooter role={role} />
+    {canAddSite && drawerOpen ? <div className={styles.drawerLayer}>
       <button className={styles.scrim} type="button" aria-label="Close add site drawer" onClick={closeDrawer} />
       <aside className={styles.drawer} role="dialog" aria-modal="true" aria-labelledby="add-site-title">
         <header className={styles.drawerHeader}>
