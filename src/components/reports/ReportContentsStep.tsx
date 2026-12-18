@@ -6,8 +6,9 @@ import { useRouter } from "next/navigation";
 import { AdminSidebar } from "@/components/AdminSidebar";
 import DemoSkeleton from "@/components/DemoSkeleton";
 import { useDemoLoading } from "@/lib/use-demo-loading";
-import shell from "../../../dashboard/page.module.css";
-import styles from "../page.module.css";
+import shell from "@/app/admin/dashboard/page.module.css";
+import { reportsRoot, type ReportRole } from "./reportRoutes";
+import styles from "./ReportGenerator.module.css";
 
 type IconName = "activity" | "alert" | "bell" | "check" | "chevron-down" | "chevron-left" | "clipboard" | "contract" | "file" | "grid" | "logout" | "message" | "settings" | "sites" | "team";
 
@@ -54,7 +55,8 @@ function compactPeriod(from: string, to: string) {
   return `${from}–${to}`;
 }
 
-export default function GenerateReportSelectContentsPage() {
+export function ReportContentsStep({ role = "admin" }: { role?: ReportRole }) {
+  const reportsPath = reportsRoot(role);
   const loading = useDemoLoading();
   const router = useRouter();
   const [selectedSite] = useState(() => typeof window === "undefined" ? "Canary Wharf Tower" : new URLSearchParams(window.location.search).get("site") ?? "Canary Wharf Tower");
@@ -79,12 +81,12 @@ export default function GenerateReportSelectContentsPage() {
   const contentsLabel = `${selectedSections.size} sections · ${photoSetting === "All (appendix)" ? "all photos in appendix" : photoSetting.toLowerCase() + " photos each"}`;
 
   return <main className={shell.page}>
-    <AdminSidebar />
+    <AdminSidebar role={role} />
     <section className={shell.main}>
       <header className={shell.topbar}><p className={shell.breadcrumb}>Reports / Generate report</p><label className={shell.search}><img src="/assets/dashboard/topbar-search.svg" alt="" /><input placeholder="Search sites, evidence, issues…" aria-label="Search sites, evidence, issues" /></label><button className={shell.notification} type="button" aria-label="Notifications"><img src="/assets/dashboard/topbar-bell.svg" alt="" /></button></header>
       <div className={styles.content}>
         {loading ? <DemoSkeleton variant="reportSelectContents" /> : <>
-          <header className={styles.mobileReportHeader}><button type="button" aria-label="Back to reporting period" onClick={() => router.push(`/admin/reports/new/period?site=${encodeURIComponent(selectedSite)}&contract=${encodeURIComponent(selectedContract)}&from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`)}><Icon name="chevron-left" size={18} /></button><h1>Generate report</h1><span aria-hidden="true" /></header>
+          <header className={styles.mobileReportHeader}><button type="button" aria-label="Back to reporting period" onClick={() => router.push(`${reportsPath}/new/period?site=${encodeURIComponent(selectedSite)}&contract=${encodeURIComponent(selectedContract)}&from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`)}><Icon name="chevron-left" size={18} /></button><h1>Generate report</h1><span aria-hidden="true" /></header>
           <div className={styles.mobileStepProgress}><div><strong>Contents</strong><small>Step 4 of 4</small></div><div className={styles.mobileProgressBars}><i className={styles.mobileProgressActive} /><i className={styles.mobileProgressActive} /><i className={styles.mobileProgressActive} /><i className={styles.mobileProgressActive} /></div></div>
           <div className={styles.reportLayout}>
           <nav className={styles.steps} aria-label="Report setup steps">
@@ -105,12 +107,12 @@ export default function GenerateReportSelectContentsPage() {
             })}</div>
             <div className={styles.photosGroup}><strong>Photos per requirement</strong><div className={styles.photoChipRow}>{photoOptions.map((option) => <button className={`${styles.photoChip} ${photoSetting === option ? styles.photoChipActive : ""} ${option === "None" ? styles.nonePhotoChip : ""}`} key={option} type="button" aria-pressed={photoSetting === option} onClick={() => { setPhotoSetting(option); setNotice(""); }}><span className={styles.desktopCopy}>{option}</span><span className={styles.mobileCopy}>{option === "1 sample" ? "1" : option === "Up to 4" ? "Up to 4" : option === "All (appendix)" ? "All" : option}</span></button>)}</div></div>
             <div className={styles.mobileSelectedContext}><Icon name="file" size={13} />Canary Wharf · Office cleaning · Nov 2025</div>
-            <div className={styles.contractActions}><button className={styles.backButton} type="button" onClick={() => router.push(`/admin/reports/new/period?site=${encodeURIComponent(selectedSite)}&contract=${encodeURIComponent(selectedContract)}&from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`)}>Back</button><button className={styles.previewButton} type="button" onClick={() => router.push(`/admin/reports/preview?site=${encodeURIComponent(selectedSite)}&contract=${encodeURIComponent(selectedContract)}&from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`)}>Preview report</button></div>
+            <div className={styles.contractActions}><button className={styles.backButton} type="button" onClick={() => router.push(`${reportsPath}/new/period?site=${encodeURIComponent(selectedSite)}&contract=${encodeURIComponent(selectedContract)}&from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`)}>Back</button><button className={styles.previewButton} type="button" onClick={() => router.push(`${reportsPath}/preview?site=${encodeURIComponent(selectedSite)}&contract=${encodeURIComponent(selectedContract)}&from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`)}>Preview report</button></div>
             {notice ? <p className={styles.notice} role="status">{notice}</p> : null}
           </section>
           <aside className={styles.summary}><h2>Your report</h2><SummaryRow label="Site" value={selectedSite} complete /><SummaryRow label="Contract" value={selectedContract} complete /><SummaryRow label="Period" value={compactPeriod(from, to)} complete /><SummaryRow label="Contents" value={contentsLabel} complete /></aside>
           </div>
-          <div className={styles.mobileStepFooter}><button className={styles.mobilePrimaryButton} type="button" onClick={() => router.push(`/admin/reports/preview?site=${encodeURIComponent(selectedSite)}&contract=${encodeURIComponent(selectedContract)}&from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`)}>Preview report</button></div>
+          <div className={styles.mobileStepFooter}><button className={styles.mobilePrimaryButton} type="button" onClick={() => router.push(`${reportsPath}/preview?site=${encodeURIComponent(selectedSite)}&contract=${encodeURIComponent(selectedContract)}&from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`)}>Preview report</button></div>
         </>}
       </div>
     </section>

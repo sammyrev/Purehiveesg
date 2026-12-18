@@ -6,8 +6,9 @@ import { useRouter } from "next/navigation";
 import { AdminSidebar } from "@/components/AdminSidebar";
 import DemoSkeleton from "@/components/DemoSkeleton";
 import { useDemoLoading } from "@/lib/use-demo-loading";
-import shell from "../../dashboard/page.module.css";
-import styles from "./page.module.css";
+import shell from "@/app/admin/dashboard/page.module.css";
+import { reportsRoot, type ReportRole } from "./reportRoutes";
+import styles from "./ReportPreview.module.css";
 
 type IconName = "activity" | "alert" | "bell" | "check-circle" | "chevron-down" | "chevron-left" | "chevron-right" | "clipboard" | "contract" | "copy" | "download" | "file" | "grid" | "logout" | "message" | "send" | "settings" | "sites" | "team" | "x";
 
@@ -71,7 +72,8 @@ function PhotoPlaceholder({ caption }: { caption: string }) {
   return <div className={styles.reportPhoto}><div className={styles.reportPhotoTile}><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="4" width="18" height="16" rx="2" /><circle cx="8" cy="9" r="1.5" /><path d="m5 17 4-4 3 3 3-4 4 5" /></svg></div><p>{caption}</p></div>;
 }
 
-export default function ReportPreviewPage() {
+export function ReportPreview({ role = "admin" }: { role?: ReportRole }) {
+  const reportsPath = reportsRoot(role);
   const loading = useDemoLoading();
   const router = useRouter();
   const [page, setPage] = useState(1);
@@ -85,7 +87,7 @@ export default function ReportPreviewPage() {
   const [to] = useState(() => typeof window === "undefined" ? "30 Nov 2025" : new URLSearchParams(window.location.search).get("to") ?? "30 Nov 2025");
   const period = compactPeriod(from, to);
 
-  const editOptions = () => router.push(`/admin/reports/new/contents?site=${encodeURIComponent(selectedSite)}&contract=${encodeURIComponent(selectedContract)}&from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`);
+  const editOptions = () => router.push(`${reportsPath}/new/contents?site=${encodeURIComponent(selectedSite)}&contract=${encodeURIComponent(selectedContract)}&from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`);
   const copyShareLink = async () => {
     if (navigator.clipboard) await navigator.clipboard.writeText(window.location.href);
     setNotice("Secure share link copied.");
@@ -97,7 +99,7 @@ export default function ReportPreviewPage() {
   const sendToClient = () => setNotice(`Report sent to ${clientEmail}.`);
 
   return <main className={shell.page}>
-    <AdminSidebar />
+    <AdminSidebar role={role} />
     <section className={shell.main}>
       <header className={shell.topbar}><p className={shell.breadcrumb}>Reports / Preview report</p><label className={shell.search}><img src="/assets/dashboard/topbar-search.svg" alt="" /><input placeholder="Search sites, evidence, issues…" aria-label="Search sites, evidence, issues" /></label><button className={shell.notification} type="button" aria-label="Notifications"><img src="/assets/dashboard/topbar-bell.svg" alt="" /></button></header>
       <div className={styles.content}>

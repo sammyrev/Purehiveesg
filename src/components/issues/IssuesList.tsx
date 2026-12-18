@@ -6,8 +6,9 @@ import { AdminSidebar } from "@/components/AdminSidebar";
 import DemoSkeleton from "@/components/DemoSkeleton";
 import { MobileFooter } from "@/components/MobileFooter";
 import { useDemoLoading } from "@/lib/use-demo-loading";
-import shell from "../dashboard/page.module.css";
-import styles from "./page.module.css";
+import shell from "@/app/admin/dashboard/page.module.css";
+import { issueRoutes, type IssueRole } from "./issueRoutes";
+import styles from "./IssuesList.module.css";
 
 type IconName = "activity" | "alert" | "bell" | "chevron-down" | "clipboard" | "contract" | "export" | "file" | "grid" | "logout" | "message" | "more" | "plus" | "search" | "settings" | "sites" | "team" | "unassigned";
 
@@ -100,7 +101,8 @@ const filterFromParam = (value: string | null): IssueFilter => {
   return "active";
 };
 
-export default function IssuesPage() {
+export function IssuesList({ role = "admin" }: { role?: IssueRole }) {
+  const routes = issueRoutes(role);
   const loading = useDemoLoading();
   const [activeFilter, setActiveFilter] = useState<IssueFilter>("active");
   const [siteFilter, setSiteFilter] = useState("All sites");
@@ -149,7 +151,7 @@ export default function IssuesPage() {
   </div>;
 
   return <main className={shell.page}>
-    <AdminSidebar />
+    <AdminSidebar role={role} />
     <section className={shell.main}>
       <header className={shell.topbar}><p className={shell.breadcrumb}>Issues</p><label className={shell.search}><Icon name="search" size={17} /><input placeholder="Search sites, evidence, issues…" aria-label="Search sites, evidence, issues" /></label><button className={shell.notification} type="button" aria-label="Notifications"><Icon name="bell" size={18} /></button></header>
       <div className={styles.content}>
@@ -207,7 +209,7 @@ export default function IssuesPage() {
               <span className={styles.ageCell}>Age</span>
             </div>
             {visibleIssues.map((issue) => (
-              <Link className={styles.issueTableRow} href={`/admin/issues/${issue.id}`} key={issue.id}>
+              <Link className={styles.issueTableRow} href={routes.issue(issue.id)} key={issue.id}>
                 <span className={styles.idCell}>{issue.id}</span>
                 <span className={styles.issueCell}><span className={styles.issueCopy}><strong>{issue.title}</strong><small>{issue.location}</small></span></span>
                 <span className={styles.priorityCell}><Badge tone={`priority-${issue.priority.toLowerCase()}`}>{issue.priority}</Badge></span>
@@ -222,7 +224,7 @@ export default function IssuesPage() {
 
           <div className={styles.mobileIssueList}>
             {visibleIssues.map((issue) => (
-              <Link className={styles.mobileIssueCard} href={`/admin/issues/${issue.id}`} key={`mobile-${issue.id}`}>
+              <Link className={styles.mobileIssueCard} href={routes.issue(issue.id)} key={`mobile-${issue.id}`}>
                 <div className={styles.mobileIssueMeta}>
                   <span className={styles.mobileIssueId}>{issue.id}</span>
                   <Badge tone={`priority-${issue.priority.toLowerCase()}`}>{issue.priority}</Badge>
@@ -247,6 +249,6 @@ export default function IssuesPage() {
         </>}
       </div>
     </section>
-    <MobileFooter />
+    <MobileFooter role={role} />
   </main>;
 }

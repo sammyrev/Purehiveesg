@@ -7,8 +7,9 @@ import { Fragment, useCallback, useEffect, useState, type ReactNode } from "reac
 import { AdminSidebar } from "@/components/AdminSidebar";
 import DemoSkeleton from "@/components/DemoSkeleton";
 import { useDemoLoading } from "@/lib/use-demo-loading";
-import shell from "../../dashboard/page.module.css";
-import styles from "./page.module.css";
+import shell from "@/app/admin/dashboard/page.module.css";
+import { issueRoutes, type IssueRole } from "./issueRoutes";
+import styles from "./IssueDetail.module.css";
 
 type IconName = "activity" | "alert" | "bell" | "camera" | "check" | "chevron-down" | "chevron-left" | "chevron-right" | "clipboard" | "close" | "contract" | "edit" | "file" | "grid" | "image" | "logout" | "message" | "more" | "refresh" | "settings" | "sites" | "team" | "users";
 
@@ -149,7 +150,8 @@ function EvidenceImage({ src, alt, label, size = "original", onClick }: { src: s
   return <div className={`${styles.evidenceImageWrap} ${size === "resolution" ? styles.resolutionImageWrap : ""}`}><button className={styles.evidenceImageButton} type="button" aria-label={`View ${alt} in full size`} onClick={onClick}><img className={`${styles.evidenceImage} ${size === "resolution" ? styles.resolutionImage : ""}`} src={src} alt={alt} /></button>{label ? <span>{label}</span> : null}</div>;
 }
 
-export default function IssueDetailPage() {
+export function IssueDetail({ role = "admin" }: { role?: IssueRole }) {
+  const routes = issueRoutes(role);
   const loading = useDemoLoading();
   const params = useParams<{ issueId?: string }>();
   const issueId = params?.issueId ?? "IS-0317";
@@ -201,13 +203,13 @@ export default function IssueDetailPage() {
   }, [assignModalOpen, menuOpen]);
 
   return <main className={shell.page}>
-    <AdminSidebar />
+    <AdminSidebar role={role} />
     <section className={shell.main}>
       <header className={shell.topbar}><p className={shell.breadcrumb}>Issues / {issueId}</p><label className={shell.search}><img src="/assets/dashboard/topbar-search.svg" alt="" /><input placeholder="Search sites, evidence, issues…" aria-label="Search sites, evidence, issues" /></label><button className={shell.notification} type="button" aria-label="Notifications"><img src="/assets/dashboard/topbar-bell.svg" alt="" /></button></header>
       <div className={styles.content}>
         {loading ? <DemoSkeleton variant="issueDetail" /> : <>
           <header className={styles.mobileIssueTop}>
-            <Link className={styles.mobileBack} href="/admin/issues" aria-label="Back to issues">
+            <Link className={styles.mobileBack} href={routes.issues} aria-label="Back to issues">
               <Icon name="chevron-left" size={20} />
             </Link>
             <h1>{issueId}</h1>
@@ -240,7 +242,7 @@ export default function IssueDetailPage() {
           </header>
           {menuOpen ? <button className={styles.mobileMoreScrim} type="button" aria-label="Close menu" onClick={() => setMenuOpen(false)} /> : null}
 
-          <div className={styles.breadcrumbRow}><Link href="/admin/issues">Issues</Link><Icon name="chevron-right" size={14} /><span>{issueId}</span></div>
+          <div className={styles.breadcrumbRow}><Link href={routes.issues}>Issues</Link><Icon name="chevron-right" size={14} /><span>{issueId}</span></div>
           <div className={styles.issueHeader}>
             <div className={styles.issueHeaderCopy}>
               <h1 className={styles.issueTitle}>{issue.title}</h1>

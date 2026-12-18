@@ -7,8 +7,9 @@ import { AdminSidebar } from "@/components/AdminSidebar";
 import DemoSkeleton from "@/components/DemoSkeleton";
 import { MobileFooter } from "@/components/MobileFooter";
 import { useDemoLoading } from "@/lib/use-demo-loading";
-import shell from "../dashboard/page.module.css";
-import styles from "./page.module.css";
+import shell from "@/app/admin/dashboard/page.module.css";
+import { reportsRoot, type ReportRole } from "./reportRoutes";
+import styles from "./ReportsList.module.css";
 
 type IconName = "activity" | "alert" | "bell" | "calendar" | "chevron-down" | "contract" | "download" | "file" | "grid" | "logout" | "message" | "more" | "plus" | "settings" | "sites" | "team" | "clipboard";
 
@@ -61,7 +62,8 @@ const reports: ReportRow[] = [
   { id: "weekly-snapshot", title: "Weekly snapshot — w/c 1 Dec", subtitle: "Office cleaning 2025–27 · Meridian", mobileTitle: "Weekly snapshot — w/c 1 Dec", mobileMeta: "Meridian · Today", sites: "Canary Wharf", period: "1–7 Dec 2025", initials: "TA", created: "Today", status: "Draft", filter: "drafts" },
 ];
 
-export default function ReportsPage() {
+export function ReportsList({ role = "admin" }: { role?: ReportRole }) {
+  const reportsPath = reportsRoot(role);
   const loading = useDemoLoading();
   const [filter, setFilter] = useState<ReportFilter>("all");
   const [openMenu, setOpenMenu] = useState<string | null>(null);
@@ -87,13 +89,13 @@ export default function ReportsPage() {
   const visibleReports = useMemo(() => filter === "all" ? reports : reports.filter((report) => report.filter === filter), [filter]);
 
   return <main className={shell.page}>
-    <AdminSidebar />
+    <AdminSidebar role={role} />
     <section className={shell.main}>
       <header className={shell.topbar}><p className={shell.breadcrumb}>Reports</p><label className={shell.search}><img src="/assets/dashboard/topbar-search.svg" alt="" /><input placeholder="Search sites, evidence, issues…" aria-label="Search sites, evidence, issues" /></label><button className={shell.notification} type="button" aria-label="Notifications"><img src="/assets/dashboard/topbar-bell.svg" alt="" /></button></header>
       <div className={styles.content}>
         {loading ? <DemoSkeleton variant="reports" /> : <>
           <header className={styles.mobileReportsHeader}><span aria-hidden="true" /><h1>Reports</h1><button type="button" aria-label="More report options"><Icon name="more" size={20} /></button></header>
-          <div className={styles.pageHeader}><div><h1>Reports</h1><p>Client-ready evidence packs built from verified records.</p></div><Link className={styles.generateButton} href="/admin/reports/new"><Icon name="plus" size={16} />Generate report</Link></div>
+          <div className={styles.pageHeader}><div><h1>Reports</h1><p>Client-ready evidence packs built from verified records.</p></div><Link className={styles.generateButton} href={`${reportsPath}/new`}><Icon name="plus" size={16} />Generate report</Link></div>
           <section className={styles.dueSoon}><span className={styles.sectionLabel}>Due soon</span><div className={styles.dueGrid}>{dueSoon.map((report) => <article className={`${styles.dueCard} ${report.tone === "urgent" ? styles.dueCardUrgent : ""}`} key={report.title}><span className={`${styles.dueIcon} ${report.tone === "urgent" ? styles.dueIconUrgent : ""}`}><Icon name="calendar" size={17} /></span><div className={styles.dueCopy}><strong>{report.title}</strong><small className={styles.desktopDueMeta}>{report.client} · {report.due}</small><small className={styles.mobileDueMeta}>{report.mobileMeta}</small></div><div className={styles.dueReady}><strong>{report.ready}</strong><small>ready</small></div><button className={styles.buildButton} type="button" onClick={() => showNotice(`Building ${report.title}.`)}>Build</button></article>)}</div></section>
           <div className={styles.filters}>{filters.map((item) => <button className={`${styles.filterChip} ${filter === item.key ? styles.filterChipActive : ""}`} type="button" key={item.key} onClick={() => setFilter(item.key)}>{item.label}</button>)}</div>
           {notice ? <div className={styles.notice} role="status">{notice}</div> : null}
@@ -102,7 +104,7 @@ export default function ReportsPage() {
         </>}
       </div>
     </section>
-    <Link className={styles.mobileGenerateButton} href="/admin/reports/new"><Icon name="plus" size={15} />Generate report</Link>
-    <MobileFooter />
+    <Link className={styles.mobileGenerateButton} href={`${reportsPath}/new`}><Icon name="plus" size={15} />Generate report</Link>
+    <MobileFooter role={role} />
   </main>;
 }

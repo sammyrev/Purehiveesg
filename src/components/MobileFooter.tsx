@@ -60,13 +60,13 @@ function tabForPath(pathname: string, tabs: typeof adminTabs): MobileFooterTab {
   return match?.id ?? "more";
 }
 
-export function MobileFooter({ role = "admin" }: { role?: "admin" | "supervisor" }) {
+export function MobileFooter({ role = "admin", activeTab }: { role?: "admin" | "supervisor"; activeTab?: MobileFooterTab }) {
   const tabs = role === "supervisor" ? supervisorTabs : adminTabs;
-  const activeTab = tabForPath(usePathname() ?? "", tabs);
+  const currentTab = activeTab ?? tabForPath(usePathname() ?? "", tabs);
   return (
     <nav className={`${styles.nav} ${role === "supervisor" ? styles.supervisorNav : ""}`} aria-label="Primary mobile navigation">
       {tabs.map((tab) => {
-        const className = `${styles.item}${activeTab === tab.id ? ` ${styles.active}` : ""}`;
+        const className = `${styles.item}${currentTab === tab.id ? ` ${styles.active}` : ""}`;
         const content: ReactNode = (
           <>
             <FooterIcon name={tab.icon} />
@@ -75,7 +75,7 @@ export function MobileFooter({ role = "admin" }: { role?: "admin" | "supervisor"
         );
         if (tab.href) {
           return (
-            <Link className={className} href={tab.href} key={tab.id} aria-current={activeTab === tab.id ? "page" : undefined}>
+            <Link className={className} href={tab.href} key={tab.id} aria-current={currentTab === tab.id ? "page" : undefined}>
               {content}
             </Link>
           );

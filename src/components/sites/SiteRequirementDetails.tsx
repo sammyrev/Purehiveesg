@@ -2,7 +2,8 @@
 "use client";
 
 import Link from "next/link";
-import { useState, type ReactNode } from "react";
+import { useRouter } from "next/navigation";
+import { useState, type MouseEvent, type ReactNode } from "react";
 import { AdminSidebar } from "@/components/AdminSidebar";
 import DemoSkeleton from "@/components/DemoSkeleton";
 import { MobileFooter } from "@/components/MobileFooter";
@@ -11,9 +12,10 @@ import shell from "@/app/admin/dashboard/page.module.css";
 import { siteRoutes, type SiteRole } from "./siteRoutes";
 import styles from "./SiteRequirementDetails.module.css";
 
-type IconName = "checklist" | "image" | "edit" | "chevron-left" | "more";
+type IconName = "alert" | "checklist" | "image" | "edit" | "chevron-left" | "more";
 
 const iconPaths: Record<IconName, ReactNode> = {
+  alert: <path d="M12 4 3 20h18L12 4Zm0 6v4m0 3h.01" />,
   checklist: <path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01" />,
   image: <path d="M4 5h16v14H4V5Zm2 11 3-3 2 2 3-4 4 5M9 9h.01" />,
   edit: <path d="m4 17 9-9 4 4-9 9H4v-4Zm8-8 2-2a2.8 2.8 0 1 1 4 4l-2 2" />,
@@ -33,10 +35,10 @@ const calendarDays: { day: number; status: DayStatus }[] = Array.from({ length: 
 
 const linkedEvidence = [
   { day: "Fri 5 Dec", id: "EV-20455", detail: "4 photos · checklist 8/8", mobileDetail: "Joseph B. · 09:10", initials: "JB", person: "Joseph Bello", time: "09:10", verifiedBy: "—", status: "Pending", tone: "pending" },
-  { day: "Thu 4 Dec", id: "EV-20431", detail: "4 photos · checklist 8/8", mobileDetail: "Joseph B. · Tunde A.", initials: "JB", person: "Joseph Bello", time: "08:55", verifiedBy: "Tunde A.", status: "Verified", tone: "verified" },
+  { day: "Thu 4 Dec", id: "EV-20431", detail: "4 photos · checklist 8/8", mobileDetail: "Joseph B. · ✓ Tunde A.", initials: "JB", person: "Joseph Bello", time: "08:55", verifiedBy: "Tunde A.", status: "Verified", tone: "verified" },
   { day: "Wed 3 Dec", id: "", detail: "", mobileDetail: "Nothing recorded", initials: "", person: "—", time: "—", verifiedBy: "—", status: "Missing", tone: "missing" },
-  { day: "Tue 2 Dec", id: "EV-20388", detail: "4 photos · checklist 8/8", mobileDetail: "Grace K. · Tunde A.", initials: "GK", person: "Grace Kowalski", time: "09:02", verifiedBy: "Tunde A.", status: "Verified", tone: "verified" },
-  { day: "Mon 1 Dec", id: "EV-20361", detail: "4 photos · checklist 8/8", mobileDetail: "Joseph B. · Tunde A.", initials: "JB", person: "Joseph Bello", time: "08:47", verifiedBy: "Tunde A.", status: "Verified", tone: "verified" },
+  { day: "Tue 2 Dec", id: "EV-20388", detail: "4 photos · checklist 8/8", mobileDetail: "Grace K. · ✓ Tunde A.", initials: "GK", person: "Grace Kowalski", time: "09:02", verifiedBy: "Tunde A.", status: "Verified", tone: "verified" },
+  { day: "Mon 1 Dec", id: "EV-20361", detail: "4 photos · checklist 8/8", mobileDetail: "Joseph B. · ✓ Tunde A.", initials: "JB", person: "Joseph Bello", time: "08:47", verifiedBy: "Tunde A.", status: "Verified", tone: "verified" },
 ] as const;
 
 function PhotoThumb() {
@@ -55,20 +57,27 @@ function RequirementDetails({ role }: { role: SiteRole }) {
   const routes = siteRoutes(role);
   const [site, setSite] = useState<"Canary Wharf" | "Kingsway">("Canary Wharf");
   const [selectedDay, setSelectedDay] = useState(3);
+  const router = useRouter();
+  const goBack = (event: MouseEvent<HTMLAnchorElement>) => {
+    if (window.history.length <= 1) return;
+    event.preventDefault();
+    router.back();
+  };
 
   return <div className={styles.detailsView}>
     <header className={styles.detailsHeader}>
       <div className={styles.mobileRequirementHeader}>
-        <Link className={styles.mobileBack} href={routes.siteRequirements} aria-label="Back to contract requirements"><Icon name="chevron-left" size={20} /></Link>
+        <Link className={styles.mobileBack} href={routes.siteRequirements} aria-label="Back to contract requirements" onClick={goBack}><Icon name="chevron-left" size={20} /></Link>
         <strong>Requirement 2.1</strong>
         <button className={styles.mobileMore} type="button" aria-label="More requirement options"><Icon name="more" size={18} /></button>
       </div>
       <div className={styles.detailsIdentity}>
+        <Link className={styles.backButton} href={routes.siteRequirements} aria-label="Back" onClick={goBack}><Icon name="chevron-left" size={20} /></Link>
         <span className={styles.requirementIcon}><Icon name="checklist" size={26} /></span>
         <div>
           <div className={styles.detailsTitleRow}><h1>Daily washroom inspection</h1><span className={styles.partialBadge}><i />Partial</span></div>
           <p>Ref 2.1 · Office cleaning 2025–27 · Daily, Mon–Fri · Photo + checklist + supervisor sign-off</p>
-          <div className={styles.mobileRequirementMeta}><span className={styles.partialBadge}><i />Partial</span><span>• Mon–Fri</span></div>
+          <div className={styles.mobileRequirementMeta}><span className={styles.partialBadge}><i />Partial</span><span><i />Mon–Fri</span></div>
         </div>
       </div>
       {role === "admin" ? <Link className={styles.editRequirement} href={routes.siteRequirements}><Icon name="edit" size={18} />Edit requirement</Link> : null}
@@ -94,7 +103,7 @@ function RequirementDetails({ role }: { role: SiteRole }) {
         </div>
         <div className={styles.mobileEvidenceList}>
           {linkedEvidence.slice(0, 3).map((item) => <article className={styles.mobileEvidenceRow} key={item.day}>
-            <span className={`${styles.mobileEvidenceIcon} ${item.tone === "missing" ? styles.mobileEvidenceMissing : ""}`}>{item.id ? <PhotoThumb /> : <span className={styles.missingIcon}>!</span>}</span>
+            <span className={`${styles.mobileEvidenceIcon} ${item.tone === "missing" ? styles.mobileEvidenceMissing : ""}`}>{item.id ? <PhotoThumb /> : <Icon name="alert" size={24} />}</span>
             <span className={styles.mobileEvidenceCopy}><strong>{item.day}{item.id ? ` · ${item.id}` : ""}</strong><small>{item.mobileDetail}</small></span>
             <StatusBadge label={item.status} tone={item.tone} />
           </article>)}
@@ -122,6 +131,6 @@ export function SiteRequirementDetails({ role = "admin" }: { role?: SiteRole }) 
       <header className={shell.topbar}><p className={shell.breadcrumb}>{routes.sitesLabel} / Canary Wharf Tower / Requirement 2.1</p><label className={shell.search}><img src="/assets/dashboard/topbar-search.svg" alt="" /><input placeholder="Search sites, evidence, issues…" aria-label="Search sites, evidence, issues" /></label><button className={shell.notification} type="button" aria-label="Notifications"><img src="/assets/dashboard/topbar-bell.svg" alt="" /></button></header>
       <div className={styles.content}>{loading ? <DemoSkeleton variant="requirementDetail" /> : <RequirementDetails role={role} />}</div>
     </section>
-    <MobileFooter role={role} />
+    <MobileFooter role={role} activeTab="more" />
   </main>;
 }

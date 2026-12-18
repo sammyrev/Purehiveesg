@@ -6,8 +6,9 @@ import { useRouter } from "next/navigation";
 import { AdminSidebar } from "@/components/AdminSidebar";
 import DemoSkeleton from "@/components/DemoSkeleton";
 import { useDemoLoading } from "@/lib/use-demo-loading";
-import shell from "../../../dashboard/page.module.css";
-import styles from "../page.module.css";
+import shell from "@/app/admin/dashboard/page.module.css";
+import { reportsRoot, type ReportRole } from "./reportRoutes";
+import styles from "./ReportGenerator.module.css";
 
 type IconName = "activity" | "alert" | "bell" | "check" | "chevron-down" | "chevron-left" | "clipboard" | "contract" | "file" | "grid" | "logout" | "message" | "settings" | "sites" | "team";
 
@@ -42,7 +43,8 @@ function SummaryRow({ label, value, complete }: { label: string; value: string; 
   return <div className={styles.summaryRow}><span className={`${styles.summaryMark} ${complete ? styles.summaryMarkComplete : ""}`}>{complete ? <Icon name="check" size={12} /> : null}</span><span className={styles.summaryCopy}><small>{label}</small><strong className={!complete ? styles.summaryMuted : ""}>{value}</strong></span></div>;
 }
 
-export default function GenerateReportSelectContractPage() {
+export function ReportContractStep({ role = "admin" }: { role?: ReportRole }) {
+  const reportsPath = reportsRoot(role);
   const loading = useDemoLoading();
   const router = useRouter();
   const [selectedSite] = useState(() => typeof window === "undefined" ? "Canary Wharf Tower" : new URLSearchParams(window.location.search).get("site") ?? "Canary Wharf Tower");
@@ -50,16 +52,16 @@ export default function GenerateReportSelectContractPage() {
   const [notice, setNotice] = useState("");
 
   const continueToNextStep = () => {
-    router.push(`/admin/reports/new/period?site=${encodeURIComponent(selectedSite)}&contract=${encodeURIComponent(selectedContract)}`);
+    router.push(`${reportsPath}/new/period?site=${encodeURIComponent(selectedSite)}&contract=${encodeURIComponent(selectedContract)}`);
   };
 
   return <main className={shell.page}>
-    <AdminSidebar />
+    <AdminSidebar role={role} />
     <section className={shell.main}>
       <header className={shell.topbar}><p className={shell.breadcrumb}>Reports / Generate report</p><label className={shell.search}><img src="/assets/dashboard/topbar-search.svg" alt="" /><input placeholder="Search sites, evidence, issues…" aria-label="Search sites, evidence, issues" /></label><button className={shell.notification} type="button" aria-label="Notifications"><img src="/assets/dashboard/topbar-bell.svg" alt="" /></button></header>
       <div className={styles.content}>
         {loading ? <DemoSkeleton variant="reportSelectContract" /> : <>
-          <header className={styles.mobileReportHeader}><button type="button" aria-label="Back to site selection" onClick={() => router.push(`/admin/reports/new?site=${encodeURIComponent(selectedSite)}`)}><Icon name="chevron-left" size={18} /></button><h1>Generate report</h1><span aria-hidden="true" /></header>
+          <header className={styles.mobileReportHeader}><button type="button" aria-label="Back to site selection" onClick={() => router.push(`${reportsPath}/new?site=${encodeURIComponent(selectedSite)}`)}><Icon name="chevron-left" size={18} /></button><h1>Generate report</h1><span aria-hidden="true" /></header>
           <div className={styles.mobileStepProgress}><div><strong>Contract</strong><small>Step 2 of 4</small></div><div className={styles.mobileProgressBars}><i className={styles.mobileProgressActive} /><i className={styles.mobileProgressActive} /><i /><i /></div></div>
           <div className={styles.reportLayout}>
           <nav className={styles.steps} aria-label="Report setup steps">
@@ -74,7 +76,7 @@ export default function GenerateReportSelectContractPage() {
               {contractOptions.map((contract) => <button className={`${styles.option} ${selectedContract === contract.name ? styles.optionSelected : ""}`} key={contract.name} type="button" role="radio" aria-checked={selectedContract === contract.name} onClick={() => { setSelectedContract(contract.name); setNotice(""); }}><span className={`${styles.radio} ${selectedContract === contract.name ? styles.radioSelected : ""}`}>{selectedContract === contract.name ? <i /> : null}</span><span className={styles.optionCopy}><strong>{contract.name}</strong><small><span className={styles.desktopCopy}>{contract.detail}</span><span className={styles.mobileCopy}>{contract.name === "Office cleaning 2025–27" ? "MF-2025-014 · 8 requirements" : "MF-2025-022 · 3 requirements"}</span></small></span></button>)}
             </div>
             <div className={styles.mobileSelectedContext}><Icon name="file" size={13} />{selectedSite}</div>
-            <div className={styles.contractActions}><button className={styles.backButton} type="button" onClick={() => router.push(`/admin/reports/new?site=${encodeURIComponent(selectedSite)}`)}>Back</button><button className={styles.continueButton} type="button" onClick={continueToNextStep}>Continue</button></div>
+            <div className={styles.contractActions}><button className={styles.backButton} type="button" onClick={() => router.push(`${reportsPath}/new?site=${encodeURIComponent(selectedSite)}`)}>Back</button><button className={styles.continueButton} type="button" onClick={continueToNextStep}>Continue</button></div>
             {notice ? <p className={styles.notice} role="status">{notice}</p> : null}
           </section>
           <aside className={styles.summary}><h2>Your report</h2><SummaryRow label="Site" value={selectedSite} complete /><SummaryRow label="Contract" value={selectedContract} complete /><SummaryRow label="Period" value="Not chosen" /><SummaryRow label="Contents" value="Not chosen" /></aside>

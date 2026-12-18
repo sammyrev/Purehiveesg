@@ -6,8 +6,9 @@ import { useState, type ReactNode } from "react";
 import { AdminSidebar } from "@/components/AdminSidebar";
 import DemoSkeleton from "@/components/DemoSkeleton";
 import { useDemoLoading } from "@/lib/use-demo-loading";
-import shell from "../../dashboard/page.module.css";
-import styles from "./page.module.css";
+import shell from "@/app/admin/dashboard/page.module.css";
+import { reportsRoot, type ReportRole } from "./reportRoutes";
+import styles from "./ReportGenerator.module.css";
 
 type IconName = "activity" | "alert" | "bell" | "check" | "chevron-down" | "chevron-left" | "clipboard" | "contract" | "file" | "grid" | "logout" | "message" | "search" | "settings" | "sites" | "team";
 
@@ -46,22 +47,23 @@ function SummaryRow({ label, value, complete }: { label: string; value: string; 
   return <div className={styles.summaryRow}><span className={`${styles.summaryMark} ${complete ? styles.summaryMarkComplete : ""}`}>{complete ? <Icon name="check" size={12} /> : null}</span><span className={styles.summaryCopy}><small>{label}</small><strong className={!complete ? styles.summaryMuted : ""}>{value}</strong></span></div>;
 }
 
-export default function GenerateReportSelectSitePage() {
+export function ReportSiteStep({ role = "admin" }: { role?: ReportRole }) {
+  const reportsPath = reportsRoot(role);
   const loading = useDemoLoading();
   const router = useRouter();
   const [selectedSite, setSelectedSite] = useState("Canary Wharf Tower");
 
   const continueToNextStep = () => {
-    router.push(`/admin/reports/new/contract?site=${encodeURIComponent(selectedSite)}`);
+    router.push(`${reportsPath}/new/contract?site=${encodeURIComponent(selectedSite)}`);
   };
 
   return <main className={shell.page}>
-    <AdminSidebar />
+    <AdminSidebar role={role} />
     <section className={shell.main}>
       <header className={shell.topbar}><p className={shell.breadcrumb}>Reports / Generate report</p><label className={shell.search}><img src="/assets/dashboard/topbar-search.svg" alt="" /><input placeholder="Search sites, evidence, issues…" aria-label="Search sites, evidence, issues" /></label><button className={shell.notification} type="button" aria-label="Notifications"><img src="/assets/dashboard/topbar-bell.svg" alt="" /></button></header>
       <div className={styles.content}>
         {loading ? <DemoSkeleton variant="reportSelectSite" /> : <>
-          <header className={styles.mobileReportHeader}><button type="button" aria-label="Back to Reports" onClick={() => router.push("/admin/reports")}><Icon name="chevron-left" size={18} /></button><h1>Generate report</h1><span aria-hidden="true" /></header>
+          <header className={styles.mobileReportHeader}><button type="button" aria-label="Back to Reports" onClick={() => router.push(reportsPath)}><Icon name="chevron-left" size={18} /></button><h1>Generate report</h1><span aria-hidden="true" /></header>
           <div className={styles.mobileStepProgress}><div><strong>Site</strong><small>Step 1 of 4</small></div><div className={styles.mobileProgressBars}><i className={styles.mobileProgressActive} /><i /><i /><i /></div></div>
           <div className={styles.reportLayout}>
           <nav className={styles.steps} aria-label="Report setup steps">

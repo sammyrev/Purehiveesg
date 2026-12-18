@@ -2,6 +2,9 @@
 .detailsView { display: flex; min-width: 0; flex-direction: column; gap: 24px; }
 .detailsHeader { display: flex; min-width: 0; align-items: center; justify-content: space-between; gap: 24px; }
 .detailsIdentity { display: flex; min-width: 0; align-items: center; gap: 16px; }
+.backButton { display: inline-flex; width: 40px; height: 40px; flex: 0 0 40px; align-items: center; justify-content: center; border: 1px solid #e4e2eb; border-radius: 999px; background: #fff; color: #120048; text-decoration: none; transition: background-color 140ms ease; }
+.backButton:hover { background: #f8f6f4; }
+.backButton:focus-visible { outline: 2px solid #407bff; outline-offset: 2px; }
 .requirementIcon { display: inline-flex; width: 56px; height: 56px; flex: 0 0 56px; align-items: center; justify-content: center; border-radius: 16px; background: #eff4ff; color: #407bff; }
 .detailsIdentity > div { min-width: 0; }
 .detailsTitleRow { display: flex; min-width: 0; align-items: center; gap: 10px; }
@@ -80,44 +83,51 @@
 }
 
 @media (max-width: 620px) {
-  .content { gap: 16px; padding: 0 16px calc(96px + env(safe-area-inset-bottom)); }
+  .content { gap: 16px; overflow-x: hidden; padding: 0 16px calc(96px + env(safe-area-inset-bottom)); }
   .detailsView { gap: 16px; }
-  .mobileRequirementHeader { display: grid; grid-template-columns: 36px minmax(0, 1fr) 36px; align-items: center; gap: 8px; padding-top: 24px; }
-  .mobileRequirementHeader strong { color: #120048; font-size: 12px; font-weight: 600; line-height: 16px; text-align: center; }
+  .mobileRequirementHeader { display: grid; width: 100%; grid-template-columns: 36px minmax(0, 1fr) 36px; align-items: center; gap: 8px; padding-top: 24px; }
+  .mobileRequirementHeader strong { color: #120048; font-family: "Bricolage Grotesque", "Helvetica Neue", Helvetica, Arial, sans-serif; font-size: 16px; font-weight: 500; letter-spacing: -0.2px; line-height: 22px; text-align: center; }
   .mobileBack, .mobileMore { display: inline-flex; width: 36px; height: 36px; align-items: center; justify-content: center; padding: 0; border: 1px solid #e4e2eb; border-radius: 999px; background: #fff; color: #120048; text-decoration: none; }
   .mobileMore { border: 0; background: transparent; color: #55516a; cursor: pointer; }
   .detailsHeader { gap: 10px; }
   .detailsIdentity { display: block; }
-  .requirementIcon, .detailsIdentity p, .editRequirement, .coverageHeader { display: none; }
+  .backButton, .requirementIcon, .detailsIdentity p, .editRequirement, .coverageHeader { display: none; }
   .detailsTitleRow { display: block; }
-  .detailsTitleRow h1 { overflow: visible; font-family: "Bricolage Grotesque", "Helvetica Neue", Helvetica, Arial, sans-serif; font-size: 16px; font-weight: 500; letter-spacing: -0.2px; line-height: 22px; white-space: normal; }
+  .detailsTitleRow h1 { overflow: visible; font-family: "Bricolage Grotesque", "Helvetica Neue", Helvetica, Arial, sans-serif; font-size: 22px; font-weight: 500; letter-spacing: -0.3px; line-height: 28px; white-space: normal; }
   .detailsTitleRow > .partialBadge { display: none; }
-  .mobileRequirementMeta { display: flex; align-items: center; gap: 12px; margin-top: 6px; color: #55516a; font-size: 10px; line-height: 14px; }
-  .mobileRequirementMeta .partialBadge { display: inline-flex; height: 20px; padding: 0 8px; font-size: 10px; line-height: 14px; }
-  .mobileRequirementMeta .partialBadge i { width: 5px; height: 5px; }
-  .coverageCard { height: auto; padding: 10px 9px 12px; border-radius: 14px; }
-  .weekdays { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; margin-bottom: 4px; color: #8b879a; font-size: 9px; line-height: 12px; text-align: center; }
-  .calendar { grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; height: auto; margin-top: 0; }
-  .calendarDay { height: 26px; gap: 2px; }
-  .calendarDay > span { height: 22px; border-radius: 4px; }
-  .calendarDay small { font-size: 8px; line-height: 10px; }
+  .mobileRequirementMeta { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
+  .mobileRequirementMeta > span:not(.partialBadge) { display: inline-flex; height: 24px; align-items: center; gap: 6px; padding: 0 10px; border-radius: 999px; background: #f3f2f6; color: #55516a; font-size: 12px; font-weight: 500; line-height: 16px; }
+  .mobileRequirementMeta > span:not(.partialBadge) i { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+  .mobileRequirementMeta .partialBadge { display: inline-flex; height: 24px; padding: 0 10px; font-size: 12px; line-height: 16px; }
+  .mobileRequirementMeta .partialBadge i { width: 6px; height: 6px; }
+  .coverageCard { height: auto; padding: 12px 14px 14px; border-radius: 16px; }
+  .weekdays { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); column-gap: 10px; margin-bottom: 6px; color: #8b879a; font-size: 12px; line-height: 16px; text-align: center; }
+  .calendar { grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px 10px; height: auto; margin-top: 0; }
+  .calendarDay { position: relative; height: 32px; justify-content: center; gap: 0; }
+  .calendarDay > span { position: absolute; inset: 0; width: auto; height: auto; border-radius: 8px; }
+  .calendarDay small { position: relative; z-index: 1; font-size: 13px; line-height: 16px; }
+  .calendarVerified small, .calendarMissing small { color: #fff; }
+  .calendarVerified > span { border-color: #0f9d73; background: #0f9d73; }
+  .calendarMissing > span { border-color: #dc2f1a; background: #dc2f1a; }
+  .calendarSelected > span { box-shadow: none; }
   .detailColumns { display: flex; flex-direction: column; gap: 16px; overflow: visible; }
   .linkedCard { width: 100%; height: auto; padding: 0; border: 0; background: transparent; }
-  .cardHeader { margin-bottom: 8px; }
-  .cardHeader h2 { color: #8b879a; font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; font-size: 10px; font-weight: 600; letter-spacing: 0.5px; line-height: 14px; text-transform: uppercase; }
+  .cardHeader { margin-bottom: 10px; }
+  .cardHeader h2 { color: #8b879a; font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; font-size: 12px; font-weight: 600; letter-spacing: 0.6px; line-height: 16px; text-transform: uppercase; }
   .cardHeader p, .siteTabs, .evidenceTable { display: none; }
-  .mobileEvidenceList { display: flex; flex-direction: column; gap: 8px; }
-  .mobileEvidenceRow { display: flex; min-height: 52px; align-items: center; gap: 8px; padding: 7px 8px; border: 1px solid #e4e2eb; border-radius: 10px; background: #fff; }
-  .mobileEvidenceIcon { display: inline-flex; width: 32px; height: 32px; flex: 0 0 32px; align-items: center; justify-content: center; border-radius: 8px; background: #fff1db; color: #8b879a; }
-  .mobileEvidenceIcon .photoThumb { width: 32px; height: 32px; flex-basis: 32px; border-radius: 8px; }
-  .mobileEvidenceIcon .photoThumb svg { width: 18px; height: 18px; }
+  .mobileEvidenceList { display: flex; flex-direction: column; gap: 12px; }
+  .mobileEvidenceRow { display: flex; min-height: 70px; align-items: center; gap: 12px; padding: 12px; border: 1px solid #e4e2eb; border-radius: 14px; background: #fff; }
+  .mobileEvidenceIcon { display: inline-flex; width: 42px; height: 42px; flex: 0 0 42px; align-items: center; justify-content: center; border-radius: 10px; background: #fff1db; color: #8b879a; }
+  .mobileEvidenceIcon .photoThumb { width: 42px; height: 42px; flex-basis: 42px; border-radius: 10px; }
+  .mobileEvidenceIcon .photoThumb svg { width: 22px; height: 22px; }
+  .mobileEvidenceIcon > svg { width: 24px; height: 24px; }
   .mobileEvidenceMissing { background: #fde5e1; color: #b42318; }
-  .missingIcon { display: inline-flex; width: 18px; height: 18px; align-items: center; justify-content: center; border: 1.5px solid currentColor; border-radius: 50%; font-size: 12px; font-weight: 600; line-height: 16px; }
-  .mobileEvidenceCopy { display: flex; min-width: 0; flex: 1; flex-direction: column; gap: 1px; }
-  .mobileEvidenceCopy strong { overflow: hidden; color: #120048; font-size: 10px; font-weight: 500; line-height: 14px; text-overflow: ellipsis; white-space: nowrap; }
-  .mobileEvidenceCopy small { overflow: hidden; color: #8b879a; font-size: 9px; line-height: 12px; text-overflow: ellipsis; white-space: nowrap; }
-  .statusBadge { height: 20px; padding: 0 7px; font-size: 9px; line-height: 12px; }
-  .statusBadge i { width: 5px; height: 5px; }
+  .mobileEvidenceCopy { display: flex; min-width: 0; flex: 1; flex-direction: column; gap: 2px; }
+  .mobileEvidenceCopy strong { overflow: hidden; color: #120048; font-size: 14px; font-weight: 500; line-height: 18px; text-overflow: ellipsis; white-space: nowrap; }
+  .mobileEvidenceCopy small { overflow: hidden; color: #8b879a; font-size: 12px; line-height: 16px; text-overflow: ellipsis; white-space: nowrap; }
+  .statusBadge { height: 24px; padding: 0 10px; font-size: 12px; line-height: 16px; }
+  .statusBadge i { width: 6px; height: 6px; }
+  .specCard { display: none; }
   .specCard { width: 100%; min-height: auto; padding: 16px; border-radius: 14px; }
   .specCard h2 { font-size: 14px; line-height: 18px; }
   .specRow { grid-template-columns: 94px minmax(0, 1fr); min-height: 48px; gap: 8px; padding: 10px 0; }

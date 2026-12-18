@@ -6,8 +6,9 @@ import { useRouter } from "next/navigation";
 import { AdminSidebar } from "@/components/AdminSidebar";
 import DemoSkeleton from "@/components/DemoSkeleton";
 import { useDemoLoading } from "@/lib/use-demo-loading";
-import shell from "../../../dashboard/page.module.css";
-import styles from "../page.module.css";
+import shell from "@/app/admin/dashboard/page.module.css";
+import { reportsRoot, type ReportRole } from "./reportRoutes";
+import styles from "./ReportGenerator.module.css";
 
 type IconName = "activity" | "alert" | "bell" | "check" | "chevron-down" | "chevron-left" | "clipboard" | "contract" | "file" | "grid" | "logout" | "message" | "settings" | "sites" | "team";
 type PeriodKey = "This week" | "Last month" | "This month" | "Last quarter" | "Custom";
@@ -46,7 +47,8 @@ function SummaryRow({ label, value, complete }: { label: string; value: string; 
   return <div className={styles.summaryRow}><span className={`${styles.summaryMark} ${complete ? styles.summaryMarkComplete : ""}`}>{complete ? <Icon name="check" size={12} /> : null}</span><span className={styles.summaryCopy}><small>{label}</small><strong className={!complete ? styles.summaryMuted : ""}>{value}</strong></span></div>;
 }
 
-export default function GenerateReportSelectPeriodPage() {
+export function ReportPeriodStep({ role = "admin" }: { role?: ReportRole }) {
+  const reportsPath = reportsRoot(role);
   const loading = useDemoLoading();
   const router = useRouter();
   const [selectedSite] = useState(() => typeof window === "undefined" ? "Canary Wharf Tower" : new URLSearchParams(window.location.search).get("site") ?? "Canary Wharf Tower");
@@ -73,16 +75,16 @@ export default function GenerateReportSelectPeriodPage() {
   };
 
   const continueToNextStep = () => {
-    router.push(`/admin/reports/new/contents?site=${encodeURIComponent(selectedSite)}&contract=${encodeURIComponent(selectedContract)}&from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`);
+    router.push(`${reportsPath}/new/contents?site=${encodeURIComponent(selectedSite)}&contract=${encodeURIComponent(selectedContract)}&from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`);
   };
 
   return <main className={shell.page}>
-    <AdminSidebar />
+    <AdminSidebar role={role} />
     <section className={shell.main}>
       <header className={shell.topbar}><p className={shell.breadcrumb}>Reports / Generate report</p><label className={shell.search}><img src="/assets/dashboard/topbar-search.svg" alt="" /><input placeholder="Search sites, evidence, issues…" aria-label="Search sites, evidence, issues" /></label><button className={shell.notification} type="button" aria-label="Notifications"><img src="/assets/dashboard/topbar-bell.svg" alt="" /></button></header>
       <div className={styles.content}>
         {loading ? <DemoSkeleton variant="reportSelectPeriod" /> : <>
-          <header className={styles.mobileReportHeader}><button type="button" aria-label="Back to contract selection" onClick={() => router.push(`/admin/reports/new/contract?site=${encodeURIComponent(selectedSite)}`)}><Icon name="chevron-left" size={18} /></button><h1>Generate report</h1><span aria-hidden="true" /></header>
+          <header className={styles.mobileReportHeader}><button type="button" aria-label="Back to contract selection" onClick={() => router.push(`${reportsPath}/new/contract?site=${encodeURIComponent(selectedSite)}`)}><Icon name="chevron-left" size={18} /></button><h1>Generate report</h1><span aria-hidden="true" /></header>
           <div className={styles.mobileStepProgress}><div><strong>Period</strong><small>Step 3 of 4</small></div><div className={styles.mobileProgressBars}><i className={styles.mobileProgressActive} /><i className={styles.mobileProgressActive} /><i className={styles.mobileProgressActive} /><i /></div></div>
           <div className={styles.reportLayout}>
           <nav className={styles.steps} aria-label="Report setup steps">
@@ -97,7 +99,7 @@ export default function GenerateReportSelectPeriodPage() {
             <div className={styles.dateRow}><div className={styles.dateField}><label htmlFor="report-from">From</label><input id="report-from" value={from} onChange={(event) => { setFrom(event.target.value); setSelectedPeriod("Custom"); setNotice(""); }} /></div><div className={styles.dateField}><label htmlFor="report-to">To</label><input id="report-to" value={to} onChange={(event) => { setTo(event.target.value); setSelectedPeriod("Custom"); setNotice(""); }} /></div></div>
             <div className={styles.periodAlert}><img src="/assets/dashboard/drawer-shield.svg" alt="" width="20" height="20" /><div className={styles.periodAlertCopy}><strong><span className={styles.desktopCopy}>November: 96% of required evidence is verified</span><span className={styles.mobileCopy}>96% verified in November</span></strong><p><span className={styles.desktopCopy}>2 gaps have explanations and will be shown in the report as “Not required — site closed”.</span><span className={styles.mobileCopy}>2 gaps have explanations and will be shown.</span></p></div></div>
             <div className={styles.mobileSelectedContext}><Icon name="file" size={13} />Canary Wharf · {selectedContract}</div>
-            <div className={styles.contractActions}><button className={styles.backButton} type="button" onClick={() => router.push(`/admin/reports/new/contract?site=${encodeURIComponent(selectedSite)}`)}>Back</button><button className={styles.continueButton} type="button" onClick={continueToNextStep}>Continue</button></div>
+            <div className={styles.contractActions}><button className={styles.backButton} type="button" onClick={() => router.push(`${reportsPath}/new/contract?site=${encodeURIComponent(selectedSite)}`)}>Back</button><button className={styles.continueButton} type="button" onClick={continueToNextStep}>Continue</button></div>
             {notice ? <p className={styles.notice} role="status">{notice}</p> : null}
           </section>
           <aside className={styles.summary}><h2>Your report</h2><SummaryRow label="Site" value={selectedSite} complete /><SummaryRow label="Contract" value={selectedContract} complete /><SummaryRow label="Period" value={periodLabel} complete /><SummaryRow label="Contents" value="Not chosen" /></aside>
