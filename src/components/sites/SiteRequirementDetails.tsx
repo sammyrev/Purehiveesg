@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useState, type MouseEvent, type ReactNode } from "react";
 import { AdminSidebar } from "@/components/AdminSidebar";
 import DemoSkeleton from "@/components/DemoSkeleton";
+import { CheckText } from "@/components/CheckText";
 import { MobileFooter } from "@/components/MobileFooter";
 import { useDemoLoading } from "@/lib/use-demo-loading";
 import shell from "@/app/admin/dashboard/page.module.css";
@@ -104,7 +105,7 @@ function RequirementDetails({ role }: { role: SiteRole }) {
         <div className={styles.mobileEvidenceList}>
           {linkedEvidence.slice(0, 3).map((item) => <article className={styles.mobileEvidenceRow} key={item.day}>
             <span className={`${styles.mobileEvidenceIcon} ${item.tone === "missing" ? styles.mobileEvidenceMissing : ""}`}>{item.id ? <PhotoThumb /> : <Icon name="alert" size={24} />}</span>
-            <span className={styles.mobileEvidenceCopy}><strong>{item.day}{item.id ? ` · ${item.id}` : ""}</strong><small>{item.mobileDetail}</small></span>
+            <span className={styles.mobileEvidenceCopy}><strong>{item.day}{item.id ? ` · ${item.id}` : ""}</strong><small><CheckText text={item.mobileDetail} /></small></span>
             <StatusBadge label={item.status} tone={item.tone} />
           </article>)}
         </div>

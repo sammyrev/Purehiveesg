@@ -9,6 +9,7 @@ import { useDemoLoading } from "@/lib/use-demo-loading";
 import shell from "@/app/admin/dashboard/page.module.css";
 import { reportsRoot, type ReportRole } from "./reportRoutes";
 import styles from "./ReportPreview.module.css";
+import { CheckText } from "@/components/CheckText";
 
 type IconName = "activity" | "alert" | "bell" | "check-circle" | "chevron-down" | "chevron-left" | "chevron-right" | "clipboard" | "contract" | "copy" | "download" | "file" | "grid" | "logout" | "message" | "send" | "settings" | "sites" | "team" | "x";
 
@@ -16,7 +17,7 @@ const iconPaths: Record<IconName, ReactNode> = {
   activity: <path d="M4 13h4l2-8 4 14 2-6h4" />,
   alert: <path d="M12 4 3 20h18L12 4Zm0 6v4m0 3h.01" />,
   bell: <path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9m-8 13h4" />,
-  "check-circle": <path d="M20 11.5A8 8 0 1 1 17.4 6M20 5l-8 8-3-3" />,
+  "check-circle": <path d="M21.5 12a9.5 9.5 0 1 1-19 0 9.5 9.5 0 0 1 19 0ZM9 12l2 2 4-4" />,
   "chevron-down": <path d="m6 9 6 6 6-6" />,
   "chevron-left": <path d="m14 5-7 7 7 7" />,
   "chevron-right": <path d="m10 5 7 7-7 7" />,
@@ -69,7 +70,7 @@ function compactPeriod(from: string, to: string) {
 }
 
 function PhotoPlaceholder({ caption }: { caption: string }) {
-  return <div className={styles.reportPhoto}><div className={styles.reportPhotoTile}><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="4" width="18" height="16" rx="2" /><circle cx="8" cy="9" r="1.5" /><path d="m5 17 4-4 3 3 3-4 4 5" /></svg></div><p>{caption}</p></div>;
+  return <div className={styles.reportPhoto}><div className={styles.reportPhotoTile}><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="4" width="18" height="16" rx="2" /><circle cx="8" cy="9" r="1.5" /><path d="m5 17 4-4 3 3 3-4 4 5" /></svg></div><p><CheckText text={caption} /></p></div>;
 }
 
 export function ReportPreview({ role = "admin" }: { role?: ReportRole }) {

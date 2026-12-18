@@ -36,7 +36,7 @@
 .reportPhoto { display: flex; min-width: 0; flex-direction: column; gap: 4px; }
 .reportPhotoTile { display: flex; height: 84px; align-items: center; justify-content: center; overflow: hidden; border-radius: 12px; background: linear-gradient(146deg, #dee8ff 0%, #fce8d4 71.43%); }
 .reportPhotoTile svg { width: 24px; height: 24px; color: #8b879a; }
-.reportPhoto p { margin: 0; color: #8b879a; font-size: 12px; line-height: 16px; }
+.reportPhoto p { margin: 0; color: #8b879a; font-size: 11px; line-height: 15px; }
 .reportWarning { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 8px; background: #fff1db; color: #985e12; font-size: 12px; line-height: 16px; }
 .reportWarning svg { width: 14px; height: 14px; flex: 0 0 14px; }
 .reportWarning span { min-width: 0; }
@@ -64,8 +64,8 @@
 .checkList { display: flex; flex-direction: column; gap: 10px; }
 .checkRow { display: flex; min-width: 0; align-items: center; gap: 10px; color: #55516a; font-size: 12px; line-height: 16px; }
 .checkRow svg { width: 18px; height: 18px; flex: 0 0 18px; }
-.checkSuccess { color: #05664d; }
-.checkWarning { color: #985e12; }
+.checkSuccess svg { color: #05664d; }
+.checkWarning svg { color: #985e12; }
 .sectionsCard { gap: 6px; }
 .sectionRow { display: flex; min-width: 0; align-items: flex-start; gap: 8px; padding: 6px 0; color: #120048; font-size: 14px; line-height: 18px; }
 .sectionRow span:first-child { min-width: 0; flex: 1; font-weight: 500; }
@@ -158,8 +158,8 @@
   .mobilePageHint { margin: 0; color: #8b879a; font-size: 9px; line-height: 12px; }
   .mobilePreviewChecks { display: flex; flex-direction: column; gap: 6px; }
   .mobilePreviewChecks p { display: flex; align-items: center; gap: 6px; margin: 0; color: #55516a; font-size: 9px; line-height: 12px; }
-  .mobilePreviewChecks p:first-child { color: #05664d; }
-  .mobilePreviewChecks p:last-child { color: #985e12; }
+  .mobilePreviewChecks p:first-child svg { color: #05664d; }
+  .mobilePreviewChecks p:last-child svg { color: #985e12; }
   .mobilePreviewActions { position: fixed; z-index: 14; right: 0; bottom: 0; left: 0; display: flex; flex-direction: column; gap: 6px; padding: 8px 16px calc(12px + env(safe-area-inset-bottom)); border-top: 1px solid #e4e2eb; background: #fff; }
   .mobileDownloadPrimary, .mobileDownloadSecondary { display: inline-flex; width: 100%; height: 34px; align-items: center; justify-content: center; gap: 6px; border-radius: 999px; cursor: pointer; font: 500 11px/15px inherit; }
   .mobileDownloadPrimary { border: 0; background: #407bff; color: #fff; }
