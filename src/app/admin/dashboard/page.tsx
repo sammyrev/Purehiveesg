@@ -112,15 +112,6 @@ function CardHeader({ title, mobileTitle, copy, link, mobileLink, href }: { titl
 export default function DashboardPage() {
   const [periodOpen, setPeriodOpen] = useState(false);
   const [period, setPeriod] = useState("This week · 1–7 Dec");
-  const [feedbackOpen, setFeedbackOpen] = useState(false);
-  const [feedbackRating, setFeedbackRating] = useState(4);
-  const [feedbackType, setFeedbackType] = useState("Confusing");
-  const [feedbackLocation, setFeedbackLocation] = useState("Dashboard (detected automatically)");
-  const [feedbackLocationOpen, setFeedbackLocationOpen] = useState(false);
-  const [feedbackMessage, setFeedbackMessage] = useState("The “Missing contract evidence” list is great, but I wasn't sure if Resolve would notify the operative.");
-  const [feedbackMobileMessage, setFeedbackMobileMessage] = useState("Not sure if Resolve notifies the operative.");
-  const [attachScreenshot, setAttachScreenshot] = useState(true);
-  const [contactMe, setContactMe] = useState(true);
   const periodRef = useRef<HTMLDivElement | null>(null);
   const loading = useDemoLoading();
 
@@ -137,7 +128,7 @@ export default function DashboardPage() {
   }, [periodOpen]);
 
   return <main className={styles.page}>
-    <AdminSidebar onFeedback={() => setFeedbackOpen(true)} />
+    <AdminSidebar />
     <section className={styles.main}>
       <DashboardTopbar breadcrumb="Dashboard" />
       <header className={styles.mobileDashboardHeader}>
@@ -214,22 +205,5 @@ export default function DashboardPage() {
       </div>
     </section>
     <MobileFooter />
-    {feedbackOpen ? <div className={styles.modalScrim} role="presentation" onMouseDown={() => setFeedbackOpen(false)}>
-      <section className={styles.feedbackModal} role="dialog" aria-modal="true" aria-labelledby="feedback-title" onMouseDown={(event) => event.stopPropagation()}>
-        <header className={styles.feedbackModalHeader}>
-          <div><h2 id="feedback-title"><span className={styles.desktopFeedbackTitle}>Share pilot feedback</span><span className={styles.mobileFeedbackTitle}>Pilot feedback</span></h2><p>Goes straight to the PureHive team. Takes about a minute.</p></div>
-          <button className={styles.feedbackClose} type="button" aria-label="Close feedback dialog" onClick={() => setFeedbackOpen(false)}><span className={styles.desktopFeedbackClose}><Icon name="x" size={18} /></span><span className={styles.mobileFeedbackClose}><Icon name="chevron-left" size={20} /></span></button>
-        </header>
-        <div className={styles.feedbackBody}>
-          <fieldset className={styles.feedbackGroup}><legend>How easy was what you were just doing?</legend><div className={styles.ratingGrid}>{[{ value: 1, label: "Very hard" }, { value: 2, label: "Hard" }, { value: 3, label: "OK" }, { value: 4, label: "Easy" }, { value: 5, label: "Very easy" }].map((rating) => <button key={rating.value} className={`${styles.ratingOption} ${feedbackRating === rating.value ? styles.ratingSelected : ""}`} type="button" onClick={() => setFeedbackRating(rating.value)}><strong>{rating.value}</strong><span>{rating.label}</span></button>)}</div><div className={styles.feedbackRatingScale}><span>Very hard</span><span>Very easy</span></div></fieldset>
-          <fieldset className={styles.feedbackGroup}><legend>What kind of feedback?</legend><div className={styles.feedbackChips}>{["Broken", "Confusing", "Missing feature", "Idea"].map((type) => <button key={type} className={`${styles.feedbackChip} ${feedbackType === type ? styles.feedbackChipSelected : ""}`} type="button" onClick={() => setFeedbackType(type)}>{type}</button>)}</div></fieldset>
-          <div className={styles.feedbackField}><label htmlFor="feedback-location">Where were you?</label><div className={styles.feedbackSelectWrap}><button id="feedback-location" className={styles.feedbackSelect} type="button" aria-haspopup="listbox" aria-expanded={feedbackLocationOpen} onClick={() => setFeedbackLocationOpen((current) => !current)}><span className={styles.feedbackLocationDesktop}>{feedbackLocation}</span><span className={styles.feedbackLocationMobile}>{feedbackLocation === "Dashboard (detected automatically)" ? "Dashboard (detected)" : feedbackLocation}</span><Icon name="chevron-down" size={18} /></button>{feedbackLocationOpen ? <div className={styles.feedbackSelectMenu} role="listbox">{["Dashboard (detected automatically)", "Sites", "Evidence", "Issues", "Reports"].map((location) => <button key={location} type="button" role="option" aria-selected={feedbackLocation === location} onClick={() => { setFeedbackLocation(location); setFeedbackLocationOpen(false); }}>{location}</button>)}</div> : null}</div></div>
-          <div className={styles.feedbackField}><label htmlFor="feedback-message-desktop">Tell us more</label><textarea className={styles.feedbackMessageDesktop} id="feedback-message-desktop" value={feedbackMessage} onChange={(event) => setFeedbackMessage(event.target.value)} /><textarea className={styles.feedbackMessageMobile} id="feedback-message-mobile" value={feedbackMobileMessage} onChange={(event) => setFeedbackMobileMessage(event.target.value)} /></div>
-          <label className={styles.feedbackToggleRow}><button className={`${styles.feedbackCheckbox} ${attachScreenshot ? styles.feedbackCheckboxChecked : ""}`} type="button" role="checkbox" aria-checked={attachScreenshot} onClick={() => setAttachScreenshot((current) => !current)}>{attachScreenshot ? <Icon name="check" size={14} /> : null}</button><span>Attach a screenshot</span></label>
-          <label className={`${styles.feedbackToggleRow} ${styles.feedbackContactRow}`}><button className={`${styles.feedbackToggle} ${contactMe ? styles.feedbackToggleOn : ""}`} type="button" role="switch" aria-checked={contactMe} onClick={() => setContactMe((current) => !current)}><span /></button><span>OK to contact me about this</span></label>
-        </div>
-        <footer className={styles.feedbackFooter}><span /><button className={styles.feedbackCancel} type="button" onClick={() => setFeedbackOpen(false)}>Cancel</button><button className={styles.feedbackSubmit} type="button" onClick={() => setFeedbackOpen(false)}><Icon name="message" size={18} />Send feedback</button></footer>
-      </section>
-    </div> : null}
   </main>;
 }

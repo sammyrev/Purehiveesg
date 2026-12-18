@@ -3,7 +3,8 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
+import { FeedbackModal } from "./FeedbackModal";
 import styles from "./AdminSidebar.module.css";
 
 type IconName = "activity" | "alert" | "chevron-down" | "clipboard" | "contract" | "file" | "grid" | "link" | "logout" | "message" | "settings" | "sites" | "team";
@@ -64,20 +65,24 @@ function NavItem({ label, icon, count, href, active }: NavEntry & { active: bool
   return href ? <Link className={className} href={href} aria-current={active ? "page" : undefined}>{content}</Link> : <button className={className} type="button">{content}</button>;
 }
 
-export function AdminSidebar({ className = "", onFeedback, role = "admin" }: { className?: string; onFeedback?: () => void; role?: "admin" | "supervisor" }) {
+export function AdminSidebar({ className = "", role = "admin" }: { className?: string; role?: "admin" | "supervisor" }) {
+  const [feedbackOpen, setFeedbackOpen] = useState(false);
   const pathname = usePathname() ?? "";
   const isActive = (href?: string) => Boolean(href && (pathname === href || pathname.startsWith(`${href}/`)));
   const primaryItems = role === "supervisor" ? supervisorPrimaryNav : primaryNav;
   const workspaceItems = role === "supervisor" ? supervisorWorkspaceNav : workspaceNav;
   const user = role === "supervisor" ? { initials: "TA", name: "Tunde Adeyemi", role: "Supervisor" } : { initials: "AO", name: "Adaeze Okafor", role: "Company admin" };
 
-  return <aside className={`${styles.sidebar} ${role === "supervisor" ? styles.supervisorSidebar : ""} ${className}`}>
+  return <>
+  <aside className={`${styles.sidebar} ${role === "supervisor" ? styles.supervisorSidebar : ""} ${className}`}>
     <Link className={styles.brand} href="/" aria-label="PureHive ESG home"><img src="/assets/signup/logo-mark.svg" alt="" /><span>PureHive ESG</span></Link>
     <button className={styles.workspaceSwitcher} type="button"><span className={styles.workspaceAvatar}>BC</span><span className={styles.workspaceCopy}><strong>Brightway Cleaning</strong><small>Company workspace</small></span><Icon name="chevron-down" size={16} /></button>
     <nav className={styles.navGroup} aria-label="Workflow"><span className={styles.navLabel}>Workflow</span>{primaryItems.map((item) => <NavItem key={item.label} {...item} active={isActive(item.href)} />)}</nav>
     <nav className={styles.navGroup} aria-label="Workspace"><span className={styles.navLabel}>Workspace</span>{workspaceItems.map((item) => <NavItem key={item.label} {...item} active={isActive(item.href)} />)}</nav>
     <div className={styles.sidebarSpacer} />
-    <div className={styles.feedback}><strong>Pilot programme</strong><p>Something not working? Tell us in under a minute.</p><button type="button" onClick={onFeedback}><Icon name="message" size={16} />Give feedback</button></div>
+    <div className={styles.feedback}><strong>Pilot programme</strong><p>Something not working? Tell us in under a minute.</p><button type="button" onClick={() => setFeedbackOpen(true)}><Icon name="message" size={16} />Give feedback</button></div>
     <div className={styles.userRow}><span className={styles.userAvatar}>{user.initials}</span><span className={styles.userCopy}><strong>{user.name}</strong><small>{user.role}</small></span><Link className={styles.logout} href={role === "supervisor" ? "/supervisor/login" : "/login"} aria-label="Log out"><Icon name="logout" size={18} /></Link></div>
-  </aside>;
+  </aside>
+  {feedbackOpen ? <FeedbackModal onClose={() => setFeedbackOpen(false)} /> : null}
+  </>;
 }

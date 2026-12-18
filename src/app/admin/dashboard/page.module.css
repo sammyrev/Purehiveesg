@@ -142,7 +142,7 @@
 .feedbackClose:hover { background: #f8f6f4; }
 .feedbackBody { display: flex; flex-direction: column; gap: 16px; padding: 16px 24px; }
 .feedbackGroup { min-width: 0; margin: 0; padding: 0; border: 0; }
-.feedbackGroup legend, .feedbackField label { display: block; margin: 0 0 6px; color: #120048; font-size: 14px; font-weight: 500; line-height: 18px; }
+.feedbackGroup legend, .feedbackField label { display: block; margin: 0 0 6px; padding: 0; color: #120048; font-size: 14px; font-weight: 500; line-height: 18px; }
 .ratingGrid { display: flex; gap: 8px; }
 .feedbackRatingScale { align-items: center; justify-content: space-between; color: #8b879a; font-size: 12px; line-height: 16px; }
 .ratingOption { display: flex; min-width: 0; flex: 1; flex-direction: column; align-items: center; gap: 2px; padding: 10px 4px; border: 1px solid #e4e2eb; border-radius: 12px; background: #fff; color: #120048; cursor: pointer; }
@@ -153,8 +153,8 @@
 .ratingSelected strong { color: #2f66e8; }
 .feedbackChips { display: flex; flex-wrap: wrap; gap: 8px; }
 .feedbackChip { height: 32px; padding: 0 14px; border: 1px solid #e4e2eb; border-radius: 999px; background: #fff; color: #55516a; cursor: pointer; font: 500 12px/16px inherit; }
-.feedbackChip:hover { background: #f8f6f4; }
-.feedbackChipSelected { border-color: #0e1036; background: #0e1036; color: #fff; }
+.feedbackChip:hover { border-color: #cfccda; background: #f3f2f6; color: #120048; }
+.feedbackChipSelected, .feedbackChipSelected:hover { border-color: #0e1036; background: #0e1036; color: #fff; }
 .feedbackField { position: relative; display: flex; flex-direction: column; }
 .feedbackSelectWrap { position: relative; }
 .feedbackSelect { display: flex; width: 100%; height: 44px; align-items: center; justify-content: space-between; gap: 8px; padding: 0 14px; border: 1px solid #cfccda; border-radius: 10px; background: #fff; color: #120048; cursor: pointer; font: 400 14px/20px inherit; text-align: left; }
@@ -162,7 +162,8 @@
 .feedbackSelectMenu { position: absolute; z-index: 5; top: calc(100% + 6px); left: 0; display: flex; width: 100%; max-height: 220px; flex-direction: column; gap: 2px; overflow: auto; padding: 6px; border: 1px solid #cfccda; border-radius: 12px; background: #fff; box-shadow: 0 12px 28px -8px rgb(18 0 71 / 22%); }
 .feedbackSelectMenu button { padding: 9px 10px; border: 0; border-radius: 8px; background: transparent; color: #120048; cursor: pointer; font: 400 13px/18px inherit; text-align: left; }
 .feedbackSelectMenu button:hover, .feedbackSelectMenu button[aria-selected="true"] { background: #eff4ff; }
-.feedbackField textarea { width: 100%; min-height: 104px; resize: vertical; padding: 12px 14px; border: 1px solid #cfccda; border-radius: 10px; outline: 0; background: #fff; color: #120048; font: 400 14px/20px inherit; }
+.feedbackField textarea { width: 100%; min-height: 104px; resize: vertical; padding: 12px 14px; border: 1px solid #cfccda; border-radius: 10px; outline: 0; background: #fff; color: #120048; font-family: inherit; font-size: 14px; font-weight: 400; line-height: 20px; }
+.feedbackField textarea::placeholder { color: #8b879a; }
 .feedbackField textarea:focus { border-color: #407bff; box-shadow: 0 0 0 3px rgb(64 123 255 / 16%); }
 .feedbackToggleRow { display: flex; min-width: 0; align-items: center; gap: 10px; color: #55516a; cursor: pointer; font-size: 14px; line-height: 20px; }
 .feedbackCheckbox { display: inline-flex; width: 22px; height: 22px; flex: 0 0 22px; align-items: center; justify-content: center; padding: 0; border: 1px solid #cfccda; border-radius: 6px; background: #fff; color: #fff; cursor: pointer; }
@@ -299,31 +300,33 @@
 
   .feedbackBody {
     flex: 1;
-    gap: 12px;
+    min-height: 0;
+    gap: 18px;
     overflow-y: auto;
     padding: 8px 16px 16px;
   }
 
   .feedbackGroup legend,
   .feedbackField label {
-    margin-bottom: 6px;
-    font-size: 10px;
-    line-height: 14px;
+    margin-bottom: 8px;
+    font-size: 14px;
+    line-height: 18px;
   }
 
   .ratingGrid {
-    gap: 4px;
+    gap: 8px;
   }
 
   .ratingOption {
-    height: 32px;
+    height: 46px;
+    justify-content: center;
     padding: 0 4px;
-    border-radius: 10px;
+    border-radius: 12px;
   }
 
   .ratingOption strong {
-    font-size: 12px;
-    line-height: 16px;
+    font-size: 16px;
+    line-height: 20px;
   }
 
   .ratingOption span {
@@ -332,60 +335,60 @@
 
   .feedbackRatingScale {
     display: flex;
-    padding-top: 4px;
-    font-size: 9px;
-    line-height: 12px;
+    padding-top: 8px;
+    font-size: 12px;
+    line-height: 16px;
   }
 
   .feedbackChips {
-    gap: 6px;
+    gap: 8px;
   }
 
   .feedbackChip {
-    height: 24px;
-    padding: 0 10px;
-    font-size: 9px;
-    line-height: 12px;
+    height: 32px;
+    padding: 0 14px;
+    font-size: 13px;
+    line-height: 18px;
   }
 
   .feedbackSelect {
-    height: 32px;
-    padding: 0 10px;
-    border-radius: 8px;
-    font-size: 10px;
-    line-height: 14px;
+    height: 44px;
+    padding: 0 14px;
+    border-radius: 12px;
+    font-size: 14px;
+    line-height: 20px;
   }
 
   .feedbackSelect .icon {
-    width: 14px;
-    height: 14px;
+    width: 18px;
+    height: 18px;
   }
 
   .feedbackField textarea {
-    min-height: 72px;
+    min-height: 104px;
     resize: none;
-    padding: 8px 10px;
-    border-radius: 8px;
-    font-size: 10px;
-    line-height: 14px;
+    padding: 12px 14px;
+    border-radius: 12px;
+    font-size: 14px;
+    line-height: 20px;
   }
 
   .feedbackToggleRow {
-    gap: 8px;
-    font-size: 9px;
-    line-height: 12px;
+    gap: 10px;
+    font-size: 14px;
+    line-height: 20px;
   }
 
   .feedbackCheckbox {
-    width: 16px;
-    height: 16px;
-    flex-basis: 16px;
-    border-radius: 4px;
+    width: 22px;
+    height: 22px;
+    flex-basis: 22px;
+    border-radius: 6px;
   }
 
   .feedbackCheckbox svg {
-    width: 11px;
-    height: 11px;
+    width: 14px;
+    height: 14px;
   }
 
   .feedbackContactRow {
@@ -394,7 +397,7 @@
 
   .feedbackFooter {
     flex: 0 0 auto;
-    padding: 8px 16px 12px;
+    padding: 12px 16px calc(16px + env(safe-area-inset-bottom));
     border-top: 1px solid #e4e2eb;
     background: #fff;
   }
@@ -406,15 +409,15 @@
 
   .feedbackSubmit {
     width: 100%;
-    height: 40px;
+    height: 48px;
     padding: 0 16px;
-    font-size: 12px;
-    line-height: 16px;
+    font-size: 16px;
+    line-height: 20px;
   }
 
   .feedbackSubmit svg {
-    width: 16px;
-    height: 16px;
+    width: 20px;
+    height: 20px;
   }
 }
 
