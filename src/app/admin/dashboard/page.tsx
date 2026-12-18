@@ -153,8 +153,8 @@ export default function DashboardPage() {
         <section className={styles.pipeline}>{pipelineSteps.map((step, index) => <Fragment key={step.label}>{index > 0 ? <span className={styles.pipelineChevron} aria-hidden="true"><img src="/assets/dashboard/pipeline-chevron-right.svg" alt="" /></span> : null}<div className={styles.pipelineStep}><div className={styles.pipelineTitle}><span>{index + 1}</span><small><span className={styles.desktopPipelineLabel}>{step.label}</span><span className={styles.mobilePipelineLabel}>{step.mobileLabel}</span></small></div><div className={styles.pipelineMetric}><strong>{step.value}</strong><p><span className={styles.desktopPipelineCopy}>{step.copy}</span><span className={styles.mobilePipelineCopy}>{step.mobileCopy}</span></p></div><button type="button">{step.action}<img className={styles.pipelineArrow} src="/assets/dashboard/pipeline-arrow-right.svg" alt="" /></button></div></Fragment>)}</section>
         <div className={styles.columns}>
           <div className={styles.leftColumn}>
-            <section className={styles.card}><CardHeader title="Missing contract evidence" mobileTitle="Missing contract evidence" copy="Requirements without enough verified evidence this period" link="View all 9" mobileLink="View all" /><div className={styles.gapList}>{gapRows.map((row) => <div className={styles.gapRow} key={row.title}><span className={`${styles.gapIcon} ${styles[`tone${row.tone}`]}`}><Icon name="alert" size={18} /></span><span className={styles.gapCopy}><strong>{row.title}</strong><small>{row.meta}</small></span><span className={styles.gapProgress}><small>{row.count}</small><span><i className={styles[`progress${row.tone}`]} style={{ width: `${row.progress}%` }} /></span></span><button className={styles.outlineButton} type="button"><span className={styles.desktopAction}>Resolve</span><span className={styles.mobileAction}>Fix</span></button></div>)}</div></section>
-            <section className={styles.card}><CardHeader title="Awaiting verification" copy="18 records submitted by operatives" link="Review queue" /><div className={styles.reviewGrid}>{reviewItems.map((item) => <article className={styles.reviewItem} key={item.title}><div className={styles.photoPlaceholder}><img className={styles.reviewImage} src={item.imageSrc} alt={`${item.title} evidence`} /></div><strong>{item.title}</strong><small>{item.meta}</small><span>{item.byline}</span></article>)}</div></section>
+            <section className={styles.card}><CardHeader title="Missing contract evidence" mobileTitle="Missing contract evidence" copy="Requirements without enough verified evidence this period" link="View all 9" mobileLink="View all" href="/admin/contracts" /><div className={styles.gapList}>{gapRows.map((row) => <div className={styles.gapRow} key={row.title}><span className={`${styles.gapIcon} ${styles[`tone${row.tone}`]}`}><Icon name="alert" size={18} /></span><span className={styles.gapCopy}><strong>{row.title}</strong><small>{row.meta}</small></span><span className={styles.gapProgress}><small>{row.count}</small><span><i className={styles[`progress${row.tone}`]} style={{ width: `${row.progress}%` }} /></span></span><button className={styles.outlineButton} type="button"><span className={styles.desktopAction}>Resolve</span><span className={styles.mobileAction}>Fix</span></button></div>)}</div></section>
+            <section className={styles.card}><CardHeader title="Awaiting verification" copy="18 records submitted by operatives" link="Review queue" href="/admin/evidence" /><div className={styles.reviewGrid}>{reviewItems.map((item) => <article className={styles.reviewItem} key={item.title}><div className={styles.photoPlaceholder}><img className={styles.reviewImage} src={item.imageSrc} alt={`${item.title} evidence`} /></div><strong>{item.title}</strong><small>{item.meta}</small><span>{item.byline}</span></article>)}</div></section>
             <section className={`${styles.card} ${styles.tableCard}`}>
               <CardHeader
                 title="Sites at a glance"
@@ -190,7 +190,7 @@ export default function DashboardPage() {
           </div>
           <div className={styles.rightColumn}>
             <section className={`${styles.card} ${styles.issuesCard}`}>
-              <CardHeader title="Outstanding issues" copy="7 open · 2 overdue" link="All" />
+              <CardHeader title="Outstanding issues" copy="7 open · 2 overdue" link="All" href="/admin/issues" />
               <div className={styles.issueList}>
                 {issues.map((issue) => (
                   <div className={styles.issueRow} key={issue.title}>
@@ -206,7 +206,7 @@ export default function DashboardPage() {
                 ))}
               </div>
             </section>
-            <section className={styles.card}><CardHeader title="Recent activity" link="Audit log" /><div className={styles.activityList}>{activity.map((item) => <div className={styles.activityRow} key={item.text}><span className={`${styles.activityIcon} ${styles[`tone${item.tone}`]}`}><Icon name={item.icon} size={14} /></span><span><strong>{item.text}</strong><small>{item.time}</small></span></div>)}</div></section>
+            <section className={styles.card}><CardHeader title="Recent activity" link="Audit log" href="/admin/audit-history" /><div className={styles.activityList}>{activity.map((item) => <div className={styles.activityRow} key={item.text}><span className={`${styles.activityIcon} ${styles[`tone${item.tone}`]}`}><Icon name={item.icon} size={14} /></span><span><strong>{item.text}</strong><small>{item.time}</small></span></div>)}</div></section>
           </div>
         </div>
         </>}
