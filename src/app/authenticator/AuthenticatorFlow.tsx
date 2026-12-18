@@ -150,7 +150,7 @@ function VerifyFlow({ name, role }: { name: string; role: AuthRole }) {
   const completeSignIn = () => {
     if (submittingRef.current) return;
     submittingRef.current = true;
-    router.push("/admin/dashboard");
+    router.push(role === "supervisor" ? "/supervisor/dashboard" : role === "operator" ? "/operator" : "/admin/dashboard");
   };
 
   const switchAccountPath = role === "supervisor" ? "/supervisor/login" : role === "operator" ? "/operator/login" : "/login";
@@ -166,7 +166,8 @@ function VerifyFlow({ name, role }: { name: string; role: AuthRole }) {
   };
 
   useEffect(() => {
-    inputRefs.current[0]?.focus();
+    inputRefs.current[activeIndex]?.focus();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- focus the first empty digit on mount only
   }, []);
 
   useEffect(() => {
@@ -237,7 +238,7 @@ function VerifyFlow({ name, role }: { name: string; role: AuthRole }) {
   );
 }
 
-function SetupFlow() {
+function SetupFlow({ role }: { role: AuthRole }) {
   const router = useRouter();
   const scrollRef = useRef<HTMLDivElement | null>(null);
   const contentRef = useRef<HTMLDivElement | null>(null);
@@ -323,7 +324,7 @@ function SetupFlow() {
       return;
     }
 
-    router.push("/admin/onboarding?step=1");
+    router.push(role === "supervisor" ? "/supervisor/dashboard" : role === "operator" ? "/operator" : "/admin/onboarding?step=1");
   };
 
   return (
@@ -425,7 +426,7 @@ export default function AuthenticatorFlow({ mode, name, role = "admin" }: { mode
       <AuthBrandPanel />
       <main className={styles.formArea}>
         <MobileAuthHeader />
-        {mode === "setup" ? <SetupFlow /> : <VerifyFlow name={name} role={role} />}
+        {mode === "setup" ? <SetupFlow role={role} /> : <VerifyFlow name={name} role={role} />}
       </main>
     </div>
   );

@@ -34,6 +34,10 @@
   .userRow { padding-right: 0; padding-left: 0; }
 }
 
+@media (max-width: 820px) {
+  .supervisorSidebar { display: none; }
+}
+
 @media (max-width: 620px) {
   .sidebar { display: none; }
 }

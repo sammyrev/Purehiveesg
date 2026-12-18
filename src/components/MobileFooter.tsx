@@ -29,7 +29,7 @@ function FooterIcon({ name }: { name: keyof typeof iconPaths }) {
   );
 }
 
-const tabs: Array<{
+const adminTabs: Array<{
   id: MobileFooterTab;
   label: string;
   href?: string;
@@ -42,15 +42,29 @@ const tabs: Array<{
   { id: "more", label: "More", icon: "menu" },
 ];
 
-function tabForPath(pathname: string): MobileFooterTab {
+const supervisorTabs: Array<{
+  id: MobileFooterTab;
+  label: string;
+  href?: string;
+  icon: keyof typeof iconPaths;
+}> = [
+  { id: "home", label: "Home", href: "/supervisor/dashboard", icon: "home" },
+  { id: "contracts", label: "Verify", href: "/supervisor/evidence", icon: "contracts" },
+  { id: "issues", label: "Issues", href: "/supervisor/issues", icon: "issues" },
+  { id: "sites", label: "Sites", href: "/supervisor/sites", icon: "sites" },
+  { id: "more", label: "More", icon: "menu" },
+];
+
+function tabForPath(pathname: string, tabs: typeof adminTabs): MobileFooterTab {
   const match = tabs.find((tab) => tab.href && (pathname === tab.href || pathname.startsWith(`${tab.href}/`)));
   return match?.id ?? "more";
 }
 
-export function MobileFooter() {
-  const activeTab = tabForPath(usePathname() ?? "");
+export function MobileFooter({ role = "admin" }: { role?: "admin" | "supervisor" }) {
+  const tabs = role === "supervisor" ? supervisorTabs : adminTabs;
+  const activeTab = tabForPath(usePathname() ?? "", tabs);
   return (
-    <nav className={styles.nav} aria-label="Primary mobile navigation">
+    <nav className={`${styles.nav} ${role === "supervisor" ? styles.supervisorNav : ""}`} aria-label="Primary mobile navigation">
       {tabs.map((tab) => {
         const className = `${styles.item}${activeTab === tab.id ? ` ${styles.active}` : ""}`;
         const content: ReactNode = (

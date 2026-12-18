@@ -4,6 +4,7 @@
 import Link from "next/link";
 import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
 import { AdminSidebar } from "@/components/AdminSidebar";
+import { DashboardTopbar } from "@/components/DashboardTopbar";
 import DemoSkeleton from "@/components/DemoSkeleton";
 import { MobileFooter } from "@/components/MobileFooter";
 import { useDemoLoading } from "@/lib/use-demo-loading";
@@ -138,7 +139,7 @@ export default function DashboardPage() {
   return <main className={styles.page}>
     <AdminSidebar onFeedback={() => setFeedbackOpen(true)} />
     <section className={styles.main}>
-      <header className={styles.topbar}><p className={styles.breadcrumb}>Dashboard</p><label className={styles.search}><img src="/assets/dashboard/topbar-search.svg" alt="" /><input placeholder="Search sites, evidence, issues…" aria-label="Search sites, evidence, issues" /></label><button className={styles.notification} type="button" aria-label="Notifications"><img src="/assets/dashboard/topbar-bell.svg" alt="" /></button></header>
+      <DashboardTopbar breadcrumb="Dashboard" />
       <header className={styles.mobileDashboardHeader}>
         <div>
           <span>{period}</span>
