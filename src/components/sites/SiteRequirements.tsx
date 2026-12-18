@@ -91,7 +91,7 @@ export function SiteRequirements({ role = "admin" }: { role?: SiteRole }) {
 
           <section className={styles.requirementTable} aria-label="Contract requirements">
             <div className={styles.requirementTableHeader}><span>REF</span><span>Requirement</span><span>Frequency</span><span>Evidence required</span><span>Applies to</span><span>Target</span><span>This month</span><span aria-hidden="true" /></div>
-            {requirements.map((requirement) => role === "supervisor" ? <Link className={styles.requirementTableRow} href={`${routes.siteRequirements}/${requirement.ref.replace(".", "-")}`} key={requirement.ref}>
+            {requirements.map((requirement) => <Link className={styles.requirementTableRow} href={`${routes.siteRequirements}/${requirement.ref.replace(".", "-")}`} key={requirement.ref}>
               <span className={styles.requirementRef}>{requirement.ref}</span>
               <span className={styles.requirementName}><strong>{requirement.title}</strong><small>{requirement.category}</small></span>
               <span>{requirement.frequency}</span>
@@ -100,28 +100,15 @@ export function SiteRequirements({ role = "admin" }: { role?: SiteRole }) {
               <span>{requirement.target}</span>
               <span className={`${styles.progressCell} ${styles[`progress${requirement.tone[0].toUpperCase()}${requirement.tone.slice(1)}`]}`}><i /><strong>{requirement.progress}</strong></span>
               <span className={styles.rowMenu} aria-hidden="true">•••</span>
-            </Link> : <div className={styles.requirementTableRow} key={requirement.ref}>
-              <span className={styles.requirementRef}>{requirement.ref}</span>
-              <span className={styles.requirementName}><strong>{requirement.title}</strong><small>{requirement.category}</small></span>
-              <span>{requirement.frequency}</span>
-              <span className={styles.evidenceTags}>{requirement.evidence.map((tag) => <EvidenceTag key={tag.label} {...tag} />)}</span>
-              <span>{requirement.appliesTo}</span>
-              <span>{requirement.target}</span>
-              <span className={`${styles.progressCell} ${styles[`progress${requirement.tone[0].toUpperCase()}${requirement.tone.slice(1)}`]}`}><i /><strong>{requirement.progress}</strong></span>
-              <button className={styles.rowMenu} type="button" aria-label={`More options for ${requirement.title}`}>•••</button>
-            </div>)}
+            </Link>)}
           </section>
 
           <section className={styles.mobileRequirements} aria-label="Contract requirements">
-            {requirements.map((requirement) => role === "supervisor" ? <Link className={`${styles.mobileRequirementCard} ${requirement.mobileHidden ? styles.mobileHidden : ""}`} href={`${routes.siteRequirements}/${requirement.ref.replace(".", "-")}`} key={requirement.ref}>
+            {requirements.map((requirement) => <Link className={`${styles.mobileRequirementCard} ${requirement.mobileHidden ? styles.mobileHidden : ""}`} href={`${routes.siteRequirements}/${requirement.ref.replace(".", "-")}`} key={requirement.ref}>
               <div className={styles.mobileRequirementTop}><span className={styles.requirementRef}>{requirement.ref}</span><h3>{requirement.mobileTitle}</h3><span className={`${styles.mobileStatus} ${styles[`mobileStatus${requirement.tone[0].toUpperCase()}${requirement.tone.slice(1)}`]}`}>{requirement.tone === "partial" ? "Partial" : requirement.tone === "missing" ? "Missing" : "Covered"}</span></div>
               <p>{requirement.mobileMeta}</p>
               <strong className={`${styles.mobileProgress} ${styles[`mobileProgress${requirement.tone[0].toUpperCase()}${requirement.tone.slice(1)}`]}`}>{requirement.progress} this month</strong>
-            </Link> : <article className={`${styles.mobileRequirementCard} ${requirement.mobileHidden ? styles.mobileHidden : ""}`} key={requirement.ref}>
-              <div className={styles.mobileRequirementTop}><span className={styles.requirementRef}>{requirement.ref}</span><h3>{requirement.mobileTitle}</h3><span className={`${styles.mobileStatus} ${styles[`mobileStatus${requirement.tone[0].toUpperCase()}${requirement.tone.slice(1)}`]}`}>{requirement.tone === "partial" ? "Partial" : requirement.tone === "missing" ? "Missing" : "Covered"}</span></div>
-              <p>{requirement.mobileMeta}</p>
-              <strong className={`${styles.mobileProgress} ${styles[`mobileProgress${requirement.tone[0].toUpperCase()}${requirement.tone.slice(1)}`]}`}>{requirement.progress} this month</strong>
-            </article>)}
+            </Link>)}
           </section>
         </>}
       </div>
