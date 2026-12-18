@@ -3,6 +3,7 @@
 
 import Link from "next/link";
 import { useMemo, useState, type ReactNode } from "react";
+import { AdminSidebar } from "@/components/AdminSidebar";
 import DemoSkeleton from "@/components/DemoSkeleton";
 import { MobileFooter } from "@/components/MobileFooter";
 import { useDemoLoading } from "@/lib/use-demo-loading";
@@ -31,19 +32,6 @@ function Icon({ name, size = 18 }: { name: IconName; size?: number }) {
   return <svg aria-hidden="true" className={styles.icon} width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">{iconPaths[name]}</svg>;
 }
 
-const primaryNav = [
-  { label: "Dashboard", icon: "grid" as IconName, href: "/admin/dashboard" },
-  { label: "Sites", icon: "sites" as IconName, href: "/admin/sites" },
-  { label: "Evidence", icon: "clipboard" as IconName, count: "12", href: "/admin/evidence" },
-  { label: "Issues", icon: "alert" as IconName, count: "5", href: "/admin/issues" },
-  { label: "Contracts", icon: "contract" as IconName, href: "/admin/contracts" },
-  { label: "Reports", icon: "file" as IconName },
-];
-const workspaceNav = [
-  { label: "Audit history", icon: "activity" as IconName, href: "/admin/audit-history" },
-  { label: "Team & roles", icon: "team" as IconName, href: "/admin/team" },
-  { label: "Settings", icon: "settings" as IconName },
-];
 const filterOptions = [
   { key: "all", label: "All sites · 12" },
   { key: "attention", label: "Needs attention · 3" },
@@ -58,11 +46,6 @@ const siteRows = [
   { name: "Northgate Retail Park", address: "Northgate, E17", client: "Northgate Retail Ltd", supervisor: "Sarah M.", initials: "SM", coverage: 100, issues: "—", issueTone: "none", last: "Yesterday", tags: [] },
   { name: "Kingsway Offices", address: "70 Kingsway, WC2", client: "Meridian Facilities", supervisor: "Tunde A.", initials: "TA", coverage: 73, issues: "1 open", issueTone: "warning", last: "2 days ago", tags: ["attention", "education"] },
 ];
-
-function NavItem({ label, icon, count, href, active = false }: { label: string; icon: IconName; count?: string; href?: string; active?: boolean }) {
-  const content = <><Icon name={icon} size={20} /><span>{label}</span>{count ? <small>{count}</small> : null}</>;
-  return href ? <Link className={`${styles.navItem} ${active ? styles.navItemActive : ""}`} href={href}>{content}</Link> : <button className={`${styles.navItem} ${active ? styles.navItemActive : ""}`} type="button">{content}</button>;
-}
 
 function SiteRow({ site }: { site: (typeof siteRows)[number] }) {
   const content = <><div className={styles.siteCell}><span className={styles.siteIcon}><img src="/assets/dashboard/sites-building.svg" alt="" /></span><span className={styles.siteCopy}><strong>{site.name}</strong><small>{site.address}</small></span></div><span className={styles.cellText}>{site.client}</span><div className={styles.supervisorCell}><span className={styles.supervisorAvatar}>{site.initials}</span><span>{site.supervisor}</span></div><div className={styles.coverageCell}><span className={styles.progressTrack}><i className={site.coverage >= 90 ? styles.progressSuccess : site.coverage < 75 ? styles.progressDanger : styles.progressWarning} style={{ width: `${site.coverage}%` }} /></span><strong>{site.coverage}%</strong></div><div className={styles.issuesCell}>{site.issueTone === "none" ? <span className={styles.noIssues}>{site.issues}</span> : <span className={`${styles.issueBadge} ${site.issueTone === "danger" ? styles.issueBadgeDanger : styles.issueBadgeWarning}`}><img src={`/assets/dashboard/${site.issueTone === "danger" ? "sites-dot-danger.svg" : "sites-dot.svg"}`} alt="" />{site.issues}</span>}</div><span className={`${styles.cellText} ${site.last === "Yesterday" ? styles.mutedText : ""}`}>{site.last}</span><span className={styles.rowChevron}><img src="/assets/dashboard/sites-chevron-right.svg" alt="" /></span></>;
@@ -114,15 +97,7 @@ export default function SitesPage() {
   </div>;
 
   return <main className={styles.page}>
-    <aside className={styles.sidebar}>
-      <Link className={styles.brand} href="/" aria-label="PureHive ESG home"><img src="/assets/signup/logo-mark.svg" alt="" /><span>PureHive ESG</span></Link>
-      <button className={styles.workspaceSwitcher} type="button"><span className={styles.workspaceAvatar}>BC</span><span className={styles.workspaceCopy}><strong>Brightway Cleaning</strong><small>Company workspace</small></span><Icon name="chevron-down" size={16} /></button>
-      <div className={styles.navGroup}><span className={styles.navLabel}>Workflow</span>{primaryNav.map((item) => <NavItem key={item.label} {...item} active={item.label === "Sites"} />)}</div>
-      <div className={styles.navGroup}><span className={styles.navLabel}>Workspace</span>{workspaceNav.map((item) => <NavItem key={item.label} {...item} />)}</div>
-      <div className={styles.sidebarSpacer} />
-      <div className={styles.feedback}><strong>Pilot programme</strong><p>Something not working? Tell us in under a minute.</p><button type="button"><Icon name="message" size={16} />Give feedback</button></div>
-      <div className={styles.userRow}><span className={styles.userAvatar}>AO</span><span className={styles.userCopy}><strong>Adaeze Okafor</strong><small>Company admin</small></span><Link className={styles.logout} href="/login" aria-label="Log out"><Icon name="logout" size={18} /></Link></div>
-    </aside>
+    <AdminSidebar />
     <section className={styles.main}>
       <header className={styles.topbar}><p className={styles.breadcrumb}>Sites</p><label className={styles.globalSearch}><img src="/assets/dashboard/topbar-search.svg" alt="" /><input placeholder="Search sites, evidence, issues…" aria-label="Search sites, evidence, issues" /></label><button className={styles.notification} type="button" aria-label="Notifications"><img src="/assets/dashboard/topbar-bell.svg" alt="" /></button></header>
       <div className={styles.content}>
@@ -160,7 +135,7 @@ export default function SitesPage() {
       </div>
     </section>
     <button className={styles.mobileAddButton} type="button" onClick={() => setDrawerOpen(true)}><img src="/assets/dashboard/sites-plus.svg" alt="" />Add site</button>
-    <MobileFooter active="sites" />
+    <MobileFooter />
     {drawerOpen ? <div className={styles.drawerLayer}>
       <button className={styles.scrim} type="button" aria-label="Close add site drawer" onClick={closeDrawer} />
       <aside className={styles.drawer} role="dialog" aria-modal="true" aria-labelledby="add-site-title">

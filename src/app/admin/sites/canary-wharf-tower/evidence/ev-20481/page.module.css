@@ -1,5 +1,4 @@
 .content { gap: 16px; }
-.recordSidebar { display: flex; }
 .recordTopbar { display: flex; }
 .recordMain { min-width: 0; }
 .reviewBreadcrumb { display: flex; align-items: center; gap: 7px; color: #8b879a; font-size: 12px; line-height: 16px; }
@@ -74,7 +73,7 @@
 }
 
 @media (max-width: 900px) {
-  .recordSidebar, .recordTopbar { display: none; }
+  .recordPage > .recordSidebar, .recordTopbar { display: none; }
   .recordMain { width: 100%; min-height: 100dvh; padding-bottom: 0; }
   .content { width: 100vw; max-width: 100vw; gap: 0; padding: 0 0 calc(76px + env(safe-area-inset-bottom)); }
   .mobileReviewTop { position: relative; z-index: 16; display: grid; grid-template-columns: 36px minmax(0, 1fr) 36px; align-items: center; gap: 8px; min-height: 36px; padding: 40px 20px 12px; color: #120048; font-size: 13px; font-weight: 600; line-height: 18px; text-align: center; }

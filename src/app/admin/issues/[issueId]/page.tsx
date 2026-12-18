@@ -4,6 +4,7 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { Fragment, useCallback, useEffect, useState, type ReactNode } from "react";
+import { AdminSidebar } from "@/components/AdminSidebar";
 import DemoSkeleton from "@/components/DemoSkeleton";
 import { useDemoLoading } from "@/lib/use-demo-loading";
 import shell from "../../dashboard/page.module.css";
@@ -40,20 +41,6 @@ const iconPaths: Record<IconName, ReactNode> = {
 function Icon({ name, size = 18 }: { name: IconName; size?: number }) {
   return <svg aria-hidden="true" className={shell.icon} width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">{iconPaths[name]}</svg>;
 }
-
-const primaryNav = [
-  { label: "Dashboard", icon: "grid" as IconName, href: "/admin/dashboard" },
-  { label: "Sites", icon: "sites" as IconName, href: "/admin/sites" },
-  { label: "Evidence", icon: "clipboard" as IconName, count: "12", href: "/admin/evidence" },
-  { label: "Issues", icon: "alert" as IconName, count: "5", href: "/admin/issues" },
-  { label: "Contracts", icon: "contract" as IconName, href: "/admin/contracts" },
-  { label: "Reports", icon: "file" as IconName },
-];
-const workspaceNav = [
-  { label: "Audit history", icon: "activity" as IconName, href: "/admin/audit-history" },
-  { label: "Team & roles", icon: "team" as IconName, href: "/admin/team" },
-  { label: "Settings", icon: "settings" as IconName },
-];
 
 const issueDetails: Record<string, {
   title: string;
@@ -107,11 +94,6 @@ const correctiveAssignees = [
   { name: "Marcus Reid", initials: "MR", detail: "Operative · 2 open tasks" },
   { name: "Tunde Adeyemi", initials: "TA", detail: "Supervisor" },
 ];
-
-function NavItem({ label, icon, count, href, active = false }: { label: string; icon: IconName; count?: string; href?: string; active?: boolean }) {
-  const content = <><Icon name={icon} size={20} /><span>{label}</span>{count ? <small>{count}</small> : null}</>;
-  return href ? <Link className={`${shell.navItem} ${active ? shell.navItemActive : ""}`} href={href}>{content}</Link> : <button className={`${shell.navItem} ${active ? shell.navItemActive : ""}`} type="button">{content}</button>;
-}
 
 function Badge({ children, tone }: { children: ReactNode; tone: "warning" | "danger" | "neutral" | "contract" }) {
   return <span className={`${styles.badge} ${styles[`badge${tone[0].toUpperCase()}${tone.slice(1)}`]}`}><i />{children}</span>;
@@ -219,15 +201,7 @@ export default function IssueDetailPage() {
   }, [assignModalOpen, menuOpen]);
 
   return <main className={shell.page}>
-    <aside className={shell.sidebar}>
-      <Link className={shell.brand} href="/" aria-label="PureHive ESG home"><img src="/assets/signup/logo-mark.svg" alt="" /><span>PureHive ESG</span></Link>
-      <button className={shell.workspaceSwitcher} type="button"><span className={shell.workspaceAvatar}>BC</span><span className={shell.workspaceCopy}><strong>Brightway Cleaning</strong><small>Company workspace</small></span><Icon name="chevron-down" size={16} /></button>
-      <div className={shell.navGroup}><span className={shell.navLabel}>Workflow</span>{primaryNav.map((item) => <NavItem key={item.label} {...item} active={item.label === "Issues"} />)}</div>
-      <div className={shell.navGroup}><span className={shell.navLabel}>Workspace</span>{workspaceNav.map((item) => <NavItem key={item.label} {...item} />)}</div>
-      <div className={shell.sidebarSpacer} />
-      <div className={shell.feedback}><strong>Pilot programme</strong><p>Something not working? Tell us in under a minute.</p><button type="button"><Icon name="message" size={16} />Give feedback</button></div>
-      <div className={shell.userRow}><span className={shell.userAvatar}>AO</span><span className={shell.userCopy}><strong>Adaeze Okafor</strong><small>Company admin</small></span><Link className={shell.logout} href="/login" aria-label="Log out"><Icon name="logout" size={18} /></Link></div>
-    </aside>
+    <AdminSidebar />
     <section className={shell.main}>
       <header className={shell.topbar}><p className={shell.breadcrumb}>Issues / {issueId}</p><label className={shell.search}><img src="/assets/dashboard/topbar-search.svg" alt="" /><input placeholder="Search sites, evidence, issues…" aria-label="Search sites, evidence, issues" /></label><button className={shell.notification} type="button" aria-label="Notifications"><img src="/assets/dashboard/topbar-bell.svg" alt="" /></button></header>
       <div className={styles.content}>

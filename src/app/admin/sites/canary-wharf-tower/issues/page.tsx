@@ -3,6 +3,7 @@
 
 import Link from "next/link";
 import { type ReactNode } from "react";
+import { AdminSidebar } from "@/components/AdminSidebar";
 import DemoSkeleton from "@/components/DemoSkeleton";
 import { MobileFooter } from "@/components/MobileFooter";
 import { SiteTabs } from "@/components/SiteTabs";
@@ -32,21 +33,6 @@ function Icon({ name, size = 18 }: { name: IconName; size?: number }) {
   return <svg aria-hidden="true" className={baseStyles.icon} width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">{iconPaths[name]}</svg>;
 }
 
-const primaryNav = [
-  { label: "Dashboard", icon: "grid" as IconName, href: "/admin/dashboard" },
-  { label: "Sites", icon: "sites" as IconName, href: "/admin/sites" },
-  { label: "Evidence", icon: "clipboard" as IconName, count: "12", href: "/admin/evidence" },
-  { label: "Issues", icon: "alert" as IconName, count: "5", href: "/admin/issues" },
-  { label: "Contracts", icon: "contract" as IconName, href: "/admin/contracts" },
-  { label: "Reports", icon: "file" as IconName },
-];
-
-const workspaceNav = [
-  { label: "Audit history", icon: "activity" as IconName, href: "/admin/audit-history" },
-  { label: "Team & roles", icon: "team" as IconName },
-  { label: "Settings", icon: "settings" as IconName },
-];
-
 const issueStats = [
   { label: "Open", value: "0", tone: "open" },
   { label: "Assigned", value: "1", tone: "assigned" },
@@ -61,11 +47,6 @@ const issues = [
   { id: "IS-0320", title: "Soap dispenser broken", detail: "Canary Wharf Tower · L5 washrooms", mobileDetail: "L5 washrooms · due tomorrow", priority: "Medium", priorityTone: "medium", assignee: "Joseph Bello", initials: "JB", mobileAssignee: "Grace Kowalski", mobileInitials: "GK", due: "Tomorrow", status: "Assigned", statusTone: "assigned", age: "2h" },
 ] as const;
 
-function NavItem({ label, icon, count, href, active = false }: { label: string; icon: IconName; count?: string; href?: string; active?: boolean }) {
-  const content = <><Icon name={icon} size={20} /><span>{label}</span>{count ? <small>{count}</small> : null}</>;
-  return href ? <Link className={`${baseStyles.navItem} ${active ? baseStyles.navItemActive : ""}`} href={href}>{content}</Link> : <button className={`${baseStyles.navItem} ${active ? baseStyles.navItemActive : ""}`} type="button">{content}</button>;
-}
-
 function Pill({ children, className }: { children: ReactNode; className: string }) {
   return <span className={`${styles.issuePill} ${className}`}><i />{children}</span>;
 }
@@ -74,15 +55,7 @@ export default function SiteIssuesPage() {
   const loading = useDemoLoading();
 
   return <main className={baseStyles.page}>
-    <aside className={baseStyles.sidebar}>
-      <Link className={baseStyles.brand} href="/" aria-label="PureHive ESG home"><img src="/assets/signup/logo-mark.svg" alt="" /><span>PureHive ESG</span></Link>
-      <button className={baseStyles.workspaceSwitcher} type="button"><span className={baseStyles.workspaceAvatar}>BC</span><span className={baseStyles.workspaceCopy}><strong>Brightway Cleaning</strong><small>Company workspace</small></span><Icon name="chevron-down" size={16} /></button>
-      <div className={baseStyles.navGroup}><span className={baseStyles.navLabel}>Workflow</span>{primaryNav.map((item) => <NavItem key={item.label} {...item} active={item.label === "Sites"} />)}</div>
-      <div className={baseStyles.navGroup}><span className={baseStyles.navLabel}>Workspace</span>{workspaceNav.map((item) => <NavItem key={item.label} {...item} />)}</div>
-      <div className={baseStyles.sidebarSpacer} />
-      <div className={baseStyles.feedback}><strong>Pilot programme</strong><p>Something not working? Tell us in under a minute.</p><button type="button"><Icon name="message" size={16} />Give feedback</button></div>
-      <div className={baseStyles.userRow}><span className={baseStyles.userAvatar}>AO</span><span className={baseStyles.userCopy}><strong>Adaeze Okafor</strong><small>Company admin</small></span><Link className={baseStyles.logout} href="/login" aria-label="Log out"><Icon name="logout" size={18} /></Link></div>
-    </aside>
+    <AdminSidebar />
 
     <section className={baseStyles.main}>
       <header className={baseStyles.topbar}><p className={baseStyles.breadcrumb}>Sites / Canary Wharf Tower / Issues</p><label className={baseStyles.globalSearch}><img src="/assets/site-detail/search.svg" alt="" /><input placeholder="Search sites, evidence, issues…" aria-label="Search sites, evidence, issues" /></label><button className={baseStyles.notification} type="button" aria-label="Notifications"><img src="/assets/site-detail/bell.svg" alt="" /></button></header>
@@ -136,6 +109,6 @@ export default function SiteIssuesPage() {
         </>}
       </div>
     </section>
-    <MobileFooter active="sites" />
+    <MobileFooter />
   </main>;
 }

@@ -1,0 +1,66 @@
+/* eslint-disable @next/next/no-img-element -- The brand mark is a local SVG export shared with the auth flow. */
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import type { ReactNode } from "react";
+import styles from "./AdminSidebar.module.css";
+
+type IconName = "activity" | "alert" | "chevron-down" | "clipboard" | "contract" | "file" | "grid" | "logout" | "message" | "settings" | "sites" | "team";
+
+const iconPaths: Record<IconName, ReactNode> = {
+  activity: <path d="M4 13h4l2-8 4 14 2-6h4" />,
+  alert: <path d="M12 4 3 20h18L12 4Zm0 6v4m0 3h.01" />,
+  "chevron-down": <path d="m6 9 6 6 6-6" />,
+  clipboard: <path d="M9 5h6m-8 0H5v16h14V5h-2M9 3h6v4H9V3Zm0 8h6m-6 4h6" />,
+  contract: <path d="M7 3h7l4 4v14H7V3Zm7 0v5h4M10 12h5m-5 4h5" />,
+  file: <path d="M7 3h7l4 4v14H7V3Zm7 0v5h4M10 12h5m-5 4h3" />,
+  grid: <path d="M4 4h6v6H4V4Zm10 0h6v6h-6V4ZM4 14h6v6H4v-6Zm10 0h6v6h-6v-6Z" />,
+  logout: <path d="M10 5H5v14h5m5-4 4-3-4-3m4 3H9" />,
+  message: <path d="M4 5h16v11H8l-4 4V5Zm4 5h8m-8 3h5" />,
+  settings: <path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8Zm0-5v2m0 14v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M3 12h2m14 0h2M4.9 19.1l1.4-1.4m11.4-11.4 1.4-1.4" />,
+  sites: <path d="M4 20V7l8-4 8 4v13M8 10h1m3 0h1m3 0h1M8 14h1m3 0h1m3 0h1M9 20v-3h6v3" />,
+  team: <path d="M16 19v-1.5a3.5 3.5 0 0 0-3.5-3.5h-5A3.5 3.5 0 0 0 4 17.5V19m6-9a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm6-5a3 3 0 0 1 0 5m2 9v-1.5a3.5 3.5 0 0 0-2.5-3.35" />,
+};
+
+type NavEntry = { label: string; icon: IconName; href?: string; count?: string };
+
+const primaryNav: NavEntry[] = [
+  { label: "Dashboard", icon: "grid", href: "/admin/dashboard" },
+  { label: "Sites", icon: "sites", href: "/admin/sites" },
+  { label: "Evidence", icon: "clipboard", count: "12", href: "/admin/evidence" },
+  { label: "Issues", icon: "alert", count: "5", href: "/admin/issues" },
+  { label: "Contracts", icon: "contract", href: "/admin/contracts" },
+  { label: "Reports", icon: "file", href: "/admin/reports" },
+];
+
+const workspaceNav: NavEntry[] = [
+  { label: "Audit history", icon: "activity", href: "/admin/audit-history" },
+  { label: "Team & roles", icon: "team", href: "/admin/team" },
+  { label: "Settings", icon: "settings" },
+];
+
+function Icon({ name, size = 18 }: { name: IconName; size?: number }) {
+  return <svg aria-hidden="true" className={styles.icon} width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">{iconPaths[name]}</svg>;
+}
+
+function NavItem({ label, icon, count, href, active }: NavEntry & { active: boolean }) {
+  const className = `${styles.navItem} ${active ? styles.navItemActive : ""}`;
+  const content = <><Icon name={icon} size={20} /><span>{label}</span>{count ? <small>{count}</small> : null}</>;
+  return href ? <Link className={className} href={href} aria-current={active ? "page" : undefined}>{content}</Link> : <button className={className} type="button">{content}</button>;
+}
+
+export function AdminSidebar({ className = "", onFeedback }: { className?: string; onFeedback?: () => void }) {
+  const pathname = usePathname() ?? "";
+  const isActive = (href?: string) => Boolean(href && (pathname === href || pathname.startsWith(`${href}/`)));
+
+  return <aside className={`${styles.sidebar} ${className}`}>
+    <Link className={styles.brand} href="/" aria-label="PureHive ESG home"><img src="/assets/signup/logo-mark.svg" alt="" /><span>PureHive ESG</span></Link>
+    <button className={styles.workspaceSwitcher} type="button"><span className={styles.workspaceAvatar}>BC</span><span className={styles.workspaceCopy}><strong>Brightway Cleaning</strong><small>Company workspace</small></span><Icon name="chevron-down" size={16} /></button>
+    <nav className={styles.navGroup} aria-label="Workflow"><span className={styles.navLabel}>Workflow</span>{primaryNav.map((item) => <NavItem key={item.label} {...item} active={isActive(item.href)} />)}</nav>
+    <nav className={styles.navGroup} aria-label="Workspace"><span className={styles.navLabel}>Workspace</span>{workspaceNav.map((item) => <NavItem key={item.label} {...item} active={isActive(item.href)} />)}</nav>
+    <div className={styles.sidebarSpacer} />
+    <div className={styles.feedback}><strong>Pilot programme</strong><p>Something not working? Tell us in under a minute.</p><button type="button" onClick={onFeedback}><Icon name="message" size={16} />Give feedback</button></div>
+    <div className={styles.userRow}><span className={styles.userAvatar}>AO</span><span className={styles.userCopy}><strong>Adaeze Okafor</strong><small>Company admin</small></span><Link className={styles.logout} href="/login" aria-label="Log out"><Icon name="logout" size={18} /></Link></div>
+  </aside>;
+}

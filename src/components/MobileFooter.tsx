@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import styles from "./MobileFooter.module.css";
 
@@ -41,11 +42,17 @@ const tabs: Array<{
   { id: "more", label: "More", icon: "menu" },
 ];
 
-export function MobileFooter({ active }: { active: MobileFooterTab }) {
+function tabForPath(pathname: string): MobileFooterTab {
+  const match = tabs.find((tab) => tab.href && (pathname === tab.href || pathname.startsWith(`${tab.href}/`)));
+  return match?.id ?? "more";
+}
+
+export function MobileFooter() {
+  const activeTab = tabForPath(usePathname() ?? "");
   return (
     <nav className={styles.nav} aria-label="Primary mobile navigation">
       {tabs.map((tab) => {
-        const className = `${styles.item}${active === tab.id ? ` ${styles.active}` : ""}`;
+        const className = `${styles.item}${activeTab === tab.id ? ` ${styles.active}` : ""}`;
         const content: ReactNode = (
           <>
             <FooterIcon name={tab.icon} />
@@ -54,7 +61,7 @@ export function MobileFooter({ active }: { active: MobileFooterTab }) {
         );
         if (tab.href) {
           return (
-            <Link className={className} href={tab.href} key={tab.id}>
+            <Link className={className} href={tab.href} key={tab.id} aria-current={activeTab === tab.id ? "page" : undefined}>
               {content}
             </Link>
           );

@@ -3,13 +3,14 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { AdminSidebar } from "@/components/AdminSidebar";
 import DemoSkeleton from "@/components/DemoSkeleton";
 import { MobileFooter } from "@/components/MobileFooter";
 import { useDemoLoading } from "@/lib/use-demo-loading";
 import shell from "../dashboard/page.module.css";
 import styles from "./page.module.css";
 
-type IconName = "activity" | "alert" | "contract" | "file" | "grid" | "home" | "logout" | "message" | "more" | "search" | "settings" | "sites" | "team" | "clipboard";
+type IconName = "activity" | "alert" | "contract" | "file" | "grid" | "home" | "logout" | "mail" | "message" | "more" | "search" | "settings" | "sites" | "team" | "clipboard";
 
 const iconPaths: Record<IconName, ReactNode> = {
   activity: <path d="M4 13h4l2-8 4 14 2-6h4" />,
@@ -19,8 +20,9 @@ const iconPaths: Record<IconName, ReactNode> = {
   grid: <path d="M4 4h6v6H4V4Zm10 0h6v6h-6V4ZM4 14h6v6H4v-6Zm10 0h6v6h-6v-6Z" />,
   home: <path d="m3 10 9-7 9 7v10H5V10m4 10v-6h6v6" />,
   logout: <path d="M10 5H5v14h5m5-4 4-3-4-3m4 3H9" />,
+  mail: <path d="M4 6h16v12H4V6Zm0 1 8 6 8-6" />,
   message: <path d="M4 5h16v11H8l-4 4V5Zm4 5h8m-8 3h5" />,
-  more: <path d="M5 12h.01M12 12h.01M19 12h.01" />,
+  more: <path d="M5 12h.01M12 12h.01M19 12h.01" strokeWidth="2.6" />,
   search: <path d="m20 20-4.5-4.5M10.5 17a6.5 6.5 0 1 1 0-13 6.5 6.5 0 0 1 0 13Z" />,
   settings: <path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8Zm0-5v2m0 14v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M3 12h2m14 0h2M4.9 19.1l1.4-1.4m11.4-11.4 1.4-1.4" />,
   sites: <path d="M4 20V7l8-4 8 4v13M8 10h1m3 0h1m3 0h1M8 14h1m3 0h1m3 0h1M9 20v-3h6v3" />,
@@ -32,20 +34,6 @@ function Icon({ name, size = 18 }: { name: IconName; size?: number }) {
   return <svg aria-hidden="true" className={shell.icon} width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">{iconPaths[name]}</svg>;
 }
 
-const primaryNav = [
-  { label: "Dashboard", icon: "grid" as IconName, href: "/admin/dashboard" },
-  { label: "Sites", icon: "sites" as IconName, href: "/admin/sites" },
-  { label: "Evidence", icon: "clipboard" as IconName, count: "12", href: "/admin/evidence" },
-  { label: "Issues", icon: "alert" as IconName, count: "5", href: "/admin/issues" },
-  { label: "Contracts", icon: "contract" as IconName, href: "/admin/contracts" },
-  { label: "Reports", icon: "file" as IconName },
-];
-const workspaceNav = [
-  { label: "Audit history", icon: "activity" as IconName, href: "/admin/audit-history" },
-  { label: "Team & roles", icon: "team" as IconName, href: "/admin/team" },
-  { label: "Settings", icon: "settings" as IconName },
-];
-
 const members = [
   { initials: "AO", name: "Adaeze Okafor", email: "adaeze@brightwaycleaning.co.uk", role: "Admin", sites: "All sites", lastActive: "Now", status: "Active" },
   { initials: "TA", name: "Tunde Adeyemi", email: "tunde.adeyemi@brightwaycleaning.co.uk", role: "Supervisor", sites: "4 sites", lastActive: "12 min ago", status: "Active" },
@@ -55,6 +43,7 @@ const members = [
   { initials: "MR", name: "Marcus Reid", email: "m.reid@brightwaycleaning.co.uk", role: "Operative", sites: "St Anne's School", lastActive: "—", status: "Invited" },
 ] as const;
 const actionOptions = ["Edit member", "Manage sites", "Remove member"] as const;
+const mobileMemberOptions = ["Edit member", "Change role", "Manage sites", "Remove member"];
 
 const permissions = [
   ["Company profile & workspace settings", "check", "—", "—"],
@@ -71,10 +60,28 @@ const permissions = [
 ] as const;
 type PermissionValue = "check" | "—" | "own-sites" | "own-records";
 
-function NavItem({ label, icon, count, href, active = false }: { label: string; icon: IconName; count?: string; href?: string; active?: boolean }) {
-  const content = <><Icon name={icon} size={20} /><span>{label}</span>{count ? <small>{count}</small> : null}</>;
-  return href ? <Link className={`${shell.navItem} ${active ? shell.navItemActive : ""}`} href={href}>{content}</Link> : <button className={`${shell.navItem} ${active ? shell.navItemActive : ""}`} type="button">{content}</button>;
-}
+const mobileRoleCards = [
+  {
+    name: "Admin",
+    scope: "Whole company, all sites",
+    permissions: ["Everything a supervisor can do", "Sites, contracts & requirements", "Invite people & assign roles", "Reports & audit history"],
+  },
+  {
+    name: "Supervisor",
+    scope: "Only their assigned sites",
+    permissions: ["Verify or reject evidence", "Assign & close corrective actions", "Map evidence to requirements", "Build reports for their sites"],
+  },
+  {
+    name: "Operative",
+    scope: "Their sites, their records",
+    permissions: ["Record work, checklists & photos", "Report issues", "Submit fixes for assigned issues"],
+  },
+] as const;
+
+const pendingInvites = [
+  { email: "m.reid@brightwaycleaning.co.uk", meta: "Operative · St Anne's · 2 days ago", status: "Invited" },
+  { email: "k.osei@brightwaycleaning.co.uk", meta: "Supervisor · Harbour Medical · 9 days ago", status: "Expired" },
+] as const;
 
 function PermissionValue({ value }: { value: PermissionValue }) {
   const content = value === "check"
@@ -97,6 +104,17 @@ export default function TeamPage() {
   const [roles, setRoles] = useState<Record<string, string>>(() => Object.fromEntries(members.map((member) => [member.email, member.role])));
   const openRoleCellRef = useRef<HTMLDivElement | null>(null);
   const openActionCellRef = useRef<HTMLDivElement | null>(null);
+  const [mobileMember, setMobileMember] = useState<string | null>(null);
+  const sheetMember = members.find((member) => member.email === mobileMember);
+
+  useEffect(() => {
+    if (!mobileMember) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setMobileMember(null);
+    };
+    document.addEventListener("keydown", handleKeyDown);
+    return () => document.removeEventListener("keydown", handleKeyDown);
+  }, [mobileMember]);
 
   useEffect(() => {
     if (!openRole && !openActions) return;
@@ -118,19 +136,11 @@ export default function TeamPage() {
   }), [activeTab, query]);
 
   return <main className={shell.page}>
-    <aside className={shell.sidebar}>
-      <Link className={shell.brand} href="/" aria-label="PureHive ESG home"><img src="/assets/signup/logo-mark.svg" alt="" /><span>PureHive ESG</span></Link>
-      <button className={shell.workspaceSwitcher} type="button"><span className={shell.workspaceAvatar}>BC</span><span className={shell.workspaceCopy}><strong>Brightway Cleaning</strong><small>Company workspace</small></span><Icon name="settings" size={16} /></button>
-      <div className={shell.navGroup}><span className={shell.navLabel}>Workflow</span>{primaryNav.map((item) => <NavItem key={item.label} {...item} />)}</div>
-      <div className={shell.navGroup}><span className={shell.navLabel}>Workspace</span>{workspaceNav.map((item) => <NavItem key={item.label} {...item} active={item.label === "Team & roles"} />)}</div>
-      <div className={shell.sidebarSpacer} />
-      <div className={shell.feedback}><strong>Pilot programme</strong><p>Something not working? Tell us in under a minute.</p><button type="button"><Icon name="message" size={16} />Give feedback</button></div>
-      <div className={shell.userRow}><span className={shell.userAvatar}>AO</span><span className={shell.userCopy}><strong>Adaeze Okafor</strong><small>Company admin</small></span><Link className={shell.logout} href="/login" aria-label="Log out"><Icon name="logout" size={18} /></Link></div>
-    </aside>
+    <AdminSidebar />
     <section className={shell.main}>
       <header className={styles.mobileTeamHeader}>
         <Link className={styles.mobileTeamBack} href="/admin/dashboard" aria-label="Back to dashboard"><img src="/assets/signup/chevron-left.svg" alt="" /></Link>
-        <span>Team &amp; roles</span>
+        <h1>Team &amp; roles</h1>
         <button type="button" aria-label="More options"><Icon name="more" size={20} /></button>
       </header>
       <header className={shell.topbar}><p className={shell.breadcrumb}>Workspace / Team &amp; roles</p><label className={shell.search}><img src="/assets/dashboard/topbar-search.svg" alt="" /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search sites, evidence, issues…" aria-label="Search sites, evidence, issues" /></label><button className={shell.notification} type="button" aria-label="Notifications"><img src="/assets/dashboard/topbar-bell.svg" alt="" /></button></header>
@@ -138,24 +148,39 @@ export default function TeamPage() {
         {loading ? <DemoSkeleton variant="team" /> : <>
         <div className={styles.pageHeader}><div><h1>Team &amp; roles</h1><p>Invite people and control what each role can see and do.</p></div><button className={styles.inviteButton} type="button"><img src="/assets/team/invite.svg" alt="" />Invite people</button></div>
         <div className={styles.tabs} role="tablist" aria-label="Team sections">
-          <button className={activeTab === "members" ? styles.tabActive : styles.tab} type="button" role="tab" aria-selected={activeTab === "members"} onClick={() => setActiveTab("members")}>Members (8)</button>
-          <button className={activeTab === "pending" ? styles.tabActive : styles.tab} type="button" role="tab" aria-selected={activeTab === "pending"} onClick={() => setActiveTab("pending")}>Pending invites (2)</button>
-          <button className={activeTab === "roles" ? styles.tabActive : styles.tab} type="button" role="tab" aria-selected={activeTab === "roles"} onClick={() => setActiveTab("roles")}>Roles &amp; permissions</button>
+          <button className={activeTab === "members" ? styles.tabActive : styles.tab} type="button" role="tab" aria-selected={activeTab === "members"} onClick={() => setActiveTab("members")}><span className={styles.desktopTabLabel}>Members (8)</span><span className={styles.mobileTabLabel}>Members 8</span></button>
+          <button className={activeTab === "pending" ? styles.tabActive : styles.tab} type="button" role="tab" aria-selected={activeTab === "pending"} onClick={() => setActiveTab("pending")}><span className={styles.desktopTabLabel}>Pending invites (2)</span><span className={styles.mobileTabLabel}>Invites 2</span></button>
+          <button className={activeTab === "roles" ? styles.tabActive : styles.tab} type="button" role="tab" aria-selected={activeTab === "roles"} onClick={() => setActiveTab("roles")}><span className={styles.desktopTabLabel}>Roles &amp; permissions</span><span className={styles.mobileTabLabel}>Roles</span></button>
         </div>
-        <label className={styles.mobileSearch}>
+        {activeTab === "members" ? <label className={styles.mobileSearch}>
           <Icon name="search" size={20} />
           <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search people" aria-label="Search people" />
-        </label>
+        </label> : null}
         {activeTab === "roles" ? (
-          <section className={styles.mobileRolesCard} aria-label="Roles and permissions">
-            {permissions.map(([label]) => <div className={styles.mobilePermissionRow} key={label}><strong>{label}</strong><small>Admin · Supervisor · Operative</small></div>)}
+          <section className={styles.mobileRoleCards} aria-label="Roles and permissions">
+            {mobileRoleCards.map((role) => <article className={styles.mobileRoleCard} key={role.name}>
+              <div className={styles.mobileRoleHeader}><strong>{role.name}</strong><span className={styles.mobileRoleScope}><i />{role.scope}</span></div>
+              {role.permissions.map((permission) => <div className={styles.mobileRolePermission} key={permission}><img src="/assets/team/check.svg" alt="" /><span>{permission}</span></div>)}
+            </article>)}
+          </section>
+        ) : activeTab === "pending" ? (
+          <section className={styles.mobileInvitesCard} aria-label="Pending invites">
+            {pendingInvites.map((invite) => <article className={styles.mobileInviteCard} key={invite.email}>
+              <div className={styles.mobileInviteTop}><span className={styles.mobileInviteEmail}><span className={styles.mobileInviteIcon}><Icon name="mail" size={18} /></span><strong>{invite.email}</strong></span><span className={`${styles.statusBadge} ${invite.status === "Expired" ? styles.statusExpired : styles.statusInvited}`}><i />{invite.status}</span></div>
+              <small>{invite.meta}</small>
+              <div className={styles.mobileInviteActions}><button type="button">Resend</button><button type="button">Revoke</button></div>
+            </article>)}
           </section>
         ) : (
           <section className={styles.mobileMembersCard} aria-label="Team members">
             {filteredMembers.map((member) => <div className={styles.mobileMemberRow} key={`mobile-${member.email}`}>
-              <span className={styles.avatar}>{member.initials}</span>
-              <span className={styles.mobileMemberIdentity}><strong>{member.name}</strong><small>{member.role} · {member.sites}</small></span>
-              <span className={`${styles.statusBadge} ${member.status === "Invited" ? styles.statusInvited : styles.statusActive}`}><i />{member.status}</span>
+              <span className={`${styles.avatar} ${styles.mobileMemberAvatar}`}>{member.initials}</span>
+              <span className={styles.mobileMemberIdentity}>
+                <strong>{member.name}</strong>
+                <small>{roles[member.email]} · {member.sites}</small>
+                <span className={`${styles.statusBadge} ${member.status === "Invited" ? styles.statusInvited : styles.statusActive}`}><i />{member.status}</span>
+              </span>
+              <button className={styles.mobileMemberMore} type="button" aria-label={`Options for ${member.name}`} aria-haspopup="dialog" onClick={() => setMobileMember(member.email)}><Icon name="more" size={22} /></button>
             </div>)}
             {filteredMembers.length === 0 ? <div className={styles.emptyState}>No team members match your search.</div> : null}
           </section>
@@ -183,8 +208,22 @@ export default function TeamPage() {
         </section>
         </>}
       </div>
-      <button className={styles.mobileInviteFloating} type="button"><img src="/assets/team/invite.svg" alt="" />Invite</button>
-      <MobileFooter active="more" />
+      {activeTab !== "roles" ? <button className={styles.mobileInviteFloating} type="button"><img src="/assets/team/invite.svg" alt="" />Invite</button> : null}
+      <MobileFooter />
     </section>
+    {sheetMember ? <div className={styles.memberSheetLayer}>
+      <button className={styles.memberSheetScrim} type="button" aria-label="Close member options" onClick={() => setMobileMember(null)} />
+      <div className={styles.memberSheet} role="dialog" aria-modal="true" aria-labelledby="member-sheet-title">
+        <span className={styles.memberSheetHandle} aria-hidden="true" />
+        <div className={styles.memberSheetHeader}>
+          <span className={`${styles.avatar} ${styles.mobileMemberAvatar}`}>{sheetMember.initials}</span>
+          <span className={styles.mobileMemberIdentity}><strong id="member-sheet-title">{sheetMember.name}</strong><small>{sheetMember.email}</small></span>
+        </div>
+        <div className={styles.memberSheetOptions}>
+          {(sheetMember.status === "Invited" ? [...mobileMemberOptions.slice(0, 3), "Resend invite", "Remove member"] : mobileMemberOptions).map((option) => <button className={option === "Remove member" ? styles.memberSheetDanger : ""} type="button" key={option} onClick={() => setMobileMember(null)}>{option}</button>)}
+        </div>
+        <button className={styles.memberSheetCancel} type="button" onClick={() => setMobileMember(null)}>Cancel</button>
+      </div>
+    </div> : null}
   </main>;
 }

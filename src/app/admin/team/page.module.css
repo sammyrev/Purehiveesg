@@ -27,9 +27,11 @@
 .roleMenu button { padding: 8px 10px; border: 0; border-radius: 6px; background: transparent; color: #120048; cursor: pointer; font: 400 13px/18px "Helvetica Neue", Helvetica, Arial, sans-serif; text-align: left; }
 .roleMenu button:hover, .roleMenu button[aria-selected="true"] { background: #eff4ff; }
 .statusBadge { display: inline-flex; width: fit-content; height: 24px; align-items: center; gap: 6px; padding: 0 10px; border-radius: 999px; font-size: 12px; font-weight: 500; line-height: 16px; white-space: nowrap; }
+.statusBadge i { width: 6px; height: 6px; border-radius: 999px; background: currentColor; }
 .statusBadge img { display: block; }
 .statusActive { background: #d7f6ec; color: #05664d; }
 .statusInvited { background: #fff1dc; color: #985e12; }
+.statusExpired { background: #fde5e1; color: #b32617; }
 .moreButton { display: inline-flex; width: 24px; height: 24px; align-items: center; justify-content: center; padding: 0; border: 0; border-radius: 999px; background: transparent; cursor: pointer; }
 .moreButton:hover { background: #f1ede8; }
 .moreButton img { display: block; }
@@ -83,6 +85,9 @@
 .mobileSearch,
 .mobileMembersCard,
 .mobileRolesCard,
+.mobileRoleCards,
+.mobileInvitesCard,
+.mobileTabLabel,
 .mobileInviteFloating,
 .mobileBottomNav {
   display: none;
@@ -105,30 +110,30 @@
   }
 
   .mobileTeamHeader {
-    display: flex;
-    height: 56px;
+    display: grid;
+    grid-template-columns: 36px minmax(0, 1fr) 36px;
     align-items: center;
-    gap: 12px;
-    padding: 0 16px;
+    min-height: 36px;
+    padding: 40px 16px 8px;
     background: #f8f6f4;
   }
 
-  .mobileTeamHeader > span {
-    flex: 1;
+  .mobileTeamHeader h1 {
+    margin: 0;
     color: #120048;
     font-family: "Bricolage Grotesque", "Helvetica Neue", Helvetica, Arial, sans-serif;
-    font-size: 18px;
-    font-weight: 500;
-    line-height: 24px;
+    font-size: 17px;
+    font-weight: 600;
+    letter-spacing: -0.2px;
+    line-height: 22px;
     text-align: center;
   }
 
   .mobileTeamHeader > button,
   .mobileTeamBack {
     display: inline-flex;
-    width: 40px;
-    height: 40px;
-    flex: 0 0 40px;
+    width: 36px;
+    height: 36px;
     align-items: center;
     justify-content: center;
     padding: 0;
@@ -136,6 +141,7 @@
     border-radius: 999px;
     background: transparent;
     color: #55516a;
+    cursor: pointer;
   }
 
   .mobileTeamBack {
@@ -155,7 +161,7 @@
 
   .content {
     gap: 12px;
-    padding: 0 16px 24px;
+    padding: 8px 16px 24px;
   }
 
   .pageHeader,
@@ -172,6 +178,14 @@
     border: 0;
     border-radius: 12px;
     background: #f3f2f6;
+  }
+
+  .desktopTabLabel {
+    display: none;
+  }
+
+  .mobileTabLabel {
+    display: inline;
   }
 
   .tab,
@@ -222,42 +236,228 @@
   }
 
   .mobileMemberRow {
+    position: relative;
     display: flex;
     min-width: 0;
+    align-items: flex-start;
+    gap: 14px;
+    padding: 16px 52px 16px 16px;
+    border: 1px solid #e4e2eb;
+    border-radius: 16px;
+    background: #fff;
+  }
+
+  .mobileMemberRow .statusBadge {
+    margin-top: 6px;
+  }
+
+  .mobileMemberMore {
+    position: absolute;
+    top: 10px;
+    right: 8px;
+    display: inline-flex;
+    width: 36px;
+    height: 36px;
     align-items: center;
+    justify-content: center;
+    padding: 0;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: #55516a;
+    cursor: pointer;
+  }
+
+  .mobileMemberMore:active,
+  .mobileMemberMore:focus-visible {
+    background: #f3f2f6;
+    outline: none;
+  }
+
+  .mobileRoleCards {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
     gap: 12px;
-    padding: 12px;
+  }
+
+  .mobileRoleCard {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: 8px;
+    padding: 14px;
     border: 1px solid #e4e2eb;
     border-radius: 14px;
     background: #fff;
   }
 
-  .mobileMemberIdentity {
+  .mobileRoleHeader {
     display: flex;
     min-width: 0;
-    flex: 1;
-    flex-direction: column;
-    gap: 2px;
+    align-items: center;
+    gap: 8px;
+    overflow: hidden;
   }
 
-  .mobileMemberIdentity strong,
-  .mobileMemberIdentity small {
+  .mobileRoleHeader strong {
+    flex: 0 0 auto;
+    color: #120048;
+    font-family: "Bricolage Grotesque", "Helvetica Neue", Helvetica, Arial, sans-serif;
+    font-size: 16px;
+    font-weight: 600;
+    line-height: 22px;
+    white-space: nowrap;
+  }
+
+  .mobileRoleScope {
+    display: inline-flex;
+    height: 24px;
+    min-width: 0;
+    align-items: center;
+    gap: 6px;
     overflow: hidden;
+    padding: 0 10px;
+    border-radius: 999px;
+    background: #f3f2f6;
+    color: #55516a;
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 16px;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
 
-  .mobileMemberIdentity strong {
-    color: #120048;
-    font-size: 14px;
-    font-weight: 500;
-    line-height: 18px;
+  .mobileRoleScope i {
+    width: 6px;
+    height: 6px;
+    flex: 0 0 6px;
+    border-radius: 999px;
+    background: #55516a;
   }
 
-  .mobileMemberIdentity small {
-    color: #8b879a;
+  .mobileRolePermission {
+    display: flex;
+    min-width: 0;
+    align-items: center;
+    gap: 8px;
+    color: #55516a;
     font-size: 12px;
     line-height: 16px;
+    white-space: nowrap;
+  }
+
+  .mobileRolePermission img {
+    display: block;
+    width: 14px;
+    height: 14px;
+    flex: 0 0 14px;
+  }
+
+  .mobileInvitesCard {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .mobileInviteCard {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: 4px;
+    padding: 14px;
+    border: 1px solid #e4e2eb;
+    border-radius: 14px;
+    background: #fff;
+  }
+
+  .mobileInviteTop {
+    display: flex;
+    min-width: 0;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .mobileInviteEmail {
+    display: flex;
+    min-width: 0;
+    flex: 1;
+    align-items: center;
+    gap: 8px;
+    color: #55516a;
+  }
+
+  .mobileInviteIcon {
+    display: inline-flex;
+    width: 32px;
+    height: 32px;
+    flex: 0 0 32px;
+    align-items: center;
+    justify-content: center;
+    border-radius: 10px;
+    background: #f3f2f6;
+    color: #8b879a;
+  }
+
+  .mobileInviteIcon .icon {
+    width: 18px;
+    height: 18px;
+  }
+
+  .mobileInviteEmail strong {
+    min-width: 0;
+    overflow: hidden;
+    color: #120048;
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 16px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    max-width: 160px;
+  }
+
+  .mobileInviteCard > small {
+    max-width: 175px;
+    margin-left: 40px;
+    overflow: hidden;
+    color: #8b879a;
+    font-size: 10px;
+    line-height: 14px;
+    text-overflow: ellipsis;
+    white-space: normal;
+  }
+
+  .mobileInviteActions {
+    display: flex;
+    align-items: center;
+    gap: 64px;
+    margin-top: 2px;
+  }
+
+  .mobileInviteActions button {
+    display: inline-flex;
+    height: 28px;
+    align-items: center;
+    justify-content: center;
+    padding: 0 18px;
+    border: 1px solid #cfccda;
+    border-radius: 999px;
+    background: #fff;
+    color: #120048;
+    cursor: pointer;
+    font: 500 10px/13px "Helvetica Neue", Helvetica, Arial, sans-serif;
+  }
+
+  .mobileInviteActions button:first-child {
+    width: 164px;
+    padding: 0;
+  }
+
+  .mobileInviteActions button:last-child {
+    padding: 0;
+    border-color: transparent;
+    color: #2f66e8;
   }
 
   .mobileRolesCard {
@@ -350,4 +550,29 @@
   .mobileBottomNav .mobileBottomActive {
     color: #407bff;
   }
+}
+
+.mobileMemberAvatar { width: 44px; height: 44px; flex: 0 0 44px; font-size: 14px; line-height: 18px; }
+.mobileMemberIdentity { display: flex; min-width: 0; flex: 1; flex-direction: column; align-items: flex-start; gap: 3px; }
+.mobileMemberIdentity strong, .mobileMemberIdentity small { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mobileMemberIdentity strong { color: #120048; font-size: 16px; font-weight: 500; line-height: 22px; }
+.mobileMemberIdentity small { color: #8b879a; font-size: 13px; line-height: 18px; }
+
+.memberSheetLayer { position: fixed; z-index: 40; inset: 0; display: flex; align-items: flex-end; justify-content: center; }
+.memberSheetScrim { position: absolute; inset: 0; padding: 0; border: 0; background: rgb(18 0 72 / 32%); cursor: default; animation: memberSheetFade 160ms ease-out; }
+.memberSheet { position: relative; display: flex; width: 100%; max-width: 520px; flex-direction: column; gap: 16px; padding: 10px 16px calc(16px + env(safe-area-inset-bottom)); border-radius: 20px 20px 0 0; background: #fff; box-shadow: 0 -12px 32px rgb(18 0 72 / 14%); font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; animation: memberSheetRise 200ms ease-out; }
+.memberSheetHandle { width: 40px; height: 4px; align-self: center; border-radius: 999px; background: #e4e2eb; }
+.memberSheetHeader { display: flex; min-width: 0; align-items: center; gap: 12px; padding: 4px 4px 0; }
+.memberSheetOptions { display: flex; flex-direction: column; overflow: hidden; border: 1px solid #e4e2eb; border-radius: 14px; }
+.memberSheetOptions button { height: 52px; padding: 0 16px; border: 0; border-bottom: 1px solid #e4e2eb; background: #fff; color: #120048; cursor: pointer; font-family: inherit; font-size: 15px; font-weight: 500; line-height: 20px; text-align: left; }
+.memberSheetOptions button:last-child { border-bottom: 0; }
+.memberSheetOptions button:active { background: #f8f6f4; }
+.memberSheetOptions .memberSheetDanger { color: #b42318; }
+.memberSheetCancel { height: 48px; border: 1px solid #cfccda; border-radius: 999px; background: #fff; color: #120048; cursor: pointer; font-family: inherit; font-size: 15px; font-weight: 500; line-height: 20px; }
+
+@keyframes memberSheetRise { from { transform: translateY(100%); } to { transform: translateY(0); } }
+@keyframes memberSheetFade { from { opacity: 0; } to { opacity: 1; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .memberSheet, .memberSheetScrim { animation: none; }
 }

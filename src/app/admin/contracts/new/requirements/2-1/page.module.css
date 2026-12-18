@@ -80,9 +80,11 @@
 }
 
 @media (max-width: 620px) {
-  .content { padding: 24px 16px 32px; }
+  .content { padding: 24px 16px calc(96px + env(safe-area-inset-bottom)); }
+  .detailsHeader { align-items: stretch; }
   .detailsIdentity { align-items: flex-start; }
   .detailsTitleRow { align-items: flex-start; flex-direction: column; gap: 6px; }
+  .detailsTitleRow h1 { white-space: normal; }
   .detailsIdentity p { white-space: normal; }
   .coverageCard { height: auto; }
   .coverageHeader { align-items: flex-start; flex-direction: column; gap: 4px; }

@@ -3,6 +3,7 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { AdminSidebar } from "@/components/AdminSidebar";
 import DemoSkeleton from "@/components/DemoSkeleton";
 import { MobileFooter } from "@/components/MobileFooter";
 import { useDemoLoading } from "@/lib/use-demo-loading";
@@ -31,21 +32,6 @@ const iconPaths: Record<IconName, ReactNode> = {
 function Icon({ name, size = 18 }: { name: IconName; size?: number }) {
   return <svg aria-hidden="true" className={styles.icon} width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">{iconPaths[name]}</svg>;
 }
-
-const primaryNav = [
-  { label: "Dashboard", icon: "grid" as IconName, href: "/admin/dashboard" },
-  { label: "Sites", icon: "sites" as IconName, href: "/admin/sites" },
-  { label: "Evidence", icon: "clipboard" as IconName, count: "12", href: "/admin/evidence" },
-  { label: "Issues", icon: "alert" as IconName, count: "5", href: "/admin/issues" },
-  { label: "Contracts", icon: "contract" as IconName, href: "/admin/contracts" },
-  { label: "Reports", icon: "file" as IconName },
-];
-
-const workspaceNav = [
-  { label: "Audit history", icon: "activity" as IconName, href: "/admin/audit-history" },
-  { label: "Team & roles", icon: "team" as IconName },
-  { label: "Settings", icon: "settings" as IconName },
-];
 
 const filters = [
   { key: "all", label: "All · 126", mobileLabel: "All 126" },
@@ -78,11 +64,6 @@ const evidenceGroups = [
     ],
   },
 ] as const;
-
-function NavItem({ label, icon, count, href, active = false }: { label: string; icon: IconName; count?: string; href?: string; active?: boolean }) {
-  const content = <><Icon name={icon} size={20} /><span>{label}</span>{count ? <small>{count}</small> : null}</>;
-  return href ? <Link className={`${styles.navItem} ${active ? styles.navItemActive : ""}`} href={href}>{content}</Link> : <button className={`${styles.navItem} ${active ? styles.navItemActive : ""}`} type="button">{content}</button>;
-}
 
 function EvidenceBadge({ type, children }: { type: "requirement" | EvidenceStatus | "not-mapped"; children: ReactNode }) {
   const icon = type === "requirement" ? "evidence-tag-dot.svg" : type === "verified" ? "dot-active.svg" : type === "pending" ? "pending-dot.svg" : type === "rejected" ? "rejected-dot.svg" : "neutral-dot.svg";
@@ -123,15 +104,7 @@ export default function EvidencePage() {
   }, [dateOpen]);
 
   return <main className={styles.page}>
-    <aside className={styles.sidebar}>
-      <Link className={styles.brand} href="/" aria-label="PureHive ESG home"><img src="/assets/signup/logo-mark.svg" alt="" /><span>PureHive ESG</span></Link>
-      <button className={styles.workspaceSwitcher} type="button"><span className={styles.workspaceAvatar}>BC</span><span className={styles.workspaceCopy}><strong>Brightway Cleaning</strong><small>Company workspace</small></span><Icon name="chevron-down" size={16} /></button>
-      <div className={styles.navGroup}><span className={styles.navLabel}>Workflow</span>{primaryNav.map((item) => <NavItem key={item.label} {...item} active={item.label === "Sites"} />)}</div>
-      <div className={styles.navGroup}><span className={styles.navLabel}>Workspace</span>{workspaceNav.map((item) => <NavItem key={item.label} {...item} />)}</div>
-      <div className={styles.sidebarSpacer} />
-      <div className={styles.feedback}><strong>Pilot programme</strong><p>Something not working? Tell us in under a minute.</p><button type="button"><Icon name="message" size={16} />Give feedback</button></div>
-      <div className={styles.userRow}><span className={styles.userAvatar}>AO</span><span className={styles.userCopy}><strong>Adaeze Okafor</strong><small>Company admin</small></span><Link className={styles.logout} href="/login" aria-label="Log out"><Icon name="logout" size={18} /></Link></div>
-    </aside>
+    <AdminSidebar />
 
     <section className={styles.main}>
       <header className={styles.topbar}><p className={styles.breadcrumb}>Sites / Canary Wharf Tower / Evidence</p><label className={styles.globalSearch}><img src="/assets/site-detail/search.svg" alt="" /><input placeholder="Search sites, evidence, issues…" aria-label="Search sites, evidence, issues" /></label><button className={styles.notification} type="button" aria-label="Notifications"><img src="/assets/site-detail/bell.svg" alt="" /></button></header>
@@ -231,6 +204,6 @@ export default function EvidencePage() {
         </>}
       </div>
     </section>
-    <MobileFooter active="sites" />
+    <MobileFooter />
   </main>;
 }

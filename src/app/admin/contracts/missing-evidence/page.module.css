@@ -61,10 +61,10 @@
   .closeGrid { grid-template-columns: 1fr; }
 }
 @media (max-width: 620px) {
-  .content { padding: 24px 16px 32px; }
+  .content { padding: 24px 16px calc(96px + env(safe-area-inset-bottom)); }
   .pageHeader h1 { font-size: 24px; line-height: 30px; }
   .filterChips { flex-wrap: nowrap; overflow-x: auto; width: 100%; padding-bottom: 2px; }
   .filterChip { flex: 0 0 auto; }
-  .gapsTable { overflow-x: auto; }
+  .gapsTable { min-width: 0; overflow-x: auto; }
   .tableHeader, .tableRow { min-width: 840px; }
 }

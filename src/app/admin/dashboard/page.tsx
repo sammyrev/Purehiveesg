@@ -3,6 +3,7 @@
 
 import Link from "next/link";
 import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
+import { AdminSidebar } from "@/components/AdminSidebar";
 import DemoSkeleton from "@/components/DemoSkeleton";
 import { MobileFooter } from "@/components/MobileFooter";
 import { useDemoLoading } from "@/lib/use-demo-loading";
@@ -46,12 +47,6 @@ function Icon({ name, size = 18, strokeWidth = 1.8 }: { name: IconName; size?: n
   return <svg aria-hidden="true" className={styles.icon} width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round">{iconPaths[name]}</svg>;
 }
 
-const primaryNav = [
-  { label: "Dashboard", icon: "grid" as IconName, href: "/admin/dashboard" }, { label: "Sites", icon: "sites" as IconName, href: "/admin/sites" },
-  { label: "Evidence", icon: "clipboard" as IconName, count: "12" }, { label: "Issues", icon: "alert" as IconName, count: "5", href: "/admin/issues" },
-  { label: "Contracts", icon: "contract" as IconName, href: "/admin/contracts" }, { label: "Reports", icon: "file" as IconName },
-];
-const workspaceNav = [{ label: "Audit history", icon: "activity" as IconName, href: "/admin/audit-history" }, { label: "Team & roles", icon: "team" as IconName, href: "/admin/team" }, { label: "Settings", icon: "settings" as IconName }];
 const stats = [
   { label: "Active sites", mobileLabel: "Active sites", value: "12", copy: "2 added this month", mobileCopy: "2 new", iconSrc: "/assets/dashboard/active-sites.svg", tone: "brand" },
   { label: "Evidence submitted", mobileLabel: "Evidence", value: "486", copy: "+14% vs last week", mobileCopy: "+14%", iconSrc: "/assets/dashboard/evidence-submitted.svg", tone: "brand" },
@@ -93,10 +88,6 @@ const activity = [
   { icon: "file" as IconName, tone: "neutral", text: "Adaeze O. exported November report · Meridian", time: "Yesterday" },
 ];
 
-function NavItem({ label, icon, count, href, active = false }: { label: string; icon: IconName; count?: string; href?: string; active?: boolean }) {
-  const content = <><Icon name={icon} size={20} /><span>{label}</span>{count ? <small>{count}</small> : null}</>;
-  return href ? <Link className={`${styles.navItem} ${active ? styles.navItemActive : ""}`} href={href}>{content}</Link> : <button className={`${styles.navItem} ${active ? styles.navItemActive : ""}`} type="button">{content}</button>;
-}
 function CardHeader({ title, mobileTitle, copy, link, mobileLink, href }: { title: string; mobileTitle?: string; copy?: string; link?: string; mobileLink?: string; href?: string }) {
   const titleContent = mobileTitle ? <><span className={styles.desktopCardTitle}>{title}</span><span className={styles.mobileCardTitle}>{mobileTitle}</span></> : title;
   const linkContent = <>{mobileLink ? <><span className={styles.desktopCardLink}>{link}</span><span className={styles.mobileCardLink}>{mobileLink}</span></> : link}<Icon name="chevron-right" size={14} /></>;
@@ -145,15 +136,7 @@ export default function DashboardPage() {
   }, [periodOpen]);
 
   return <main className={styles.page}>
-    <aside className={styles.sidebar}>
-      <Link className={styles.brand} href="/" aria-label="PureHive ESG home"><img src="/assets/signup/logo-mark.svg" alt="" /><span>PureHive ESG</span></Link>
-      <button className={styles.workspaceSwitcher} type="button"><span className={styles.workspaceAvatar}>BC</span><span className={styles.workspaceCopy}><strong>Brightway Cleaning</strong><small>Company workspace</small></span><Icon name="chevron-down" size={16} /></button>
-      <div className={styles.navGroup}><span className={styles.navLabel}>Workflow</span>{primaryNav.map((item) => <NavItem key={item.label} {...item} active={item.label === "Dashboard"} />)}</div>
-      <div className={styles.navGroup}><span className={styles.navLabel}>Workspace</span>{workspaceNav.map((item) => <NavItem key={item.label} {...item} />)}</div>
-      <div className={styles.sidebarSpacer} />
-      <div className={styles.feedback}><strong>Pilot programme</strong><p>Something not working? Tell us in under a minute.</p><button type="button" onClick={() => setFeedbackOpen(true)}><Icon name="message" size={16} />Give feedback</button></div>
-      <div className={styles.userRow}><span className={styles.userAvatar}>AO</span><span className={styles.userCopy}><strong>Adaeze Okafor</strong><small>Company admin</small></span><Link className={styles.logout} href="/login" aria-label="Log out"><Icon name="logout" size={18} /></Link></div>
-    </aside>
+    <AdminSidebar onFeedback={() => setFeedbackOpen(true)} />
     <section className={styles.main}>
       <header className={styles.topbar}><p className={styles.breadcrumb}>Dashboard</p><label className={styles.search}><img src="/assets/dashboard/topbar-search.svg" alt="" /><input placeholder="Search sites, evidence, issues…" aria-label="Search sites, evidence, issues" /></label><button className={styles.notification} type="button" aria-label="Notifications"><img src="/assets/dashboard/topbar-bell.svg" alt="" /></button></header>
       <header className={styles.mobileDashboardHeader}>
@@ -229,7 +212,7 @@ export default function DashboardPage() {
         </>}
       </div>
     </section>
-    <MobileFooter active="home" />
+    <MobileFooter />
     {feedbackOpen ? <div className={styles.modalScrim} role="presentation" onMouseDown={() => setFeedbackOpen(false)}>
       <section className={styles.feedbackModal} role="dialog" aria-modal="true" aria-labelledby="feedback-title" onMouseDown={(event) => event.stopPropagation()}>
         <header className={styles.feedbackModalHeader}>
