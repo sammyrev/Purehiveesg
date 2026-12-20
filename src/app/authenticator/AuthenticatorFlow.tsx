@@ -151,7 +151,7 @@ function VerifyFlow({ name, role }: { name: string; role: AuthRole }) {
   const completeSignIn = () => {
     if (submittingRef.current) return;
     submittingRef.current = true;
-    router.push(role === "supervisor" ? "/supervisor/dashboard" : role === "operator" ? "/operator" : "/admin/dashboard");
+    router.push(role === "supervisor" ? "/supervisor/dashboard" : role === "operator" ? "/operator/dashboard" : "/admin/dashboard");
   };
 
   const switchAccountPath = role === "supervisor" ? "/supervisor/login" : role === "operator" ? "/operator/login" : "/login";
@@ -329,7 +329,7 @@ function SetupFlow({ role }: { role: AuthRole }) {
       return;
     }
 
-    router.push(role === "supervisor" ? "/supervisor/dashboard" : role === "operator" ? "/operator" : "/admin/onboarding?step=1");
+    router.push(role === "supervisor" ? "/supervisor/dashboard" : role === "operator" ? "/operator/dashboard" : "/admin/onboarding?step=1");
   };
 
   return (

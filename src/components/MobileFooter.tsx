@@ -5,13 +5,16 @@ import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import styles from "./MobileFooter.module.css";
 
-export type MobileFooterTab = "home" | "sites" | "issues" | "contracts" | "more";
+export type MobileFooterTab = "home" | "sites" | "issues" | "contracts" | "more" | "capture" | "records" | "profile";
 
 const iconPaths = {
   home: <path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-6H10v6H5a1 1 0 0 1-1-1V10Z" />,
   sites: <path d="M4 20V7l8-4 8 4v13M8 10h1m3 0h1m3 0h1M8 14h1m3 0h1m3 0h1M9 20v-3h6v3" />,
   issues: <path d="M12 4 3 20h18L12 4Zm0 6v4m0 3h.01" />,
   contracts: <path d="M9 5h6m-8 0H5v16h14V5h-2M9 3h6v4H9V3Zm0 8h6m-6 4h6" />,
+  camera: <path d="M4 8h3l2-3h6l2 3h3v11H4V8Zm8 9a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Z" />,
+  records: <path d="M7 3h7l4 4v14H7V3Zm7 0v5h4M10 12h5m-5 4h3" />,
+  profile: <path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-7 8a7 7 0 0 1 14 0" />,
   menu: (
     <>
       <path d="M4 7h16" />
@@ -21,9 +24,9 @@ const iconPaths = {
   ),
 } as const;
 
-function FooterIcon({ name }: { name: keyof typeof iconPaths }) {
+function FooterIcon({ name, size = 20 }: { name: keyof typeof iconPaths; size?: number }) {
   return (
-    <svg aria-hidden="true" width={20} height={20} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+    <svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
       {iconPaths[name]}
     </svg>
   );
@@ -55,19 +58,39 @@ const supervisorTabs: Array<{
   { id: "more", label: "More", icon: "menu" },
 ];
 
+const operatorTabs: Array<{
+  id: MobileFooterTab;
+  label: string;
+  href?: string;
+  icon: keyof typeof iconPaths;
+}> = [
+  { id: "home", label: "Home", href: "/operator/dashboard", icon: "home" },
+  { id: "issues", label: "Issues", href: "/operator/issues", icon: "issues" },
+  { id: "capture", label: "Capture", href: "/operator/record", icon: "camera" },
+  { id: "records", label: "Records", href: "/operator/records", icon: "records" },
+  { id: "profile", label: "Profile", icon: "profile" },
+];
+
 function tabForPath(pathname: string, tabs: typeof adminTabs): MobileFooterTab {
   const match = tabs.find((tab) => tab.href && (pathname === tab.href || pathname.startsWith(`${tab.href}/`)));
   return match?.id ?? "more";
 }
 
-export function MobileFooter({ role = "admin", activeTab }: { role?: "admin" | "supervisor"; activeTab?: MobileFooterTab }) {
-  const tabs = role === "supervisor" ? supervisorTabs : adminTabs;
-  const currentTab = activeTab ?? tabForPath(usePathname() ?? "", tabs);
+export function MobileFooter({ role = "admin", activeTab }: { role?: "admin" | "supervisor" | "operator"; activeTab?: MobileFooterTab }) {
+  const tabs = role === "operator" ? operatorTabs : role === "supervisor" ? supervisorTabs : adminTabs;
+  const pathname = usePathname() ?? "";
+  const currentTab = activeTab ?? tabForPath(pathname, tabs);
   return (
     <nav className={`${styles.nav} ${role === "supervisor" ? styles.supervisorNav : ""}`} aria-label="Primary mobile navigation">
       {tabs.map((tab) => {
-        const className = `${styles.item}${currentTab === tab.id ? ` ${styles.active}` : ""}`;
-        const content: ReactNode = (
+        const isCapture = tab.id === "capture";
+        const className = `${styles.item}${currentTab === tab.id ? ` ${styles.active}` : ""}${isCapture ? ` ${styles.capture}` : ""}`;
+        const content: ReactNode = isCapture ? (
+          <>
+            <span className={styles.captureButton}><FooterIcon name={tab.icon} size={24} /></span>
+            <span>{tab.label}</span>
+          </>
+        ) : (
           <>
             <FooterIcon name={tab.icon} />
             <span>{tab.label}</span>
