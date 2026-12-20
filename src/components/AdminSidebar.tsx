@@ -94,7 +94,20 @@ export function AdminSidebar({ className = "", role = "admin" }: { className?: s
   const isActive = (href?: string) => Boolean(href && (pathname === href || pathname.startsWith(`${href}/`)));
   const primaryItems = role === "operator" ? operatorPrimaryNav : role === "supervisor" ? supervisorPrimaryNav : primaryNav;
   const workspaceItems = role === "operator" ? operatorWorkspaceNav : role === "supervisor" ? supervisorWorkspaceNav : workspaceNav;
-  const user = role === "operator" ? { initials: "JB", name: "Joseph Bello", role: "Operative" } : role === "supervisor" ? { initials: "TA", name: "Tunde Adeyemi", role: "Supervisor" } : { initials: "AO", name: "Adaeze Okafor", role: "Company admin" };
+  const router = useRouter();
+  const dispatch = useAppDispatch();
+  const auth_user = useAppSelector((state) => state.auth.user);
+  const user = {
+    initials: auth_user ? get_initials(auth_user.full_name) : "",
+    name: auth_user?.full_name ?? "",
+    role: role_labels[auth_user?.role ?? role],
+  };
+  const login_path = role === "operator" ? "/operator/login" : role === "supervisor" ? "/supervisor/login" : "/login";
+
+  const handle_log_out = async () => {
+    await dispatch(log_out());
+    router.replace(login_path);
+  };
 
   return <>
   <aside className={`${styles.sidebar} ${role === "supervisor" ? styles.supervisorSidebar : ""} ${className}`}>
@@ -104,7 +117,7 @@ export function AdminSidebar({ className = "", role = "admin" }: { className?: s
     <nav className={styles.navGroup} aria-label="Workspace"><span className={styles.navLabel}>Workspace</span>{workspaceItems.map((item) => <NavItem key={item.label} {...item} active={isActive(item.href)} />)}</nav>
     <div className={styles.sidebarSpacer} />
     <div className={styles.feedback}><strong>Pilot programme</strong><p>Something not working? Tell us in under a minute.</p><button type="button" onClick={() => setFeedbackOpen(true)}><Icon name="message" size={16} />Give feedback</button></div>
-    <div className={styles.userRow}><span className={styles.userAvatar}>{user.initials}</span><span className={styles.userCopy}><strong>{user.name}</strong><small>{user.role}</small></span><Link className={styles.logout} href={role === "operator" ? "/operator/login" : role === "supervisor" ? "/supervisor/login" : "/login"} aria-label="Log out"><Icon name="logout" size={18} /></Link></div>
+    <div className={styles.userRow}><span className={styles.userAvatar}>{user.initials}</span><span className={styles.userCopy}><strong title={auth_user?.email}>{user.name}</strong><small>{user.role}</small></span><button className={styles.logout} type="button" onClick={() => void handle_log_out()} aria-label="Log out"><Icon name="logout" size={18} /></button></div>
   </aside>
   {feedbackOpen ? (role === "operator" ? <OperatorFeedbackModal onClose={() => setFeedbackOpen(false)} /> : <FeedbackModal onClose={() => setFeedbackOpen(false)} />) : null}
   </>;
