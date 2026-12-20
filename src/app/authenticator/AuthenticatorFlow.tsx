@@ -100,10 +100,11 @@ function CodeInput({ value, onChange, onKeyDown, onPaste, inputRef, index }: {
 
 function VerifyFlow({ name, role }: { name: string; role: AuthRole }) {
   const router = useRouter();
-  const [digits, setDigits] = useState(["2", "4", "6", "8", "", ""]);
+  const [digits, setDigits] = useState(["2", "4", "6", "8", "1", "3"]);
   const [formMessage, setFormMessage] = useState("");
   const inputRefs = useRef<Array<HTMLInputElement | null>>([]);
   const submittingRef = useRef(false);
+  const hasMountedRef = useRef(false);
 
   const filledCount = digits.filter(Boolean).length;
   const activeIndex = Math.min(filledCount, 5);
@@ -171,6 +172,10 @@ function VerifyFlow({ name, role }: { name: string; role: AuthRole }) {
   }, []);
 
   useEffect(() => {
+    if (!hasMountedRef.current) {
+      hasMountedRef.current = true;
+      return;
+    }
     if (typeof window === "undefined" || window.matchMedia("(max-width: 700px)").matches === false) {
       return;
     }
