@@ -5,16 +5,21 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import AuthBrandPanel, { MobileAuthHeader } from "@/components/AuthBrandPanel";
+import { useAppDispatch, useAppSelector } from "@/store/hooks";
+import { sign_up } from "@/store/auth_slice";
 import styles from "./page.module.css";
 
 export default function SignUpPage() {
   const router = useRouter();
+  const dispatch = useAppDispatch();
+  const is_submitting = useAppSelector((state) => state.auth.status === "loading");
   const [agreed, setAgreed] = useState(true);
   const [showPasswords, setShowPasswords] = useState(false);
   const [formMessage, setFormMessage] = useState("");
 
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    setFormMessage("");
 
     if (!agreed) {
       setFormMessage("Please accept the pilot terms and privacy notice to continue.");
@@ -30,7 +35,23 @@ export default function SignUpPage() {
       return;
     }
 
-    router.push("/authenticator?mode=setup");
+    const full_name = String(formData.get("name") ?? "").trim();
+    const result = await dispatch(
+      sign_up({
+        full_name,
+        email: String(formData.get("email") ?? "").trim(),
+        password,
+        confirmation,
+        accepted_terms: agreed,
+      }),
+    );
+
+    if (sign_up.fulfilled.match(result)) {
+      router.push(`/authenticator?mode=setup&name=${encodeURIComponent(full_name.split(" ")[0])}`);
+      return;
+    }
+
+    setFormMessage(result.payload ?? "Could not create your account. Please try again.");
   };
 
   return (
@@ -48,12 +69,12 @@ export default function SignUpPage() {
           <div className={styles.fields}>
             <label className={styles.field} htmlFor="full-name">
               <span>Full name</span>
-              <input id="full-name" name="name" type="text" placeholder="Adaeze Okafor" defaultValue="Adaeze Okafor" autoComplete="name" required />
+              <input id="full-name" name="name" type="text" placeholder="Your full name" autoComplete="name" required />
             </label>
 
             <label className={styles.field} htmlFor="work-email">
               <span>Work email</span>
-              <input id="work-email" name="email" type="email" placeholder="adaeze@brightwaycleaning.co.uk" defaultValue="demo.admin@purehive.test" autoComplete="email" required />
+              <input id="work-email" name="email" type="email" placeholder="name@company.co.uk" autoComplete="email" required />
             </label>
 
             <label className={styles.field} htmlFor="password">
@@ -62,8 +83,7 @@ export default function SignUpPage() {
                 id="password"
                 name="password"
                 type={showPasswords ? "text" : "password"}
-                placeholder="••••••••••••"
-                defaultValue="PureHiveDemo123!"
+                placeholder="Enter password"
                 minLength={8}
                 autoComplete="new-password"
                 required
@@ -77,8 +97,7 @@ export default function SignUpPage() {
                 id="confirm-password"
                 name="confirmation"
                 type={showPasswords ? "text" : "password"}
-                placeholder="••••••••••••"
-                defaultValue="PureHiveDemo123!"
+                placeholder="Confirm password"
                 minLength={8}
                 autoComplete="new-password"
                 required
@@ -110,8 +129,8 @@ export default function SignUpPage() {
             <span>I agree to the pilot terms and privacy notice. Records stay private to my company workspace.</span>
           </label>
 
-          <button className={styles.submitButton} type="submit">
-            Create account
+          <button className={styles.submitButton} type="submit" disabled={is_submitting}>
+            {is_submitting ? "Creating account…" : "Create account"}
           </button>
 
           {formMessage ? (

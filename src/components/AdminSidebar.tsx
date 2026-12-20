@@ -2,8 +2,11 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
+import type { AuthUser } from "@/lib/api_types";
+import { log_out } from "@/store/auth_slice";
+import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { FeedbackModal } from "./FeedbackModal";
 import { OperatorFeedbackModal } from "./OperatorFeedbackModal";
 import styles from "./AdminSidebar.module.css";
@@ -79,6 +82,11 @@ function NavItem({ label, icon, count, href, active }: NavEntry & { active: bool
   const content = <><Icon name={icon} size={20} /><span>{label}</span>{count ? <small>{count}</small> : null}</>;
   return href ? <Link className={className} href={href} aria-current={active ? "page" : undefined}>{content}</Link> : <button className={className} type="button">{content}</button>;
 }
+
+const role_labels: Record<AuthUser["role"], string> = { admin: "Company admin", supervisor: "Supervisor", operator: "Operative" };
+
+const get_initials = (full_name: string) =>
+  full_name.trim().split(/\s+/).filter(Boolean).map((part) => part[0]).slice(0, 2).join("").toUpperCase();
 
 export function AdminSidebar({ className = "", role = "admin" }: { className?: string; role?: "admin" | "supervisor" | "operator" }) {
   const [feedbackOpen, setFeedbackOpen] = useState(false);

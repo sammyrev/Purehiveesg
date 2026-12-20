@@ -40,7 +40,7 @@ export default function ResetPasswordPage() {
               <img src="/assets/signup/check-circle.svg" alt="" />
               <div className={recoveryStyles.resetAlertCopy}>
                 <strong>Reset link verified</strong>
-                <span>Choose a new password for adaeze@brightwaycleaning.co.uk</span>
+                <span>Choose a new password for your account</span>
               </div>
             </div>
 
@@ -50,8 +50,7 @@ export default function ResetPasswordPage() {
                 id="new-password"
                 name="password"
                 type="password"
-                placeholder="••••••••••"
-                defaultValue="PureHiveDemo123!"
+                placeholder="Enter password"
                 minLength={8}
                 autoComplete="new-password"
                 autoFocus
@@ -65,8 +64,7 @@ export default function ResetPasswordPage() {
                 id="confirm-password"
                 name="confirmation"
                 type="password"
-                placeholder="••••••••••"
-                defaultValue="PureHiveDemo123!"
+                placeholder="Confirm password"
                 minLength={8}
                 autoComplete="new-password"
                 required

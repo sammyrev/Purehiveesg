@@ -6,12 +6,11 @@ import QRCode from "qrcode";
 import { useEffect, useRef, useState, type ClipboardEvent, type FormEvent, type KeyboardEvent } from "react";
 import { useRouter } from "next/navigation";
 import AuthBrandPanel, { MobileAuthHeader } from "@/components/AuthBrandPanel";
+import { clear_auth_error, confirm_authenticator, login_cancelled, verify_login } from "@/store/auth_slice";
+import { useAppDispatch, useAppSelector } from "@/store/hooks";
+import { load_authenticator_setup } from "@/store/onboarding_slice";
 import styles from "./page.module.css";
 
-const manualSetupKey = "PURE-HIVE-7K4D-2Q7M";
-const totpSecret = manualSetupKey.replace(/-/g, "");
-const totpUri = `otpauth://totp/${encodeURIComponent("PureHive ESG")}:${encodeURIComponent("demo.admin@purehive.test")}?secret=${totpSecret}&issuer=${encodeURIComponent("PureHive ESG")}&algorithm=SHA1&digits=6&period=30`;
-const backupCodes = ["PH7K-4D2Q", "9M3F-X8LA", "Q6TR-2VNP", "K4DW-7H9C", "B8ZM-5QRL", "N2GX-6K4P", "R7CT-3WFM", "L5VP-8J2S"];
 const keypadKeys = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "", "0", "backspace"] as const;
 type AuthRole = "admin" | "supervisor" | "operator";
 
@@ -31,13 +30,14 @@ function DownloadIcon() {
   );
 }
 
-function QrCode() {
+function QrCode({ uri }: { uri: string }) {
   const [qrDataUrl, setQrDataUrl] = useState("");
 
   useEffect(() => {
     let cancelled = false;
+    if (!uri) return;
 
-    void QRCode.toDataURL(totpUri, {
+    void QRCode.toDataURL(uri, {
       errorCorrectionLevel: "M",
       margin: 1,
       width: 240,
@@ -54,9 +54,9 @@ function QrCode() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [uri]);
 
-  if (!qrDataUrl) {
+  if (!uri || !qrDataUrl) {
     return <div className={styles.qrCode} aria-hidden="true" />;
   }
 
@@ -98,31 +98,46 @@ function CodeInput({ value, onChange, onKeyDown, onPaste, inputRef, index }: {
   );
 }
 
-function VerifyFlow({ name, role }: { name: string; role: AuthRole }) {
+function VerifyFlow({ name: name_from_url, role }: { name: string; role: AuthRole }) {
   const router = useRouter();
-  const [digits, setDigits] = useState(["2", "4", "6", "8", "1", "3"]);
+  const dispatch = useAppDispatch();
+  const pending_login = useAppSelector((state) => state.auth.pending_login);
+  const server_error = useAppSelector((state) => state.auth.error);
+  const verifying = useAppSelector((state) => state.auth.status === "loading");
+  const name = pending_login?.first_name ?? name_from_url;
+  const [digits, setDigits] = useState(["", "", "", "", "", ""]);
+  const [use_backup_code, setUseBackupCode] = useState(false);
+  const [backup_code, setBackupCode] = useState("");
   const [formMessage, setFormMessage] = useState("");
   const inputRefs = useRef<Array<HTMLInputElement | null>>([]);
   const submittingRef = useRef(false);
-  const hasMountedRef = useRef(false);
 
   const filledCount = digits.filter(Boolean).length;
   const activeIndex = Math.min(filledCount, 5);
 
+  // On phones the code submits itself once the sixth digit is in.
+  const submitIfComplete = (next_digits: string[]) => {
+    if (!next_digits.every(Boolean)) return;
+    if (typeof window === "undefined" || !window.matchMedia("(max-width: 700px)").matches) return;
+    void submitCode(next_digits.join(""));
+  };
+
   const updateDigit = (index: number, value: string) => {
     const nextDigit = value.replace(/\D/g, "").slice(-1);
-    setDigits((current) => current.map((digit, digitIndex) => digitIndex === index ? nextDigit : digit));
+    const next_digits = digits.map((digit, digitIndex) => digitIndex === index ? nextDigit : digit);
+    setDigits(next_digits);
     if (nextDigit && index < 5) {
       inputRefs.current[index + 1]?.focus();
     }
+    submitIfComplete(next_digits);
   };
 
   const appendDigit = (value: string) => {
-    setDigits((current) => {
-      const index = current.findIndex((digit) => !digit);
-      if (index === -1) return current;
-      return current.map((digit, digitIndex) => digitIndex === index ? value : digit);
-    });
+    const index = digits.findIndex((digit) => !digit);
+    if (index === -1) return;
+    const next_digits = digits.map((digit, digitIndex) => digitIndex === index ? value : digit);
+    setDigits(next_digits);
+    submitIfComplete(next_digits);
   };
 
   const removeDigit = () => {
@@ -144,54 +159,98 @@ function VerifyFlow({ name, role }: { name: string; role: AuthRole }) {
     const pasted = event.clipboardData.getData("text").replace(/\D/g, "").slice(0, 6);
     if (!pasted) return;
 
-    setDigits(Array.from({ length: 6 }, (_, index) => pasted[index] ?? ""));
+    const next_digits = Array.from({ length: 6 }, (_, index) => pasted[index] ?? "");
+    setDigits(next_digits);
     inputRefs.current[Math.min(pasted.length, 6) - 1]?.focus();
+    submitIfComplete(next_digits);
   };
 
-  const completeSignIn = () => {
+  const submitCode = async (code: string) => {
     if (submittingRef.current) return;
     submittingRef.current = true;
-    router.push(role === "supervisor" ? "/supervisor/dashboard" : role === "operator" ? "/operator/dashboard" : "/admin/dashboard");
+    setFormMessage("");
+
+    const result = await dispatch(verify_login(code));
+    if (verify_login.fulfilled.match(result)) {
+      const user = result.payload;
+      router.push(
+        role === "supervisor"
+          ? "/supervisor/dashboard"
+          : role === "operator"
+            ? "/operator/dashboard"
+            : user.onboarding_step === "complete"
+              ? "/admin/dashboard"
+              : "/admin/onboarding",
+      );
+      return;
+    }
+
+    // Wrong code or expired sign-in: let them try again (or go back to the password step).
+    submittingRef.current = false;
+    setDigits(["", "", "", "", "", ""]);
+    setBackupCode("");
+    if (result.payload?.startsWith("Your sign-in session expired")) {
+      router.replace(switchAccountPath);
+      return;
+    }
+    inputRefs.current[0]?.focus();
   };
 
   const switchAccountPath = role === "supervisor" ? "/supervisor/login" : role === "operator" ? "/operator/login" : "/login";
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (use_backup_code) {
+      if (!backup_code.trim()) {
+        setFormMessage("Enter one of your backup codes.");
+        return;
+      }
+      void submitCode(backup_code.trim());
+      return;
+    }
     if (digits.some((digit) => !digit)) {
       setFormMessage("Enter all 6 digits of your authenticator code.");
       return;
     }
 
-    completeSignIn();
+    void submitCode(digits.join(""));
   };
+
+  useEffect(() => {
+    // The password step keeps its proof in memory only, so a reload (or a direct visit) starts over.
+    dispatch(clear_auth_error());
+    if (!pending_login) {
+      router.replace(switchAccountPath);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- check once on mount; the proof is cleared after a successful sign-in
+  }, []);
 
   useEffect(() => {
     inputRefs.current[activeIndex]?.focus();
     // eslint-disable-next-line react-hooks/exhaustive-deps -- focus the first empty digit on mount only
   }, []);
 
-  useEffect(() => {
-    if (!hasMountedRef.current) {
-      hasMountedRef.current = true;
-      return;
-    }
-    if (typeof window === "undefined" || window.matchMedia("(max-width: 700px)").matches === false) {
-      return;
-    }
-    if (!digits.every(Boolean)) return;
-    completeSignIn();
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- auto-submit on mobile when PIN is complete
-  }, [digits]);
-
   return (
     <form className={`${styles.form} ${styles.verifyForm}`} onSubmit={handleSubmit}>
       <div className={styles.formHeader}>
-        <h1>Good morning, {name}</h1>
+        <h1>{name ? `Good morning, ${name}` : "Welcome back"}</h1>
         <p>Enter the 6-digit code from your authenticator app.</p>
       </div>
 
-      <div className={styles.pinField} aria-label="Authenticator code">
+      {use_backup_code ? (
+        <input
+          className={styles.backupCodeInput}
+          aria-label="Backup code"
+          type="text"
+          autoComplete="off"
+          autoCapitalize="characters"
+          placeholder="XXXX-XXXX"
+          value={backup_code}
+          onChange={(event) => setBackupCode(event.target.value)}
+        />
+      ) : null}
+
+      <div className={styles.pinField} aria-label="Authenticator code" hidden={use_backup_code}>
         <div className={styles.pinRow}>
           {digits.map((digit, index) => (
             <span key={index} className={`${styles.pinSlot} ${digit ? styles.pinSlotFilled : ""} ${index === activeIndex ? styles.pinSlotActive : ""}`}>
@@ -210,11 +269,23 @@ function VerifyFlow({ name, role }: { name: string; role: AuthRole }) {
         </div>
       </div>
 
-      <button className={styles.submitButton} type="submit">Log in</button>
+      <button className={styles.submitButton} type="submit" disabled={verifying}>{verifying ? "Checking…" : "Log in"}</button>
 
-      {formMessage ? <p className={styles.formMessage} role="status">{formMessage}</p> : null}
+      {formMessage || server_error ? <p className={styles.formError} role="alert">{formMessage || server_error}</p> : null}
 
-      <div className={styles.keypad} aria-label="Authenticator code keypad">
+      <button
+        className={styles.backupToggle}
+        type="button"
+        onClick={() => {
+          setUseBackupCode((current) => !current);
+          setFormMessage("");
+          dispatch(clear_auth_error());
+        }}
+      >
+        {use_backup_code ? "Use my authenticator app instead" : "Use a backup code instead"}
+      </button>
+
+      <div className={styles.keypad} aria-label="Authenticator code keypad" hidden={use_backup_code}>
         {keypadKeys.map((key, index) => {
           if (!key) {
             return <span key={`spacer-${index}`} className={styles.keypadSpacer} />;
@@ -237,7 +308,7 @@ function VerifyFlow({ name, role }: { name: string; role: AuthRole }) {
       </div>
 
       <p className={styles.switchAccount}>
-        Not {name}? <Link href={switchAccountPath}>Switch account</Link>
+        Not {name || "you"}? <Link href={switchAccountPath} onClick={() => dispatch(login_cancelled())}>Switch account</Link>
       </p>
     </form>
   );
@@ -245,6 +316,19 @@ function VerifyFlow({ name, role }: { name: string; role: AuthRole }) {
 
 function SetupFlow({ role }: { role: AuthRole }) {
   const router = useRouter();
+  const dispatch = useAppDispatch();
+  // Only the company administrator signs up through the API so far.
+  const is_live = role === "admin";
+  const is_hydrated = useAppSelector((state) => state.auth.hydrated);
+  const session_token = useAppSelector((state) => state.auth.token);
+  const is_connected = useAppSelector((state) => Boolean(state.auth.user?.authenticator_enabled));
+  const is_confirming = useAppSelector((state) => state.auth.status === "loading");
+  const authenticator_setup = useAppSelector((state) => state.onboarding.authenticator_setup);
+  const setup_error = useAppSelector((state) => state.onboarding.setup_error);
+  const [confirm_code, set_confirm_code] = useState("");
+  const manual_key = authenticator_setup?.manual_key ?? "";
+  const otpauth_uri = authenticator_setup?.otpauth_uri ?? "";
+  const backup_code_list = authenticator_setup?.backup_codes ?? [];
   const scrollRef = useRef<HTMLDivElement | null>(null);
   const contentRef = useRef<HTMLDivElement | null>(null);
   const [savedCodes, setSavedCodes] = useState(false);
@@ -252,7 +336,20 @@ function SetupFlow({ role }: { role: AuthRole }) {
   const [formMessage, setFormMessage] = useState("");
   const [keyCopied, setKeyCopied] = useState(false);
   const [thumb, setThumb] = useState({ height: 40, top: 0, visible: false });
-  const canContinue = downloadedCodes && savedCodes;
+  const canContinue = downloadedCodes && savedCodes && (!is_live || (Boolean(authenticator_setup) && /^\d{6}$/.test(confirm_code)));
+
+  useEffect(() => {
+    if (!is_live || !is_hydrated) return;
+    if (!session_token) {
+      router.replace("/signup");
+      return;
+    }
+    if (is_connected) {
+      router.replace("/admin/onboarding");
+      return;
+    }
+    void dispatch(load_authenticator_setup());
+  }, [is_live, is_hydrated, session_token, is_connected, dispatch, router]);
 
   const updateScrollbar = () => {
     const node = scrollRef.current;
@@ -291,7 +388,7 @@ function SetupFlow({ role }: { role: AuthRole }) {
 
   const copyManualKey = async () => {
     try {
-      await navigator.clipboard.writeText(manualSetupKey);
+      await navigator.clipboard.writeText(manual_key);
       setKeyCopied(true);
       window.setTimeout(() => setKeyCopied(false), 1800);
     } catch {
@@ -304,7 +401,7 @@ function SetupFlow({ role }: { role: AuthRole }) {
       "PureHive ESG backup codes",
       "Keep these codes somewhere safe.",
       "",
-      ...backupCodes,
+      ...backup_code_list,
       "",
     ].join("\n");
     const blob = new Blob([contents], { type: "text/plain;charset=utf-8" });
@@ -318,7 +415,7 @@ function SetupFlow({ role }: { role: AuthRole }) {
     setFormMessage("");
   };
 
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!downloadedCodes) {
       setFormMessage("Download your backup codes before continuing.");
@@ -326,6 +423,16 @@ function SetupFlow({ role }: { role: AuthRole }) {
     }
     if (!savedCodes) {
       setFormMessage("Confirm you've saved your backup codes before continuing.");
+      return;
+    }
+
+    if (is_live) {
+      const result = await dispatch(confirm_authenticator(confirm_code));
+      if (confirm_authenticator.fulfilled.match(result)) {
+        router.push("/admin/onboarding?step=1");
+      } else {
+        setFormMessage(result.payload ?? "Could not confirm the code. Please try again.");
+      }
       return;
     }
 
@@ -352,11 +459,11 @@ function SetupFlow({ role }: { role: AuthRole }) {
               </div>
 
               <div className={styles.qrPanel}>
-                <QrCode />
+                <QrCode uri={otpauth_uri} />
                 <div className={styles.manualKey}>
                   <span>Can&apos;t scan? Enter this key manually</span>
                   <div className={styles.manualKeyRow}>
-                    <strong>{manualSetupKey}</strong>
+                    <strong>{manual_key || "Generating…"}</strong>
                     <button
                       className={styles.copyKeyButton}
                       type="button"
@@ -379,13 +486,35 @@ function SetupFlow({ role }: { role: AuthRole }) {
               </div>
 
               <div className={styles.backupCodes} aria-label="Backup codes">
-                {backupCodes.map((code) => <code key={code}>{code}</code>)}
+                {backup_code_list.map((code) => <code key={code}>{code}</code>)}
               </div>
 
               <button className={styles.downloadCodesButton} type="button" onClick={downloadBackupCodes}>
                 <DownloadIcon />
                 {downloadedCodes ? "Backup codes downloaded" : "Download backup codes"}
               </button>
+
+              {is_live ? (
+                <>
+                  <div className={styles.setupStep}>
+                    <span className={styles.stepNumber}>3</span>
+                    <div>
+                      <strong>Enter the 6-digit code</strong>
+                      <p>Type the code your authenticator app shows to confirm it&apos;s connected.</p>
+                    </div>
+                  </div>
+                  <input
+                    className={styles.confirmCodeInput}
+                    aria-label="6-digit authenticator code"
+                    inputMode="numeric"
+                    autoComplete="one-time-code"
+                    maxLength={6}
+                    placeholder="123456"
+                    value={confirm_code}
+                    onChange={(event) => set_confirm_code(event.target.value.replace(/\D/g, "").slice(0, 6))}
+                  />
+                </>
+              ) : null}
             </div>
           </div>
         </div>
@@ -415,11 +544,11 @@ function SetupFlow({ role }: { role: AuthRole }) {
           <em>I&apos;ve saved my backup codes</em>
         </label>
 
-        <button className={styles.submitButton} type="submit" disabled={!canContinue}>
-          Continue to workspace
+        <button className={styles.submitButton} type="submit" disabled={!canContinue || is_confirming}>
+          {is_confirming ? "Checking code…" : "Continue to workspace"}
         </button>
 
-        {formMessage ? <p className={styles.formMessage} role="status">{formMessage}</p> : null}
+        {formMessage || setup_error ? <p className={styles.formMessage} role="status">{formMessage || setup_error}</p> : null}
       </div>
     </form>
   );

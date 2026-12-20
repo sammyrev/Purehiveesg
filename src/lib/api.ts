@@ -80,3 +80,47 @@ export async function fetchWaitlistSubmissions(token: string): Promise<WaitlistS
 
   return payload.data ?? [];
 }
+
+export class ApiError extends Error {
+  status: number;
+
+  constructor(message: string, status: number) {
+    super(message);
+    this.name = "ApiError";
+    this.status = status;
+  }
+}
+
+type ApiRequestOptions = {
+  method?: "GET" | "POST" | "PUT";
+  body?: unknown;
+  token?: string | null;
+};
+
+/** Calls the PureHive API and returns `data`; throws ApiError with a readable message otherwise. */
+export async function api_request<T>(path: string, options: ApiRequestOptions = {}): Promise<T> {
+  const { method = "GET", body, token } = options;
+  let response: Response;
+
+  try {
+    response = await fetch(`${apiUrl}${path}`, {
+      method,
+      headers: {
+        ...(body === undefined ? {} : { "Content-Type": "application/json" }),
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
+      body: body === undefined ? undefined : JSON.stringify(body),
+      cache: "no-store",
+    });
+  } catch {
+    throw new ApiError("Can't reach PureHive right now. Check your connection and try again.", 0);
+  }
+
+  const payload = (await response.json().catch(() => ({}))) as ApiResponse<T>;
+
+  if (!response.ok) {
+    throw new ApiError(payload.message || "Something went wrong. Please try again.", response.status);
+  }
+
+  return payload.data as T;
+}

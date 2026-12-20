@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import Script from "next/script";
+import { StoreProvider } from "@/components/StoreProvider";
 import { UtmCapture } from "@/components/UtmCapture";
 import { WakeBackend } from "@/components/WakeBackend";
 import { GA_MEASUREMENT_ID } from "@/lib/analytics";
@@ -79,7 +80,7 @@ export default function RootLayout({
         </Script>
         <UtmCapture />
         <WakeBackend />
-        {children}
+        <StoreProvider>{children}</StoreProvider>
       </body>
     </html>
   );

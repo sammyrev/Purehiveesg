@@ -2,36 +2,17 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useState, type FormEvent } from "react";
+import { useState } from "react";
 import AuthBrandPanel, { MobileAuthHeader } from "@/components/AuthBrandPanel";
+import { useLogin } from "@/store/use_login";
 import authStyles from "@/app/login/page.module.css";
 import sharedStyles from "@/app/signup/page.module.css";
 
 export type RoleLogin = "supervisor" | "operator";
 
-const roleDetails: Record<RoleLogin, { name: string; email: string }> = {
-  supervisor: {
-    name: "Tunde",
-    email: "demo.supervisor@purehive.test",
-  },
-  operator: {
-    name: "Joseph",
-    email: "demo.operator@purehive.test",
-  },
-};
-
 export default function RoleLoginPage({ role }: { role: RoleLogin }) {
-  const router = useRouter();
   const [rememberMe, setRememberMe] = useState(false);
-  const [signingIn, setSigningIn] = useState(false);
-  const details = roleDetails[role];
-
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    setSigningIn(true);
-    router.push(`/authenticator?mode=verify&name=${encodeURIComponent(details.name)}&role=${role}`);
-  };
+  const { submit_login, signing_in, error } = useLogin(role);
 
   return (
     <div className={sharedStyles.page}>
@@ -39,7 +20,7 @@ export default function RoleLoginPage({ role }: { role: RoleLogin }) {
 
       <main className={sharedStyles.formArea}>
         <MobileAuthHeader />
-        <form className={sharedStyles.form} onSubmit={handleSubmit}>
+        <form className={sharedStyles.form} onSubmit={submit_login}>
           <div className={sharedStyles.formHeader}>
             <h2>Welcome back</h2>
             <p>Log in to your company workspace.</p>
@@ -53,7 +34,6 @@ export default function RoleLoginPage({ role }: { role: RoleLogin }) {
                 name="email"
                 type="email"
                 placeholder="name@company.co.uk"
-                defaultValue={details.email}
                 autoComplete="email"
                 required
               />
@@ -65,8 +45,7 @@ export default function RoleLoginPage({ role }: { role: RoleLogin }) {
                 id={`${role}-password`}
                 name="password"
                 type="password"
-                placeholder="••••••••••••"
-                defaultValue="PureHiveDemo123!"
+                placeholder="Enter password"
                 autoComplete="current-password"
                 required
               />
@@ -95,8 +74,10 @@ export default function RoleLoginPage({ role }: { role: RoleLogin }) {
             </Link>
           </div>
 
-          <button className={authStyles.loginButton} type="submit" disabled={signingIn}>
-            {signingIn ? "Signing in…" : "Log in"}
+          {error ? <p className={authStyles.loginError} role="alert">{error}</p> : null}
+
+          <button className={authStyles.loginButton} type="submit" disabled={signing_in}>
+            {signing_in ? "Signing in…" : "Log in"}
           </button>
         </form>
       </main>

@@ -360,6 +360,7 @@
 
 .field input::placeholder {
   color: #120048;
+  font-weight: 300;
   opacity: 1;
 }
 
@@ -465,6 +466,11 @@
 
 .submitButton:active {
   transform: translateY(1px);
+}
+.submitButton:disabled {
+  background: #cfccda;
+  cursor: not-allowed;
+  transform: none;
 }
 
 .submitButton:focus-visible,

@@ -1,0 +1,16 @@
+"use client";
+
+import { useEffect, useState, type ReactNode } from "react";
+import { Provider } from "react-redux";
+import { make_store } from "@/store";
+import { restore_session } from "@/store/auth_slice";
+
+export function StoreProvider({ children }: { children: ReactNode }) {
+  const [store] = useState(make_store);
+
+  useEffect(() => {
+    void store.dispatch(restore_session());
+  }, [store]);
+
+  return <Provider store={store}>{children}</Provider>;
+}

@@ -2,22 +2,15 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useState, type FormEvent } from "react";
+import { useState } from "react";
 import AuthBrandPanel, { MobileAuthHeader } from "@/components/AuthBrandPanel";
+import { useLogin } from "@/store/use_login";
 import authStyles from "./page.module.css";
 import sharedStyles from "../signup/page.module.css";
 
 export default function LoginPage() {
-  const router = useRouter();
   const [rememberMe, setRememberMe] = useState(false);
-  const [signingIn, setSigningIn] = useState(false);
-
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    setSigningIn(true);
-    router.push("/authenticator?mode=verify&name=Adaeze");
-  };
+  const { submit_login, signing_in, error } = useLogin("admin");
 
   return (
     <div className={sharedStyles.page}>
@@ -25,7 +18,7 @@ export default function LoginPage() {
 
       <main className={sharedStyles.formArea}>
         <MobileAuthHeader />
-        <form className={sharedStyles.form} onSubmit={handleSubmit}>
+        <form className={sharedStyles.form} onSubmit={submit_login}>
           <div className={sharedStyles.formHeader}>
             <h2>Welcome back</h2>
             <p>Log in to your company workspace.</p>
@@ -38,8 +31,7 @@ export default function LoginPage() {
                 id="work-email"
                 name="email"
                 type="email"
-                placeholder="adaeze@brightwaycleaning.co.uk"
-                defaultValue="demo.admin@purehive.test"
+                placeholder="name@company.co.uk"
                 autoComplete="email"
                 required
               />
@@ -51,8 +43,7 @@ export default function LoginPage() {
                 id="password"
                 name="password"
                 type="password"
-                placeholder="••••••••••••"
-                defaultValue="PureHiveDemo123!"
+                placeholder="Enter password"
                 autoComplete="current-password"
                 required
               />
@@ -81,8 +72,10 @@ export default function LoginPage() {
             </Link>
           </div>
 
-          <button className={authStyles.loginButton} type="submit" disabled={signingIn}>
-            {signingIn ? "Signing in…" : "Log in"}
+          {error ? <p className={authStyles.loginError} role="alert">{error}</p> : null}
+
+          <button className={authStyles.loginButton} type="submit" disabled={signing_in}>
+            {signing_in ? "Signing in…" : "Log in"}
           </button>
 
           <p className={authStyles.newAccount}>

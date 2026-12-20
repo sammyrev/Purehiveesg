@@ -34,8 +34,7 @@ export default function ForgotPasswordPage() {
                 id="work-email"
                 name="email"
                 type="email"
-                placeholder="adaeze@brightwaycleaning.co.uk"
-                defaultValue="demo.admin@purehive.test"
+                placeholder="name@company.co.uk"
                 autoComplete="email"
                 required
               />

@@ -9,27 +9,23 @@ function InviteCard() {
   return (
     <section className={styles.inviteCard} aria-label="Workspace invitation">
       <div className={styles.inviteIdentity}>
-        <span className={styles.workspaceAvatar}>BC</span>
         <span className={styles.inviteCopy}>
-          <strong>Brightway Cleaning</strong>
-          <span>Tunde Adeyemi invited you</span>
+          <strong>You&apos;ve been invited</strong>
+          <span>Join your company workspace on PureHive</span>
         </span>
       </div>
       <div className={styles.inviteBadges}>
         <span className={styles.roleBadge}>Operative</span>
-        <span className={styles.siteBadge}>Canary Wharf Tower</span>
       </div>
     </section>
   );
 }
 
-const demoPassword = "PureHiveDemo123!";
-
 export default function OperativePage() {
   const router = useRouter();
   const [showPasswords, setShowPasswords] = useState(false);
-  const [password, setPassword] = useState(demoPassword);
-  const [confirmation, setConfirmation] = useState(demoPassword);
+  const [password, setPassword] = useState("");
+  const [confirmation, setConfirmation] = useState("");
   const [formMessage, setFormMessage] = useState("");
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
@@ -41,7 +37,7 @@ export default function OperativePage() {
     }
 
     const formData = new FormData(event.currentTarget);
-    const name = String(formData.get("name") ?? "Joseph").trim() || "Joseph";
+    const name = String(formData.get("name") ?? "").trim().split(" ")[0];
     router.push(`/authenticator?mode=setup&name=${encodeURIComponent(name)}&role=operator`);
   };
 
@@ -67,7 +63,7 @@ export default function OperativePage() {
                 id="operative-name"
                 name="name"
                 type="text"
-                defaultValue="Joseph Bello"
+                placeholder="Your full name"
                 autoComplete="name"
                 required
               />
@@ -79,7 +75,7 @@ export default function OperativePage() {
                 id="operative-mobile"
                 name="mobile"
                 type="tel"
-                defaultValue="07700 900 123"
+                placeholder="07700 900000"
                 inputMode="tel"
                 autoComplete="tel"
                 pattern="[0-9 +()\-]{7,}"
@@ -93,6 +89,7 @@ export default function OperativePage() {
                 id="operative-password"
                 name="password"
                 type={showPasswords ? "text" : "password"}
+                placeholder="Enter password"
                 value={password}
                 onChange={(event) => {
                   setPassword(event.target.value);
@@ -111,6 +108,7 @@ export default function OperativePage() {
                 id="operative-confirm-password"
                 name="confirmation"
                 type={showPasswords ? "text" : "password"}
+                placeholder="Confirm password"
                 value={confirmation}
                 onChange={(event) => {
                   setConfirmation(event.target.value);
