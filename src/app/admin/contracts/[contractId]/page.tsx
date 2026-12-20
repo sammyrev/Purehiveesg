@@ -2,8 +2,8 @@
 "use client";
 
 import Link from "next/link";
-import { useParams } from "next/navigation";
-import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
+import { useParams, useSearchParams } from "next/navigation";
+import { Suspense, useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { AdminSidebar } from "@/components/AdminSidebar";
 import DemoSkeleton from "@/components/DemoSkeleton";
 import { MobileFooter } from "@/components/MobileFooter";
@@ -153,27 +153,27 @@ function CoveragePanel({ contract, mobile = false }: { contract: ContractDetail;
 }
 
 const missingEvidenceRows = [
-  { ref: "2.1", requirement: "Daily washroom inspection", frequency: "Daily", site: "Canary Wharf Tower", missing: "Wed 3 Dec", gap: "1 day" },
-  { ref: "2.4", requirement: "Kitchen wipe-down", frequency: "Daily", site: "Canary Wharf Tower", missing: "Fri 5 Dec", gap: "1 day" },
-  { ref: "3.1", requirement: "Weekly deep clean — kitchens", frequency: "Weekly", site: "Canary Wharf Tower", missing: "w/c 1 Dec", gap: "1 visit" },
+  { ref: "2.1", requirement: "Daily washroom inspection", frequency: "Daily", site: "Canary Wharf Tower", missing: "Wed 3 Dec", day: 3, gap: "1 day" },
+  { ref: "2.4", requirement: "Kitchen wipe-down", frequency: "Daily", site: "Canary Wharf Tower", missing: "Fri 5 Dec", day: 5, gap: "1 day" },
+  { ref: "3.1", requirement: "Weekly deep clean — kitchens", frequency: "Weekly", site: "Canary Wharf Tower", missing: "w/c 1 Dec", day: 5, gap: "1 visit" },
 ] as const;
 
-function MissingEvidenceActions({ mobile = false }: { mobile?: boolean }) {
+function MissingEvidenceActions({ row, contractId, mobile = false }: { row: (typeof missingEvidenceRows)[number]; contractId: string; mobile?: boolean }) {
   return <div className={mobile ? styles.mobileMissingEvidenceActions : styles.missingEvidenceActions}>
-    <button className={styles.missingEvidenceAction} type="button"><Icon name="link" size={14} />Link</button>
+    <Link className={styles.missingEvidenceAction} href={`/admin/contracts/${contractId}/link-evidence?requirement=${row.ref}&day=${row.day}`}><Icon name="link" size={14} />Link</Link>
     <button className={styles.missingEvidenceAction} type="button"><Icon name="message" size={14} />Request</button>
     <button className={mobile ? styles.mobileMissingEvidenceNotRequired : styles.missingEvidenceNotRequired} type="button">{mobile ? "N/A…" : "Not required…"}</button>
   </div>;
 }
 
-function MissingEvidencePanel({ mobile = false }: { mobile?: boolean }) {
+function MissingEvidencePanel({ contractId, mobile = false }: { contractId: string; mobile?: boolean }) {
   if (mobile) {
-    return <section className={styles.mobileMissingEvidencePanel} aria-label="Missing evidence requirements">{missingEvidenceRows.map((row) => <article className={styles.mobileMissingEvidenceCard} key={row.ref}><strong>{row.requirement}</strong><small>{row.site} · {row.missing}</small><MissingEvidenceActions mobile /></article>)}</section>;
+    return <section className={styles.mobileMissingEvidencePanel} aria-label="Missing evidence requirements">{missingEvidenceRows.map((row) => <article className={styles.mobileMissingEvidenceCard} key={row.ref}><strong>{row.requirement}</strong><small>{row.site} · {row.missing}</small><MissingEvidenceActions row={row} contractId={contractId} mobile /></article>)}</section>;
   }
 
   return <div className={styles.missingEvidencePanel}>
     <div className={styles.missingEvidenceWarning}><Icon name="alert" size={17} /><div><strong>3 gaps on this contract · report due 31 Dec</strong><p>Gaps left open appear in the client report as “Not evidenced”, with your explanation if you add one.</p></div></div>
-    <section className={styles.missingEvidenceTable} aria-label="Missing evidence requirements"><div className={styles.missingEvidenceTableHeader}><span>Requirement</span><span>Site</span><span>Missing for</span><span>Gap</span><span aria-hidden="true" /></div>{missingEvidenceRows.map((row) => <div className={styles.missingEvidenceTableRow} key={row.ref}><div className={styles.missingEvidenceRequirement}><strong>{row.requirement}</strong><small>Ref {row.ref} · {row.frequency}</small></div><span>{row.site}</span><span className={styles.missingEvidenceDate}>{row.missing}</span><span>{row.gap}</span><MissingEvidenceActions /></div>)}</section>
+    <section className={styles.missingEvidenceTable} aria-label="Missing evidence requirements"><div className={styles.missingEvidenceTableHeader}><span>Requirement</span><span>Site</span><span>Missing for</span><span>Gap</span><span aria-hidden="true" /></div>{missingEvidenceRows.map((row) => <div className={styles.missingEvidenceTableRow} key={row.ref}><div className={styles.missingEvidenceRequirement}><strong>{row.requirement}</strong><small>Ref {row.ref} · {row.frequency}</small></div><span>{row.site}</span><span className={styles.missingEvidenceDate}>{row.missing}</span><span>{row.gap}</span><MissingEvidenceActions row={row} contractId={contractId} /></div>)}</section>
   </div>;
 }
 
@@ -278,10 +278,16 @@ function AddRequirementModal({ mode = "add", initialRequirement, onClose, onSave
 }
 
 export default function ContractDetailPage() {
+  return <Suspense fallback={null}><ContractDetail /></Suspense>;
+}
+
+function ContractDetail() {
   const loading = useDemoLoading();
   const params = useParams<{ contractId?: string }>();
-  const contract = contractDetails[params?.contractId ?? "MF-2025-014"] ?? contractDetails["MF-2025-014"];
-  const [activeTab, setActiveTab] = useState(tabs[0]);
+  const contractId = params?.contractId ?? "MF-2025-014";
+  const contract = contractDetails[contractId] ?? contractDetails["MF-2025-014"];
+  // Coming back from the Link evidence screen lands on the Missing evidence tab.
+  const [activeTab, setActiveTab] = useState(useSearchParams().get("tab") === "missing-evidence" ? tabs[2] : tabs[0]);
   const [addRequirementOpen, setAddRequirementOpen] = useState(false);
   const [openAction, setOpenAction] = useState<string | null>(null);
   const [editRequirement, setEditRequirement] = useState<Requirement | null>(null);
@@ -316,7 +322,7 @@ export default function ContractDetailPage() {
 
           <nav className={styles.tabs} aria-label="Contract sections">{tabs.map((tab) => <button className={`${styles.tab} ${activeTab === tab ? styles.tabActive : ""}`} key={tab} type="button" aria-current={activeTab === tab ? "page" : undefined} onClick={() => setActiveTab(tab)}>{tab}</button>)}</nav>
           {coverageTabActive ? <CoveragePanel contract={contract} /> : null}
-          {missingEvidenceTabActive ? <MissingEvidencePanel /> : null}
+          {missingEvidenceTabActive ? <MissingEvidencePanel contractId={contractId} /> : null}
           {documentsTabActive ? <DocumentsPanel /> : null}
           {reportsTabActive ? <ReportsPanel /> : null}
 
@@ -328,7 +334,7 @@ export default function ContractDetailPage() {
             <header className={styles.mobileContractTopbar}><Link className={styles.mobileBackButton} href="/admin/contracts" aria-label="Back to contracts"><Icon name="chevron-left" size={18} /></Link><h1>{contract.name}</h1><button className={styles.mobileMoreButton} type="button" aria-label="More contract options"><Icon name="more" size={18} /></button></header>
             {!coverageTabActive ? <div className={styles.mobileContractMeta}><span className={styles.mobileActiveBadge}><i />Active</span><span>· {contract.frequency}</span><small>{contract.client} · {contract.reference}</small></div> : null}
             <nav className={styles.mobileContractTabs} aria-label="Contract sections"><button className={activeTab === tabs[0] ? styles.mobileContractTabActive : ""} type="button" onClick={() => setActiveTab(tabs[0])}>Reqs {contract.requirements}</button><button className={activeTab === tabs[1] ? styles.mobileContractTabActive : ""} type="button" onClick={() => setActiveTab(tabs[1])}>Coverage</button><button className={activeTab === tabs[2] ? styles.mobileContractTabActive : ""} type="button" onClick={() => setActiveTab(tabs[2])}>Gaps {contract.missingEvidence}</button><button className={activeTab === tabs[3] ? styles.mobileContractTabActive : ""} type="button" onClick={() => setActiveTab(tabs[3])}>Docs</button><button className={activeTab === tabs[4] ? styles.mobileContractTabActive : ""} type="button" onClick={() => setActiveTab(tabs[4])}>Reports</button></nav>
-            {coverageTabActive ? <CoveragePanel contract={contract} mobile /> : missingEvidenceTabActive ? <MissingEvidencePanel mobile /> : documentsTabActive ? <DocumentsPanel mobile /> : reportsTabActive ? <ReportsPanel mobile /> : <><section className={styles.mobileCoverageSummary} aria-label="Coverage this month"><div><span>COVERAGE THIS MONTH</span><strong>{contract.coverage}%</strong></div><div><small>Target 95%</small><small>{contract.missingEvidence} missing</small></div></section>
+            {coverageTabActive ? <CoveragePanel contract={contract} mobile /> : missingEvidenceTabActive ? <MissingEvidencePanel contractId={contractId} mobile /> : documentsTabActive ? <DocumentsPanel mobile /> : reportsTabActive ? <ReportsPanel mobile /> : <><section className={styles.mobileCoverageSummary} aria-label="Coverage this month"><div><span>COVERAGE THIS MONTH</span><strong>{contract.coverage}%</strong></div><div><small>Target 95%</small><small>{contract.missingEvidence} missing</small></div></section>
             <section className={styles.mobileRequirementList} aria-label="Contract requirements">{[requirements[0], requirements[1], requirements[4]].map((item) => <MobileRequirementCard item={item} key={item.ref} onEdit={setEditRequirement} />)}</section>
             <button className={styles.mobileAddRequirement} type="button" onClick={() => setAddRequirementOpen(true)}><Icon name="plus" size={16} />Requirement</button></>}
           </div>

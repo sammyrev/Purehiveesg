@@ -14,6 +14,9 @@
 .content { display: flex; flex-direction: column; gap: 20px; padding: 32px 40px 40px; }
 .pageHeader { display: flex; align-items: flex-start; justify-content: space-between; gap: 24px; }
 .pageHeader h1 { margin: 0; color: #120048; font-family: "Bricolage Grotesque", "Helvetica Neue", Helvetica, Arial, sans-serif; font-size: 28px; font-weight: 500; letter-spacing: -0.5px; line-height: 34px; }
+.linkHeading { display: flex; align-items: flex-start; gap: 16px; }
+.backButton { display: inline-flex; width: 36px; height: 36px; flex: 0 0 36px; align-items: center; justify-content: center; margin-top: 2px; border: 1px solid #e4e2eb; border-radius: 999px; background: #fff; color: #120048; }
+.backButton:hover { background: #f8f6f4; }
 .pageHeader p { margin: 4px 0 0; color: #55516a; font-size: 14px; line-height: 20px; }
 .controls { display: flex; flex: 0 0 auto; align-items: center; gap: 10px; }
 
