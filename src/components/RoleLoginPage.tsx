@@ -12,6 +12,7 @@ export type RoleLogin = "supervisor" | "operator";
 
 export default function RoleLoginPage({ role }: { role: RoleLogin }) {
   const [rememberMe, setRememberMe] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
   const { submit_login, signing_in, error } = useLogin(role);
 
   return (
@@ -44,12 +45,20 @@ export default function RoleLoginPage({ role }: { role: RoleLogin }) {
               <input
                 id={`${role}-password`}
                 name="password"
-                type="password"
+                type={showPassword ? "text" : "password"}
                 placeholder="Enter password"
                 autoComplete="current-password"
                 required
               />
             </label>
+
+            <button
+              className={sharedStyles.showPasswordsButton}
+              type="button"
+              onClick={() => setShowPassword((current) => !current)}
+            >
+              {showPassword ? "Hide password" : "Show password"}
+            </button>
           </div>
 
           <div className={authStyles.loginOptions}>

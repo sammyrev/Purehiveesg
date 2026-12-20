@@ -71,7 +71,7 @@ function QrCode({ uri }: { uri: string }) {
   );
 }
 
-function CodeInput({ value, onChange, onKeyDown, onPaste, inputRef, index }: {
+function CodeInput({ value, onChange, onKeyDown, onPaste, inputRef, index, required = true }: {
   value: string;
   onChange: (value: string) => void;
   onKeyDown: (event: KeyboardEvent<HTMLInputElement>) => void;
@@ -79,6 +79,7 @@ function CodeInput({ value, onChange, onKeyDown, onPaste, inputRef, index }: {
   inputRef: (element: HTMLInputElement | null) => void;
   index: number;
   active: boolean;
+  required?: boolean;
 }) {
   return (
     <input
@@ -93,7 +94,7 @@ function CodeInput({ value, onChange, onKeyDown, onPaste, inputRef, index }: {
       onChange={(event) => onChange(event.target.value)}
       onKeyDown={onKeyDown}
       onPaste={onPaste}
-      required
+      required={required}
     />
   );
 }
@@ -106,6 +107,7 @@ function VerifyFlow({ name: name_from_url, role }: { name: string; role: AuthRol
   const verifying = useAppSelector((state) => state.auth.status === "loading");
   const name = pending_login?.first_name ?? name_from_url;
   const [digits, setDigits] = useState(["", "", "", "", "", ""]);
+  const digits_ref = useRef(digits);
   const [use_backup_code, setUseBackupCode] = useState(false);
   const [backup_code, setBackupCode] = useState("");
   const [formMessage, setFormMessage] = useState("");
@@ -115,37 +117,37 @@ function VerifyFlow({ name: name_from_url, role }: { name: string; role: AuthRol
   const filledCount = digits.filter(Boolean).length;
   const activeIndex = Math.min(filledCount, 5);
 
-  // On phones the code submits itself once the sixth digit is in.
+  // The code submits itself once the sixth digit is in.
   const submitIfComplete = (next_digits: string[]) => {
     if (!next_digits.every(Boolean)) return;
-    if (typeof window === "undefined" || !window.matchMedia("(max-width: 700px)").matches) return;
     void submitCode(next_digits.join(""));
+  };
+
+  // Always holds the newest digits, so fast typing or pasting never works from a stale render.
+  const apply_digits = (next_digits: string[]) => {
+    digits_ref.current = next_digits;
+    setDigits(next_digits);
+    submitIfComplete(next_digits);
   };
 
   const updateDigit = (index: number, value: string) => {
     const nextDigit = value.replace(/\D/g, "").slice(-1);
-    const next_digits = digits.map((digit, digitIndex) => digitIndex === index ? nextDigit : digit);
-    setDigits(next_digits);
+    apply_digits(digits_ref.current.map((digit, digitIndex) => digitIndex === index ? nextDigit : digit));
     if (nextDigit && index < 5) {
       inputRefs.current[index + 1]?.focus();
     }
-    submitIfComplete(next_digits);
   };
 
   const appendDigit = (value: string) => {
-    const index = digits.findIndex((digit) => !digit);
+    const index = digits_ref.current.findIndex((digit) => !digit);
     if (index === -1) return;
-    const next_digits = digits.map((digit, digitIndex) => digitIndex === index ? value : digit);
-    setDigits(next_digits);
-    submitIfComplete(next_digits);
+    apply_digits(digits_ref.current.map((digit, digitIndex) => digitIndex === index ? value : digit));
   };
 
   const removeDigit = () => {
-    setDigits((current) => {
-      const index = current.map(Boolean).lastIndexOf(true);
-      if (index === -1) return current;
-      return current.map((digit, digitIndex) => digitIndex === index ? "" : digit);
-    });
+    const index = digits_ref.current.map(Boolean).lastIndexOf(true);
+    if (index === -1) return;
+    apply_digits(digits_ref.current.map((digit, digitIndex) => digitIndex === index ? "" : digit));
   };
 
   const handleKeyDown = (index: number, event: KeyboardEvent<HTMLInputElement>) => {
@@ -159,10 +161,8 @@ function VerifyFlow({ name: name_from_url, role }: { name: string; role: AuthRol
     const pasted = event.clipboardData.getData("text").replace(/\D/g, "").slice(0, 6);
     if (!pasted) return;
 
-    const next_digits = Array.from({ length: 6 }, (_, index) => pasted[index] ?? "");
-    setDigits(next_digits);
+    apply_digits(Array.from({ length: 6 }, (_, index) => pasted[index] ?? ""));
     inputRefs.current[Math.min(pasted.length, 6) - 1]?.focus();
-    submitIfComplete(next_digits);
   };
 
   const submitCode = async (code: string) => {
@@ -189,6 +189,7 @@ function VerifyFlow({ name: name_from_url, role }: { name: string; role: AuthRol
     submittingRef.current = false;
     setDigits(["", "", "", "", "", ""]);
     setBackupCode("");
+    digits_ref.current = ["", "", "", "", "", ""];
     if (result.payload?.startsWith("Your sign-in session expired")) {
       router.replace(switchAccountPath);
       return;
@@ -213,7 +214,7 @@ function VerifyFlow({ name: name_from_url, role }: { name: string; role: AuthRol
       return;
     }
 
-    void submitCode(digits.join(""));
+    void submitCode(digits_ref.current.join(""));
   };
 
   useEffect(() => {
@@ -259,6 +260,7 @@ function VerifyFlow({ name: name_from_url, role }: { name: string; role: AuthRol
                 index={index}
                 value={digit}
                 active={index === activeIndex}
+                required={!use_backup_code}
                 inputRef={(element) => { inputRefs.current[index] = element; }}
                 onChange={(value) => updateDigit(index, value)}
                 onKeyDown={(event) => handleKeyDown(index, event)}

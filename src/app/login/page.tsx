@@ -10,6 +10,7 @@ import sharedStyles from "../signup/page.module.css";
 
 export default function LoginPage() {
   const [rememberMe, setRememberMe] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
   const { submit_login, signing_in, error } = useLogin("admin");
 
   return (
@@ -42,12 +43,20 @@ export default function LoginPage() {
               <input
                 id="password"
                 name="password"
-                type="password"
+                type={showPassword ? "text" : "password"}
                 placeholder="Enter password"
                 autoComplete="current-password"
                 required
               />
             </label>
+
+            <button
+              className={sharedStyles.showPasswordsButton}
+              type="button"
+              onClick={() => setShowPassword((current) => !current)}
+            >
+              {showPassword ? "Hide password" : "Show password"}
+            </button>
           </div>
 
           <div className={authStyles.loginOptions}>
