@@ -6,6 +6,7 @@ import QRCode from "qrcode";
 import { useEffect, useRef, useState, type ClipboardEvent, type FormEvent, type KeyboardEvent } from "react";
 import { useRouter } from "next/navigation";
 import AuthBrandPanel, { MobileAuthHeader } from "@/components/AuthBrandPanel";
+import type { AuthUser } from "@/lib/api_types";
 import { clear_auth_error, confirm_authenticator, login_cancelled, verify_login } from "@/store/auth_slice";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { load_authenticator_setup } from "@/store/onboarding_slice";
@@ -316,14 +317,20 @@ function VerifyFlow({ name: name_from_url, role }: { name: string; role: AuthRol
   );
 }
 
+/** Where someone lands once their authenticator is connected: invited people skip company onboarding. */
+function home_path_for(user: AuthUser | null): string {
+  if (user?.role === "supervisor") return "/supervisor/dashboard";
+  if (user?.role === "operator") return "/operator/dashboard";
+  return user?.onboarding_step === "complete" ? "/admin/dashboard" : "/admin/onboarding?step=1";
+}
+
 function SetupFlow({ role }: { role: AuthRole }) {
   const router = useRouter();
   const dispatch = useAppDispatch();
-  // Only the company administrator signs up through the API so far.
-  const is_live = role === "admin";
   const is_hydrated = useAppSelector((state) => state.auth.hydrated);
   const session_token = useAppSelector((state) => state.auth.token);
-  const is_connected = useAppSelector((state) => Boolean(state.auth.user?.authenticator_enabled));
+  const session_user = useAppSelector((state) => state.auth.user);
+  const is_connected = Boolean(session_user?.authenticator_enabled);
   const is_confirming = useAppSelector((state) => state.auth.status === "loading");
   const authenticator_setup = useAppSelector((state) => state.onboarding.authenticator_setup);
   const setup_error = useAppSelector((state) => state.onboarding.setup_error);
@@ -338,20 +345,20 @@ function SetupFlow({ role }: { role: AuthRole }) {
   const [formMessage, setFormMessage] = useState("");
   const [keyCopied, setKeyCopied] = useState(false);
   const [thumb, setThumb] = useState({ height: 40, top: 0, visible: false });
-  const canContinue = downloadedCodes && savedCodes && (!is_live || (Boolean(authenticator_setup) && /^\d{6}$/.test(confirm_code)));
+  const canContinue = downloadedCodes && savedCodes && Boolean(authenticator_setup) && /^\d{6}$/.test(confirm_code);
 
   useEffect(() => {
-    if (!is_live || !is_hydrated) return;
+    if (!is_hydrated) return;
     if (!session_token) {
-      router.replace("/signup");
+      router.replace(role === "supervisor" ? "/supervisor/login" : role === "operator" ? "/operator/login" : "/signup");
       return;
     }
     if (is_connected) {
-      router.replace("/admin/onboarding");
+      router.replace(home_path_for(session_user));
       return;
     }
     void dispatch(load_authenticator_setup());
-  }, [is_live, is_hydrated, session_token, is_connected, dispatch, router]);
+  }, [is_hydrated, session_token, is_connected, session_user, role, dispatch, router]);
 
   const updateScrollbar = () => {
     const node = scrollRef.current;
@@ -428,17 +435,12 @@ function SetupFlow({ role }: { role: AuthRole }) {
       return;
     }
 
-    if (is_live) {
-      const result = await dispatch(confirm_authenticator(confirm_code));
-      if (confirm_authenticator.fulfilled.match(result)) {
-        router.push("/admin/onboarding?step=1");
-      } else {
-        setFormMessage(result.payload ?? "Could not confirm the code. Please try again.");
-      }
-      return;
+    const result = await dispatch(confirm_authenticator(confirm_code));
+    if (confirm_authenticator.fulfilled.match(result)) {
+      router.push(home_path_for(result.payload));
+    } else {
+      setFormMessage(result.payload ?? "Could not confirm the code. Please try again.");
     }
-
-    router.push(role === "supervisor" ? "/supervisor/dashboard" : role === "operator" ? "/operator/dashboard" : "/admin/onboarding?step=1");
   };
 
   return (
@@ -496,8 +498,7 @@ function SetupFlow({ role }: { role: AuthRole }) {
                 {downloadedCodes ? "Backup codes downloaded" : "Download backup codes"}
               </button>
 
-              {is_live ? (
-                <>
+              <>
                   <div className={styles.setupStep}>
                     <span className={styles.stepNumber}>3</span>
                     <div>
@@ -515,8 +516,7 @@ function SetupFlow({ role }: { role: AuthRole }) {
                     value={confirm_code}
                     onChange={(event) => set_confirm_code(event.target.value.replace(/\D/g, "").slice(0, 6))}
                   />
-                </>
-              ) : null}
+              </>
             </div>
           </div>
         </div>

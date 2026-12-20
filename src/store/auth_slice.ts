@@ -1,6 +1,6 @@
 import { createAsyncThunk, createSlice } from "@reduxjs/toolkit";
 import { ApiError, api_request } from "@/lib/api";
-import type { AuthUser, LoginInput, LoginResult, SignUpInput } from "@/lib/api_types";
+import type { AcceptInviteInput, AuthUser, LoginInput, LoginResult, SignUpInput } from "@/lib/api_types";
 import { clear_stored_token, read_stored_token, store_token } from "@/lib/session";
 import type { RootState } from "./types";
 
@@ -36,6 +36,20 @@ export const sign_up = createAsyncThunk<Session, SignUpInput, { rejectValue: str
   async (input, { rejectWithValue }) => {
     try {
       const session = await api_request<Session>("/api/auth/signup", { method: "POST", body: input });
+      store_token(session.token);
+      return session;
+    } catch (error) {
+      return rejectWithValue(get_error_message(error));
+    }
+  },
+);
+
+/** Creates the account behind an emailed invite and signs the person in so they can connect their authenticator. */
+export const accept_invite = createAsyncThunk<Session, { invite_token: string; input: AcceptInviteInput }, { rejectValue: string }>(
+  "auth/accept_invite",
+  async ({ invite_token, input }, { rejectWithValue }) => {
+    try {
+      const session = await api_request<Session>(`/api/invites/${invite_token}/accept`, { method: "POST", body: input });
       store_token(session.token);
       return session;
     } catch (error) {
@@ -152,6 +166,19 @@ const auth_slice = createSlice({
         state.status = "idle";
         state.token = action.payload.token;
         state.user = action.payload.user;
+      })
+      .addCase(accept_invite.pending, (state) => {
+        state.status = "loading";
+        state.error = null;
+      })
+      .addCase(accept_invite.fulfilled, (state, action) => {
+        state.status = "idle";
+        state.token = action.payload.token;
+        state.user = action.payload.user;
+      })
+      .addCase(accept_invite.rejected, (state, action) => {
+        state.status = "idle";
+        state.error = action.payload ?? "Could not create your account.";
       })
       .addCase(sign_up.rejected, (state, action) => {
         state.status = "idle";

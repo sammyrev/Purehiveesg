@@ -2,11 +2,23 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useRouter } from "next/navigation";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { AdminSidebar } from "@/components/AdminSidebar";
 import DemoSkeleton from "@/components/DemoSkeleton";
 import { MobileFooter } from "@/components/MobileFooter";
-import { useDemoLoading } from "@/lib/use-demo-loading";
+import { ConfirmDialog, InviteDialog } from "@/components/TeamDialogs";
+import type { Invite, InviteRole } from "@/lib/api_types";
+import { initials_for, relative_time, role_labels, role_options } from "@/lib/team_roles";
+import { useAppDispatch, useAppSelector } from "@/store/hooks";
+import {
+  change_member_role,
+  clear_team_error,
+  load_team,
+  remove_team_member,
+  resend_team_invite,
+  revoke_team_invite,
+} from "@/store/team_slice";
 import shell from "../dashboard/page.module.css";
 import styles from "./page.module.css";
 
@@ -34,16 +46,23 @@ function Icon({ name, size = 18 }: { name: IconName; size?: number }) {
   return <svg aria-hidden="true" className={shell.icon} width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">{iconPaths[name]}</svg>;
 }
 
-const members = [
-  { initials: "AO", name: "Adaeze Okafor", email: "adaeze@brightwaycleaning.co.uk", role: "Admin", sites: "All sites", lastActive: "Now", status: "Active" },
-  { initials: "TA", name: "Tunde Adeyemi", email: "tunde.adeyemi@brightwaycleaning.co.uk", role: "Supervisor", sites: "4 sites", lastActive: "12 min ago", status: "Active" },
-  { initials: "SM", name: "Sarah Mensah", email: "s.mensah@brightwaycleaning.co.uk", role: "Supervisor", sites: "3 sites", lastActive: "Yesterday", status: "Active" },
-  { initials: "JB", name: "Joseph Bello", email: "j.bello@brightwaycleaning.co.uk", role: "Operative", sites: "Canary Wharf Tower", lastActive: "2 hrs ago", status: "Active" },
-  { initials: "GK", name: "Grace Kowalski", email: "g.kowalski@brightwaycleaning.co.uk", role: "Operative", sites: "2 sites", lastActive: "Today, 07:58", status: "Active" },
-  { initials: "MR", name: "Marcus Reid", email: "m.reid@brightwaycleaning.co.uk", role: "Operative", sites: "St Anne's School", lastActive: "—", status: "Invited" },
-] as const;
-const actionOptions = ["Edit member", "Manage sites", "Remove member"] as const;
-const mobileMemberOptions = ["Edit member", "Change role", "Manage sites", "Remove member"];
+type Row = {
+  key: string;
+  kind: "member" | "invite";
+  id: string;
+  initials: string;
+  name: string;
+  subline: string;
+  email: string;
+  role: InviteRole;
+  sites: string;
+  last_active: string;
+  status: "Active" | "Invited" | "Expired";
+  can_manage: boolean;
+};
+
+type Confirmation = { kind: "remove" | "revoke" | "make_admin"; row: Row };
+type Notice = { tone: "success" | "error"; text: string };
 
 const permissions = [
   ["Company profile & workspace settings", "check", "—", "—"],
@@ -78,10 +97,22 @@ const mobileRoleCards = [
   },
 ] as const;
 
-const pendingInvites = [
-  { email: "m.reid@brightwaycleaning.co.uk", meta: "Operative · St Anne's · 2 days ago", status: "Invited" },
-  { email: "k.osei@brightwaycleaning.co.uk", meta: "Supervisor · Harbour Medical · 9 days ago", status: "Expired" },
-] as const;
+function invite_rows(invites: Invite[]): Row[] {
+  return invites.map((invite) => ({
+    key: `invite-${invite.invite_id}`,
+    kind: "invite",
+    id: invite.invite_id,
+    initials: initials_for(invite.email),
+    name: invite.email,
+    subline: invite.status === "expired" ? "Invite expired" : `Invited ${relative_time(invite.invited_at).toLowerCase()}`,
+    email: invite.email,
+    role: invite.role,
+    sites: "—",
+    last_active: "—",
+    status: invite.status === "expired" ? "Expired" : "Invited",
+    can_manage: true,
+  }));
+}
 
 function PermissionValue({ value }: { value: PermissionValue }) {
   const content = value === "check"
@@ -96,16 +127,73 @@ function PermissionValue({ value }: { value: PermissionValue }) {
 }
 
 export default function TeamPage() {
-  const loading = useDemoLoading();
+  const router = useRouter();
+  const dispatch = useAppDispatch();
+  const hydrated = useAppSelector((state) => state.auth.hydrated);
+  const token = useAppSelector((state) => state.auth.token);
+  const current_role = useAppSelector((state) => state.auth.user?.role);
+  const authenticator_enabled = useAppSelector((state) => state.auth.user?.authenticator_enabled);
+  const { members, invites, status, saving, error } = useAppSelector((state) => state.team);
+  const loading = !hydrated || status === "idle" || status === "loading";
+
   const [activeTab, setActiveTab] = useState<"members" | "pending" | "roles">("members");
   const [query, setQuery] = useState("");
   const [openRole, setOpenRole] = useState<string | null>(null);
   const [openActions, setOpenActions] = useState<string | null>(null);
-  const [roles, setRoles] = useState<Record<string, string>>(() => Object.fromEntries(members.map((member) => [member.email, member.role])));
   const openRoleCellRef = useRef<HTMLDivElement | null>(null);
   const openActionCellRef = useRef<HTMLDivElement | null>(null);
   const [mobileMember, setMobileMember] = useState<string | null>(null);
-  const sheetMember = members.find((member) => member.email === mobileMember);
+  const [mobileChangingRole, setMobileChangingRole] = useState(false);
+  const [inviting, setInviting] = useState(false);
+  const [confirmation, setConfirmation] = useState<Confirmation | null>(null);
+  const [notice, setNotice] = useState<Notice | null>(null);
+
+  useEffect(() => {
+    if (!hydrated) return;
+    if (!token) {
+      router.replace("/login");
+      return;
+    }
+    if (current_role && current_role !== "admin") {
+      router.replace(current_role === "supervisor" ? "/supervisor/dashboard" : "/operator/dashboard");
+      return;
+    }
+    if (authenticator_enabled === false) {
+      router.replace("/authenticator?mode=setup");
+      return;
+    }
+    void dispatch(load_team());
+  }, [hydrated, token, current_role, authenticator_enabled, dispatch, router]);
+
+  const rows = useMemo(() => {
+    const member_rows: Row[] = members.map((member) => ({
+      key: `member-${member.user_id}`,
+      kind: "member",
+      id: member.user_id,
+      initials: initials_for(member.full_name),
+      name: member.full_name,
+      subline: member.email,
+      email: member.email,
+      role: member.role,
+      sites: member.role === "admin" ? "All sites" : "—",
+      last_active: member.is_current_user ? "Now" : relative_time(member.last_active_at),
+      status: "Active",
+      can_manage: !member.is_current_user && !member.is_owner,
+    }));
+    const search = query.trim().toLowerCase();
+    const matches = (row: Row) => !search || [row.name, row.email, role_labels[row.role], row.sites].some((value) => value.toLowerCase().includes(search));
+    const all_invites = invite_rows(invites);
+    const source = activeTab === "pending" ? all_invites : [...member_rows, ...all_invites.filter((row) => row.status === "Invited")];
+    return source.filter(matches);
+  }, [members, invites, query, activeTab]);
+
+  const member_count = members.length + invites.filter((invite) => invite.status === "pending").length;
+  const sheet_row = rows.find((row) => row.key === mobileMember);
+
+  const close_menus = useCallback(() => {
+    setOpenRole(null);
+    setOpenActions(null);
+  }, []);
 
   useEffect(() => {
     if (!mobileMember) return;
@@ -121,19 +209,104 @@ export default function TeamPage() {
 
     const handlePointerDown = (event: PointerEvent) => {
       if (event.target instanceof Node && (openRoleCellRef.current?.contains(event.target) || openActionCellRef.current?.contains(event.target))) return;
-      setOpenRole(null);
-      setOpenActions(null);
+      close_menus();
     };
 
     document.addEventListener("pointerdown", handlePointerDown);
     return () => document.removeEventListener("pointerdown", handlePointerDown);
-  }, [openActions, openRole]);
+  }, [close_menus, openActions, openRole]);
 
-  const filteredMembers = useMemo(() => members.filter((member) => {
-    const matchesTab = activeTab !== "pending" || member.status === "Invited";
-    const search = query.trim().toLowerCase();
-    return matchesTab && (!search || [member.name, member.email, member.role, member.sites].some((value) => value.toLowerCase().includes(search)));
-  }), [activeTab, query]);
+  const apply_role = async (row: Row, role: InviteRole) => {
+    const result = await dispatch(change_member_role({ user_id: row.id, role }));
+    if (change_member_role.fulfilled.match(result)) {
+      setNotice({ tone: "success", text: `${row.name} is now ${role_labels[role]}.` });
+      return true;
+    }
+    setNotice({ tone: "error", text: result.payload ?? "Could not change the role." });
+    return false;
+  };
+
+  const request_role_change = (row: Row, role: InviteRole) => {
+    close_menus();
+    setMobileMember(null);
+    if (role === row.role) return;
+    if (role === "admin") {
+      dispatch(clear_team_error());
+      setConfirmation({ kind: "make_admin", row });
+      return;
+    }
+    void apply_role(row, role);
+  };
+
+  const resend = async (row: Row) => {
+    close_menus();
+    setMobileMember(null);
+    const result = await dispatch(resend_team_invite(row.id));
+    if (resend_team_invite.fulfilled.match(result)) {
+      setNotice(
+        result.payload.email_sent
+          ? { tone: "success", text: `Invite sent again to ${row.email}.` }
+          : { tone: "error", text: `We couldn't email ${row.email}. Check the address, then try Resend again.` },
+      );
+    } else {
+      setNotice({ tone: "error", text: result.payload ?? "Could not resend the invite." });
+    }
+  };
+
+  const ask_to_confirm = (kind: Confirmation["kind"], row: Row) => {
+    close_menus();
+    setMobileMember(null);
+    dispatch(clear_team_error());
+    setConfirmation({ kind, row });
+  };
+
+  const run_confirmation = async () => {
+    if (!confirmation) return;
+    const { kind, row } = confirmation;
+    if (kind === "make_admin") {
+      if (await apply_role(row, "admin")) setConfirmation(null);
+      return;
+    }
+    const result = await dispatch(kind === "remove" ? remove_team_member(row.id) : revoke_team_invite(row.id));
+    if (result.meta.requestStatus === "fulfilled") {
+      setNotice({ tone: "success", text: kind === "remove" ? `${row.name} was removed.` : `The invite to ${row.email} was revoked.` });
+      setConfirmation(null);
+    }
+  };
+
+  const invites_sent = (sent: Invite[]) => {
+    setInviting(false);
+    const failed = sent.filter((invite) => invite.email_sent === false);
+    if (failed.length === 0) {
+      setNotice({ tone: "success", text: sent.length === 1 ? `Invite emailed to ${sent[0].email}.` : `${sent.length} invites emailed.` });
+    } else {
+      setNotice({ tone: "error", text: `Saved, but we couldn't email ${failed.map((invite) => invite.email).join(", ")}. Use Resend invite to try again.` });
+    }
+    setActiveTab("members");
+  };
+
+  const open_invite = () => {
+    close_menus();
+    setNotice(null);
+    setInviting(true);
+  };
+
+  const confirmation_copy = confirmation
+    ? confirmation.kind === "remove"
+      ? { title: `Remove ${confirmation.row.name}?`, body: "They lose access straight away. You can invite them again later.", label: "Remove member", danger: true }
+      : confirmation.kind === "revoke"
+        ? { title: `Revoke the invite to ${confirmation.row.email}?`, body: "The link in their email stops working.", label: "Revoke invite", danger: true }
+        : { title: `Make ${confirmation.row.name} an Admin?`, body: "Admins can manage the company, sites, contracts, users and reports.", label: "Make admin", danger: false }
+    : null;
+
+  const status_class = (row_status: Row["status"]) => (row_status === "Active" ? styles.statusActive : row_status === "Invited" ? styles.statusInvited : styles.statusExpired);
+  const status_dot = (row_status: Row["status"]) => row_status === "Active"
+    ? <img src="/assets/team/dot-active.svg" alt="" />
+    : row_status === "Invited" ? <img src="/assets/team/dot-invited.svg" alt="" /> : <i />;
+
+  const menu_actions = (row: Row) => row.kind === "invite"
+    ? [{ label: "Resend invite", run: () => void resend(row), danger: false }, { label: "Revoke invite", run: () => ask_to_confirm("revoke", row), danger: true }]
+    : row.can_manage ? [{ label: "Remove member", run: () => ask_to_confirm("remove", row), danger: true }] : [];
 
   return <main className={shell.page}>
     <AdminSidebar />
@@ -145,11 +318,12 @@ export default function TeamPage() {
       </header>
       <header className={shell.topbar}><p className={shell.breadcrumb}>Workspace / Team &amp; roles</p><label className={shell.search}><img src="/assets/dashboard/topbar-search.svg" alt="" /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search sites, evidence, issues…" aria-label="Search sites, evidence, issues" /></label><button className={shell.notification} type="button" aria-label="Notifications"><img src="/assets/dashboard/topbar-bell.svg" alt="" /></button></header>
       <div className={styles.content}>
-        {loading ? <DemoSkeleton variant="team" /> : <>
-        <div className={styles.pageHeader}><div><h1>Team &amp; roles</h1><p>Invite people and control what each role can see and do.</p></div><button className={styles.inviteButton} type="button"><img src="/assets/team/invite.svg" alt="" />Invite people</button></div>
+        {loading ? <DemoSkeleton variant="team" /> : status === "error" ? <div className={styles.loadError} role="alert"><p>{error ?? "Could not load your team."}</p><button type="button" onClick={() => void dispatch(load_team())}>Try again</button></div> : <>
+        <div className={styles.pageHeader}><div><h1>Team &amp; roles</h1><p>Invite people and control what each role can see and do.</p></div><button className={styles.inviteButton} type="button" onClick={open_invite}><img src="/assets/team/invite.svg" alt="" />Invite people</button></div>
+        {notice ? <p className={`${styles.notice} ${notice.tone === "error" ? styles.noticeError : ""}`} role={notice.tone === "error" ? "alert" : "status"}>{notice.text}<button type="button" aria-label="Dismiss message" onClick={() => setNotice(null)}>×</button></p> : null}
         <div className={styles.tabs} role="tablist" aria-label="Team sections">
-          <button className={activeTab === "members" ? styles.tabActive : styles.tab} type="button" role="tab" aria-selected={activeTab === "members"} onClick={() => setActiveTab("members")}><span className={styles.desktopTabLabel}>Members (8)</span><span className={styles.mobileTabLabel}>Members 8</span></button>
-          <button className={activeTab === "pending" ? styles.tabActive : styles.tab} type="button" role="tab" aria-selected={activeTab === "pending"} onClick={() => setActiveTab("pending")}><span className={styles.desktopTabLabel}>Pending invites (2)</span><span className={styles.mobileTabLabel}>Invites 2</span></button>
+          <button className={activeTab === "members" ? styles.tabActive : styles.tab} type="button" role="tab" aria-selected={activeTab === "members"} onClick={() => setActiveTab("members")}><span className={styles.desktopTabLabel}>Members ({member_count})</span><span className={styles.mobileTabLabel}>Members {member_count}</span></button>
+          <button className={activeTab === "pending" ? styles.tabActive : styles.tab} type="button" role="tab" aria-selected={activeTab === "pending"} onClick={() => setActiveTab("pending")}><span className={styles.desktopTabLabel}>Pending invites ({invites.length})</span><span className={styles.mobileTabLabel}>Invites {invites.length}</span></button>
           <button className={activeTab === "roles" ? styles.tabActive : styles.tab} type="button" role="tab" aria-selected={activeTab === "roles"} onClick={() => setActiveTab("roles")}><span className={styles.desktopTabLabel}>Roles &amp; permissions</span><span className={styles.mobileTabLabel}>Roles</span></button>
         </div>
         {activeTab === "members" ? <label className={styles.mobileSearch}>
@@ -165,39 +339,45 @@ export default function TeamPage() {
           </section>
         ) : activeTab === "pending" ? (
           <section className={styles.mobileInvitesCard} aria-label="Pending invites">
-            {pendingInvites.map((invite) => <article className={styles.mobileInviteCard} key={invite.email}>
-              <div className={styles.mobileInviteTop}><span className={styles.mobileInviteEmail}><span className={styles.mobileInviteIcon}><Icon name="mail" size={18} /></span><strong>{invite.email}</strong></span><span className={`${styles.statusBadge} ${invite.status === "Expired" ? styles.statusExpired : styles.statusInvited}`}><i />{invite.status}</span></div>
-              <small>{invite.meta}</small>
-              <div className={styles.mobileInviteActions}><button type="button">Resend</button><button type="button">Revoke</button></div>
+            {rows.map((row) => <article className={styles.mobileInviteCard} key={row.key}>
+              <div className={styles.mobileInviteTop}><span className={styles.mobileInviteEmail}><span className={styles.mobileInviteIcon}><Icon name="mail" size={18} /></span><strong>{row.email}</strong></span><span className={`${styles.statusBadge} ${status_class(row.status)}`}><i />{row.status}</span></div>
+              <small>{role_labels[row.role]} · {row.subline}</small>
+              <div className={styles.mobileInviteActions}><button type="button" disabled={saving} onClick={() => void resend(row)}>Resend</button><button type="button" disabled={saving} onClick={() => ask_to_confirm("revoke", row)}>Revoke</button></div>
             </article>)}
+            {rows.length === 0 ? <div className={styles.emptyState}>{query ? "No invites match your search." : "No pending invites."}</div> : null}
           </section>
         ) : (
           <section className={styles.mobileMembersCard} aria-label="Team members">
-            {filteredMembers.map((member) => <div className={styles.mobileMemberRow} key={`mobile-${member.email}`}>
-              <span className={`${styles.avatar} ${styles.mobileMemberAvatar}`}>{member.initials}</span>
+            {rows.map((row) => <div className={styles.mobileMemberRow} key={`mobile-${row.key}`}>
+              <span className={`${styles.avatar} ${styles.mobileMemberAvatar}`}>{row.initials}</span>
               <span className={styles.mobileMemberIdentity}>
-                <strong>{member.name}</strong>
-                <small>{roles[member.email]} · {member.sites}</small>
-                <span className={`${styles.statusBadge} ${member.status === "Invited" ? styles.statusInvited : styles.statusActive}`}><i />{member.status}</span>
+                <strong>{row.name}</strong>
+                <small>{role_labels[row.role]} · {row.sites}</small>
+                <span className={`${styles.statusBadge} ${status_class(row.status)}`}><i />{row.status}</span>
               </span>
-              <button className={styles.mobileMemberMore} type="button" aria-label={`Options for ${member.name}`} aria-haspopup="dialog" onClick={() => setMobileMember(member.email)}><Icon name="more" size={22} /></button>
+              <button className={styles.mobileMemberMore} type="button" aria-label={`Options for ${row.name}`} aria-haspopup="dialog" onClick={() => { setMobileChangingRole(false); setMobileMember(row.key); }}><Icon name="more" size={22} /></button>
             </div>)}
-            {filteredMembers.length === 0 ? <div className={styles.emptyState}>No team members match your search.</div> : null}
+            {rows.length === 0 ? <div className={styles.emptyState}>No team members match your search.</div> : null}
           </section>
         )}
         <section className={styles.membersCard} aria-label="Team members">
           <div className={styles.memberHeader}><span>Name</span><span>Role</span><span>Sites</span><span>Last active</span><span>Status</span><span /></div>
-          {filteredMembers.map((member) => <div className={styles.memberRow} key={member.email}>
-            <div className={styles.memberIdentity}><span className={styles.avatar}>{member.initials}</span><span><strong>{member.name}</strong><small>{member.email}</small></span></div>
-            <div className={styles.roleCell} ref={openRole === member.email ? openRoleCellRef : undefined}><button className={styles.roleButton} type="button" aria-haspopup="listbox" aria-expanded={openRole === member.email} onClick={() => setOpenRole((current) => current === member.email ? null : member.email)}><span>{roles[member.email]}</span><img src="/assets/team/chevron-down.svg" alt="" /></button>{openRole === member.email ? <div className={styles.roleMenu} role="listbox">{["Admin", "Supervisor", "Operative"].map((role) => <button key={role} type="button" role="option" aria-selected={roles[member.email] === role} onClick={() => { setRoles((current) => ({ ...current, [member.email]: role })); setOpenRole(null); }}>{role}</button>)}</div> : null}</div>
-            <span className={styles.cellText}>{member.sites}</span><span className={styles.cellText}>{member.lastActive}</span>
-            <span className={`${styles.statusBadge} ${member.status === "Invited" ? styles.statusInvited : styles.statusActive}`}><img src={member.status === "Invited" ? "/assets/team/dot-invited.svg" : "/assets/team/dot-active.svg"} alt="" />{member.status}</span>
-            <div className={styles.actionCell} ref={openActions === member.email ? openActionCellRef : undefined}>
-              <button className={styles.moreButton} type="button" aria-label={`More actions for ${member.name}`} aria-expanded={openActions === member.email} onClick={() => { setOpenActions((current) => current === member.email ? null : member.email); setOpenRole(null); }}><img src="/assets/team/more.svg" alt="" /></button>
-              {openActions === member.email ? <div className={styles.actionMenu} role="menu">{actionOptions.map((option) => <button key={option} type="button" role="menuitem" onClick={() => setOpenActions(null)}>{option}</button>)}</div> : null}
+          {rows.map((row) => {
+            const actions = menu_actions(row);
+            return <div className={styles.memberRow} key={row.key}>
+            <div className={styles.memberIdentity}><span className={styles.avatar}>{row.initials}</span><span><strong>{row.name}</strong><small>{row.subline}</small></span></div>
+            {row.kind === "member" && row.can_manage
+              ? <div className={styles.roleCell} ref={openRole === row.key ? openRoleCellRef : undefined}><button className={styles.roleButton} type="button" aria-haspopup="listbox" aria-expanded={openRole === row.key} disabled={saving} onClick={() => { setOpenRole((current) => current === row.key ? null : row.key); setOpenActions(null); }}><span>{role_labels[row.role]}</span><img src="/assets/team/chevron-down.svg" alt="" /></button>{openRole === row.key ? <div className={styles.roleMenu} role="listbox">{role_options.map((option) => <button key={option.value} type="button" role="option" aria-selected={row.role === option.value} onClick={() => request_role_change(row, option.value)}>{option.label}</button>)}</div> : null}</div>
+              : <div className={styles.roleCell}><span className={styles.roleStatic}>{role_labels[row.role]}</span></div>}
+            <span className={styles.cellText}>{row.sites}</span><span className={styles.cellText}>{row.last_active}</span>
+            <span className={`${styles.statusBadge} ${status_class(row.status)}`}>{status_dot(row.status)}{row.status}</span>
+            <div className={styles.actionCell} ref={openActions === row.key ? openActionCellRef : undefined}>
+              {actions.length ? <button className={styles.moreButton} type="button" aria-label={`More actions for ${row.name}`} aria-expanded={openActions === row.key} onClick={() => { setOpenActions((current) => current === row.key ? null : row.key); setOpenRole(null); }}><img src="/assets/team/more.svg" alt="" /></button> : null}
+              {openActions === row.key ? <div className={styles.actionMenu} role="menu">{actions.map((action) => <button key={action.label} type="button" role="menuitem" className={action.danger ? styles.actionDanger : undefined} onClick={action.run}>{action.label}</button>)}</div> : null}
             </div>
-          </div>)}
-          {filteredMembers.length === 0 ? <div className={styles.emptyState}>No team members match your search.</div> : null}
+          </div>;
+          })}
+          {rows.length === 0 ? <div className={styles.emptyState}>{activeTab === "pending" && !query ? "No pending invites." : "No team members match your search."}</div> : null}
         </section>
         <section className={styles.rolesCard} aria-label="Roles and permissions">
           <div className={styles.rolesHeader}><span className={styles.shieldTile}><img src="/assets/team/shield.svg" alt="" /></span><div><h2>Roles &amp; permissions</h2><p>Fixed roles for the pilot. Supervisors only see sites they are assigned to.</p></div></div>
@@ -208,22 +388,32 @@ export default function TeamPage() {
         </section>
         </>}
       </div>
-      {activeTab !== "roles" ? <button className={styles.mobileInviteFloating} type="button"><img src="/assets/team/invite.svg" alt="" />Invite</button> : null}
+      {activeTab !== "roles" && !loading && status !== "error" ? <button className={styles.mobileInviteFloating} type="button" onClick={open_invite}><img src="/assets/team/invite.svg" alt="" />Invite</button> : null}
       <MobileFooter />
     </section>
-    {sheetMember ? <div className={styles.memberSheetLayer}>
+    {sheet_row ? <div className={styles.memberSheetLayer}>
       <button className={styles.memberSheetScrim} type="button" aria-label="Close member options" onClick={() => setMobileMember(null)} />
       <div className={styles.memberSheet} role="dialog" aria-modal="true" aria-labelledby="member-sheet-title">
         <span className={styles.memberSheetHandle} aria-hidden="true" />
         <div className={styles.memberSheetHeader}>
-          <span className={`${styles.avatar} ${styles.mobileMemberAvatar}`}>{sheetMember.initials}</span>
-          <span className={styles.mobileMemberIdentity}><strong id="member-sheet-title">{sheetMember.name}</strong><small>{sheetMember.email}</small></span>
+          <span className={`${styles.avatar} ${styles.mobileMemberAvatar}`}>{sheet_row.initials}</span>
+          <span className={styles.mobileMemberIdentity}><strong id="member-sheet-title">{sheet_row.name}</strong><small>{sheet_row.subline}</small></span>
         </div>
         <div className={styles.memberSheetOptions}>
-          {(sheetMember.status === "Invited" ? [...mobileMemberOptions.slice(0, 3), "Resend invite", "Remove member"] : mobileMemberOptions).map((option) => <button className={option === "Remove member" ? styles.memberSheetDanger : ""} type="button" key={option} onClick={() => setMobileMember(null)}>{option}</button>)}
+          {sheet_row.kind === "invite" ? <>
+            <button type="button" onClick={() => void resend(sheet_row)}>Resend invite</button>
+            <button className={styles.memberSheetDanger} type="button" onClick={() => ask_to_confirm("revoke", sheet_row)}>Revoke invite</button>
+          </> : sheet_row.can_manage ? (mobileChangingRole
+            ? role_options.map((option) => <button key={option.value} type="button" aria-pressed={sheet_row.role === option.value} onClick={() => request_role_change(sheet_row, option.value)}>{option.label}{sheet_row.role === option.value ? " ✓" : ""}</button>)
+            : <>
+              <button type="button" onClick={() => setMobileChangingRole(true)}>Change role</button>
+              <button className={styles.memberSheetDanger} type="button" onClick={() => ask_to_confirm("remove", sheet_row)}>Remove member</button>
+            </>) : <p className={styles.memberSheetNote}>{sheet_row.status === "Active" && sheet_row.role === "admin" ? "You can't change your own account or the company owner here." : "This account can't be changed here."}</p>}
         </div>
         <button className={styles.memberSheetCancel} type="button" onClick={() => setMobileMember(null)}>Cancel</button>
       </div>
     </div> : null}
+    {inviting ? <InviteDialog on_close={() => setInviting(false)} on_sent={invites_sent} /> : null}
+    {confirmation && confirmation_copy ? <ConfirmDialog title={confirmation_copy.title} body={confirmation_copy.body} confirm_label={confirmation_copy.label} danger={confirmation_copy.danger} busy={saving} error={error} on_confirm={() => void run_confirmation()} on_cancel={() => setConfirmation(null)} /> : null}
   </main>;
 }

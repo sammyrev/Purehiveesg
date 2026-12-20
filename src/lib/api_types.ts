@@ -61,14 +61,17 @@ export type Workspace = {
 
 export type WorkspaceInput = Omit<Workspace, "workspace_id">;
 
-export type InviteRole = "supervisor" | "operator";
+export type InviteRole = "admin" | "supervisor" | "operator";
 
 export type Invite = {
   invite_id: string;
   email: string;
   role: InviteRole;
-  status: "pending" | "accepted" | "revoked";
+  status: "pending" | "expired";
   expires_at: string;
+  invited_at?: string;
+  /** Only on create and resend: false means Postmark did not accept the email. */
+  email_sent?: boolean;
 };
 
 export type InviteInput = { email: string; role: InviteRole };
@@ -78,4 +81,35 @@ export type OnboardingData = {
   company: Company | null;
   workspace: Workspace | null;
   invites: Invite[];
+};
+
+export type TeamMember = {
+  user_id: string;
+  full_name: string;
+  email: string;
+  role: InviteRole;
+  status: "active";
+  last_active_at: string | null;
+  is_owner: boolean;
+  is_current_user: boolean;
+};
+
+export type TeamState = {
+  members: TeamMember[];
+  invites: Invite[];
+};
+
+export type InvitePreview = {
+  email: string;
+  role: InviteRole;
+  company_name: string;
+  invited_by_name: string;
+  expires_at: string;
+};
+
+export type AcceptInviteInput = {
+  full_name: string;
+  password: string;
+  confirmation: string;
+  accepted_terms: boolean;
 };

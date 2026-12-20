@@ -263,7 +263,7 @@
 
 .formMessage {
   margin: -8px 0 0;
-  color: #05664d;
+  color: #b42318;
   font-size: 12px;
   line-height: 16px;
 }
@@ -375,4 +375,16 @@
   .inviteBadges {
     width: 100%;
   }
+}
+
+.termsNote {
+  margin: 0;
+  color: #55516a;
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.termsNote a {
+  color: #407bff;
+  font-weight: 500;
 }

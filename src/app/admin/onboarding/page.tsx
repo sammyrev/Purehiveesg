@@ -4,7 +4,8 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
-import type { InviteRole, OnboardingData } from "@/lib/api_types";
+import type { OnboardingData } from "@/lib/api_types";
+import { role_from_label, role_labels } from "@/lib/team_roles";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import {
   clear_onboarding_error,
@@ -211,6 +212,26 @@ function required_error(value: string, message: string, max: number, label: stri
   return "";
 }
 
+const server_error_fields: Partial<Record<Step, [RegExp, string][]>> = {
+  1: [
+    [/companies house/i, "company-number"],
+    [/company name/i, "company-name"],
+    [/company size/i, "company-size"],
+    [/sector/i, "main-sector"],
+    [/phone/i, "phone"],
+    [/address/i, "registered-address"],
+  ],
+  2: [
+    [/workspace address|slug/i, "workspace-address"],
+    [/workspace name/i, "workspace-name"],
+  ],
+};
+
+/** The API only returns a message, so match it to the field on the current step it is about. */
+function field_for_server_error(step: Step, message: string) {
+  return server_error_fields[step]?.find(([pattern]) => pattern.test(message))?.[1] ?? null;
+}
+
 function drop_empty(errors: FieldErrors): FieldErrors {
   return Object.fromEntries(Object.entries(errors).filter(([, message]) => message));
 }
@@ -223,7 +244,6 @@ const step_by_server_step: Record<OnboardingData["onboarding_step"], Step> = {
   complete: 4,
 };
 
-const invite_role_labels: Record<InviteRole, string> = { supervisor: "Supervisor", operator: "Operative" };
 
 const slugify = (value: string) => value.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40);
 
@@ -285,15 +305,15 @@ function OnboardingForm({ data }: { data: OnboardingData }) {
   const [period, setPeriod] = useState(data.workspace?.reporting_period ?? "Monthly");
   const [invites, setInvites] = useState(() =>
     data.invites.length
-      ? data.invites.map((invite, index) => ({ id: index + 1, email: invite.email, role: invite_role_labels[invite.role] }))
+      ? data.invites.map((invite, index) => ({ id: index + 1, email: invite.email, role: role_labels[invite.role] }))
       : [{ id: 1, email: "", role: "" }],
   );
   const [newInviteEmail, setNewInviteEmail] = useState("");
   const [newInviteRole, setNewInviteRole] = useState("Operative");
 
   useEffect(() => {
-    if (form_message || save_error) message_ref.current?.scrollIntoView({ behavior: "smooth", block: "center" });
-  }, [form_message, save_error]);
+    if (form_message) message_ref.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }, [form_message]);
 
   const clear_field_error = (id: string) => {
     set_field_errors((current) => {
@@ -316,10 +336,22 @@ function OnboardingForm({ data }: { data: OnboardingData }) {
     if (!first_id) return true;
     window.requestAnimationFrame(() => {
       const element = document.getElementById(first_id);
-      element?.scrollIntoView({ behavior: "smooth", block: "center" });
+      element?.scrollIntoView({ behavior: "smooth", block: "nearest" });
       element?.focus({ preventScroll: true });
     });
     return false;
+  };
+
+  useEffect(() => {
+    if (save_error) message_ref.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }, [save_error]);
+
+  /** Moves a server error onto its field when the message names one; otherwise it stays in the message box. */
+  const show_server_error = (message: string | undefined) => {
+    const field_id = message ? field_for_server_error(step, message) : null;
+    if (!message || !field_id) return;
+    dispatch(clear_onboarding_error());
+    apply_field_errors({ [field_id]: message });
   };
 
   const validate_company = () =>
@@ -393,7 +425,7 @@ function OnboardingForm({ data }: { data: OnboardingData }) {
         save_invites(
           filled_invites.map((invite) => ({
             email: invite.email.trim(),
-            role: invite.role === "Supervisor" ? "supervisor" : "operator",
+            role: role_from_label(invite.role),
           })),
         ),
       );
@@ -421,6 +453,8 @@ function OnboardingForm({ data }: { data: OnboardingData }) {
         setWorkspaceName((current) => current || companyName.trim());
         setWorkspaceSlug((current) => current || slugify(companyName));
         goToStep(2);
+      } else {
+        show_server_error(result.payload);
       }
     }
     if (step === 2) {
@@ -434,6 +468,7 @@ function OnboardingForm({ data }: { data: OnboardingData }) {
         }),
       );
       if (save_workspace.fulfilled.match(result)) goToStep(3);
+      else show_server_error(result.payload);
     }
     if (step === 3) await submit_invites();
   };
@@ -584,7 +619,7 @@ function InviteTeam({ invites, errors, inviteCount, onInvite, onAdd, onRemove, o
         <div className={styles.invites}>
           {invites.map((invite) => <div className={styles.inviteRow} key={invite.id}>
             <label className={`${styles.field} ${styles.emailField}`} htmlFor={`invite-email-${invite.id}`}><span>Email</span><input className={errors[`invite-email-${invite.id}`] ? styles.inputInvalid : undefined} id={`invite-email-${invite.id}`} type="email" value={invite.email} placeholder="name@company.co.uk" aria-invalid={errors[`invite-email-${invite.id}`] ? true : undefined} aria-describedby={errors[`invite-email-${invite.id}`] ? `invite-email-${invite.id}-error` : undefined} onChange={(event) => onInvite(invite.id, "email", event.target.value)} /><FieldError id={`invite-email-${invite.id}`} error={errors[`invite-email-${invite.id}`]} /></label>
-            <SelectField label="Role" id={`invite-role-${invite.id}`} value={invite.role} error={errors[`invite-role-${invite.id}`]} onChange={(value) => onInvite(invite.id, "role", value)} options={[{ label: "Select role", value: "" }, { label: "Supervisor", value: "Supervisor" }, { label: "Operative", value: "Operative" }]} />
+            <SelectField label="Role" id={`invite-role-${invite.id}`} value={invite.role} error={errors[`invite-role-${invite.id}`]} onChange={(value) => onInvite(invite.id, "role", value)} options={[{ label: "Select role", value: "" }, { label: "Admin", value: "Admin" }, { label: "Supervisor", value: "Supervisor" }, { label: "Operative", value: "Operative" }]} />
             <button className={styles.removeButton} type="button" onClick={() => onRemove(invite.id)} aria-label="Remove invite"><Icon name="x" size={18} /></button>
           </div>)}
         </div>
@@ -627,7 +662,7 @@ function ReadyScreen({ company_name, invite_count }: { company_name: string; inv
     <div className={styles.readyIcon}><Icon name="check" size={34} strokeWidth={2.2} /></div>
     <div className={styles.readyHeader}><h1 id="ready-title">{company_name} is ready</h1><p>Three quick steps and your team can start capturing evidence.</p></div>
     <div className={styles.checklist}>
-      <ReadyItem icon="users" title="Invite your team" copy={invite_count ? `${invite_count} ${invite_count === 1 ? "invite" : "invites"} saved` : "Add people any time from Settings"} done={invite_count > 0} />
+      <ReadyItem icon="users" title="Invite your team" copy={invite_count ? `${invite_count} ${invite_count === 1 ? "person" : "people"} invited by email` : "Add people any time from Team & roles"} done={invite_count > 0} />
       <ReadyItem icon="building" title="Add your first site" mobileTitle="Add your first site" copy="Buildings or locations you clean" mobileCopy="Buildings you clean" />
       <ReadyItem icon="contract" title="Add a contract and its requirements" mobileTitle="Add a contract" copy="e.g. Daily washroom inspection" mobileCopy="And its requirements" />
     </div>

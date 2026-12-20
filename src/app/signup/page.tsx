@@ -9,6 +9,26 @@ import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { sign_up } from "@/store/auth_slice";
 import styles from "./page.module.css";
 
+type SignUpField = "name" | "email" | "password" | "confirmation" | "terms";
+
+const field_ids: Record<SignUpField, string> = {
+  name: "full-name",
+  email: "work-email",
+  password: "password",
+  confirmation: "confirm-password",
+  terms: "terms",
+};
+
+/** The API only returns a message, so match it to the field it is about. */
+function field_for_message(message: string): SignUpField | null {
+  if (/terms|privacy/i.test(message)) return "terms";
+  if (/match|confirm/i.test(message)) return "confirmation";
+  if (/email/i.test(message)) return "email";
+  if (/password/i.test(message)) return "password";
+  if (/name/i.test(message)) return "name";
+  return null;
+}
+
 export default function SignUpPage() {
   const router = useRouter();
   const dispatch = useAppDispatch();
@@ -16,13 +36,42 @@ export default function SignUpPage() {
   const [agreed, setAgreed] = useState(true);
   const [showPasswords, setShowPasswords] = useState(false);
   const [formMessage, setFormMessage] = useState("");
+  const [errorField, setErrorField] = useState<SignUpField | null>(null);
+
+  const show_error = (message: string) => {
+    const field = field_for_message(message);
+    setFormMessage(message);
+    setErrorField(field);
+    if (field) {
+      const element = document.getElementById(field_ids[field]);
+      element?.focus({ preventScroll: true });
+      element?.scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+  };
+
+  const clear_error = (field: SignUpField) => {
+    if (errorField !== field) return;
+    setErrorField(null);
+    setFormMessage("");
+  };
+
+  const input_props = (field: SignUpField) => ({
+    className: errorField === field ? styles.inputInvalid : undefined,
+    "aria-invalid": errorField === field ? true : undefined,
+    "aria-describedby": errorField === field ? `${field_ids[field]}-error` : undefined,
+    onChange: () => clear_error(field),
+  });
+
+  const field_error = (field: SignUpField) =>
+    errorField === field ? <small className={styles.fieldError} id={`${field_ids[field]}-error`} role="alert">{formMessage}</small> : null;
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setFormMessage("");
+    setErrorField(null);
 
     if (!agreed) {
-      setFormMessage("Please accept the pilot terms and privacy notice to continue.");
+      show_error("Please accept the pilot terms and privacy notice to continue.");
       return;
     }
 
@@ -31,7 +80,7 @@ export default function SignUpPage() {
     const confirmation = String(formData.get("confirmation") ?? "");
 
     if (password !== confirmation) {
-      setFormMessage("Passwords do not match.");
+      show_error("Passwords do not match.");
       return;
     }
 
@@ -51,7 +100,7 @@ export default function SignUpPage() {
       return;
     }
 
-    setFormMessage(result.payload ?? "Could not create your account. Please try again.");
+    show_error(result.payload ?? "Could not create your account. Please try again.");
   };
 
   return (
@@ -69,12 +118,14 @@ export default function SignUpPage() {
           <div className={styles.fields}>
             <label className={styles.field} htmlFor="full-name">
               <span>Full name</span>
-              <input id="full-name" name="name" type="text" placeholder="Your full name" autoComplete="name" required />
+              <input id="full-name" name="name" type="text" placeholder="Your full name" autoComplete="name" required {...input_props("name")} />
+              {field_error("name")}
             </label>
 
             <label className={styles.field} htmlFor="work-email">
               <span>Work email</span>
-              <input id="work-email" name="email" type="email" placeholder="name@company.co.uk" autoComplete="email" required />
+              <input id="work-email" name="email" type="email" placeholder="name@company.co.uk" autoComplete="email" required {...input_props("email")} />
+              {field_error("email")}
             </label>
 
             <label className={styles.field} htmlFor="password">
@@ -87,8 +138,9 @@ export default function SignUpPage() {
                 minLength={8}
                 autoComplete="new-password"
                 required
+                {...input_props("password")}
               />
-              <small>At least 8 characters, with a number</small>
+              {field_error("password") ?? <small>At least 8 characters, with a number</small>}
             </label>
 
             <label className={styles.field} htmlFor="confirm-password">
@@ -101,7 +153,9 @@ export default function SignUpPage() {
                 minLength={8}
                 autoComplete="new-password"
                 required
+                {...input_props("confirmation")}
               />
+              {field_error("confirmation")}
             </label>
 
             <button
@@ -120,9 +174,12 @@ export default function SignUpPage() {
                 name="terms"
                 type="checkbox"
                 checked={agreed}
-                onChange={(event) => setAgreed(event.target.checked)}
+                onChange={(event) => {
+                  setAgreed(event.target.checked);
+                  clear_error("terms");
+                }}
               />
-              <span className={styles.checkboxVisual} aria-hidden="true">
+              <span className={`${styles.checkboxVisual} ${errorField === "terms" ? styles.checkboxInvalid : ""}`} aria-hidden="true">
                 <img src="/assets/signup/check.svg" alt="" />
               </span>
             </span>
@@ -133,8 +190,8 @@ export default function SignUpPage() {
             {is_submitting ? "Creating account…" : "Create account"}
           </button>
 
-          {formMessage ? (
-            <p className={styles.formMessage} role="status">
+          {formMessage && (!errorField || errorField === "terms") ? (
+            <p className={styles.formMessage} role="alert">
               {formMessage}
             </p>
           ) : null}
