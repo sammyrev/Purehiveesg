@@ -83,7 +83,7 @@ export function SiteEvidenceRecord({ role = "admin" }: { role?: SiteRole }) {
 
           <div className={styles.reviewBreadcrumb}><Link href={routes.sites}>{routes.sitesLabel}</Link><span>/</span><Link href={routes.site}>Canary Wharf Tower</Link><span>/</span><span>EV-20481</span></div>
           <header className={styles.reviewHeader}>
-            <div><h1>Washroom inspection — Level 2</h1><p>EV-20481 · Canary Wharf Tower · Joseph Bello · Today 08:42</p></div>
+            <div className={styles.reviewTitle}><Link className={styles.backButton} href={routes.siteEvidence} aria-label="Back to evidence"><Icon name="chevron-left" size={20} /></Link><div><h1>Washroom inspection — Level 2</h1><p>EV-20481 · Canary Wharf Tower · Joseph Bello · Today 08:42</p></div></div>
             <div className={styles.reviewPager}><button type="button" aria-label="Previous evidence" disabled>‹</button><span>1 of 18</span><button type="button" aria-label="Next evidence">›</button></div>
           </header>
 

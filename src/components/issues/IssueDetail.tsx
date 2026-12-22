@@ -244,6 +244,8 @@ export function IssueDetail({ role = "admin" }: { role?: IssueRole }) {
 
           <div className={styles.breadcrumbRow}><Link href={routes.issues}>Issues</Link><Icon name="chevron-right" size={14} /><span>{issueId}</span></div>
           <div className={styles.issueHeader}>
+            <div className={styles.issueHeading}>
+            <Link className={styles.backButton} href={routes.issues} aria-label="Back to issues"><Icon name="chevron-left" size={20} /></Link>
             <div className={styles.issueHeaderCopy}>
               <h1 className={styles.issueTitle}>{issue.title}</h1>
               <div className={styles.issueBadgeRow}>
@@ -252,6 +254,7 @@ export function IssueDetail({ role = "admin" }: { role?: IssueRole }) {
               </div>
               <p className={styles.issueSubtitleDesktop}>{issue.subtitle}</p>
               <p className={styles.issueSubtitleMobile}>{issueId} · Brightway Cleaning</p>
+            </div>
             </div>
             <div className={styles.issueActions}>
               <button className={styles.secondaryButton} type="button" onClick={() => setAssignModalOpen(true)}><Icon name="edit" size={18} />Reassign</button>

@@ -97,19 +97,20 @@ type ApiRequestOptions = {
   token?: string | null;
 };
 
-/** Calls the PureHive API and returns `data`; throws ApiError with a readable message otherwise. */
+/** Calls the PureHive API and returns `data`; throws ApiError with a readable message otherwise. A File/Blob body is sent as-is with its own type. */
 export async function api_request<T>(path: string, options: ApiRequestOptions = {}): Promise<T> {
   const { method = "GET", body, token } = options;
+  const is_file = body instanceof Blob;
   let response: Response;
 
   try {
     response = await fetch(`${apiUrl}${path}`, {
       method,
       headers: {
-        ...(body === undefined ? {} : { "Content-Type": "application/json" }),
+        ...(body === undefined ? {} : { "Content-Type": is_file ? body.type : "application/json" }),
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
       },
-      body: body === undefined ? undefined : JSON.stringify(body),
+      body: body === undefined ? undefined : is_file ? body : JSON.stringify(body),
       cache: "no-store",
     });
   } catch {

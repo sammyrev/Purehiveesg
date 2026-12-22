@@ -10,7 +10,7 @@ import { useDemoLoading } from "@/lib/use-demo-loading";
 import shell from "../../../../dashboard/page.module.css";
 import styles from "./page.module.css";
 
-type IconName = "activity" | "alert" | "bell" | "check" | "checklist" | "chevron-down" | "clipboard" | "contract" | "edit" | "file" | "grid" | "image" | "logout" | "message" | "search" | "settings" | "sites" | "team";
+type IconName = "activity" | "alert" | "bell" | "check" | "checklist" | "chevron-down" | "chevron-left" | "clipboard" | "contract" | "edit" | "file" | "grid" | "image" | "logout" | "message" | "search" | "settings" | "sites" | "team";
 
 const iconPaths: Record<IconName, ReactNode> = {
   activity: <path d="M4 13h4l2-8 4 14 2-6h4" />,
@@ -19,6 +19,7 @@ const iconPaths: Record<IconName, ReactNode> = {
   check: <path d="m5 12 4 4L19 6" />,
   checklist: <path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01" />,
   "chevron-down": <path d="m6 9 6 6 6-6" />,
+  "chevron-left": <path d="m15 6-6 6 6 6" />,
   clipboard: <path d="M9 5h6m-8 0H5v16h14V5h-2M9 3h6v4H9V3Zm0 8h6m-6 4h6" />,
   contract: <path d="M7 3h7l4 4v14H7V3Zm7 0v5h4M10 12h5m-5 4h5" />,
   edit: <path d="m4 17 9-9 4 4-9 9H4v-4Zm8-8 2-2a2.8 2.8 0 0 1 4 4l-2 2" />,
@@ -66,7 +67,7 @@ function RequirementDetails() {
 
   return <div className={styles.detailsView}>
     <header className={styles.detailsHeader}>
-      <div className={styles.detailsIdentity}><span className={styles.requirementIcon}><Icon name="checklist" size={26} /></span><div><div className={styles.detailsTitleRow}><h1>Daily washroom inspection</h1><span className={styles.partialBadge}><i />Partial</span></div><p>Ref 2.1 · Office cleaning 2025–27 · Daily, Mon–Fri · Photo + checklist + supervisor sign-off</p></div></div>
+      <div className={styles.detailsIdentity}><Link className={styles.backButton} href="/admin/contracts/new/requirements" aria-label="Back to requirements"><Icon name="chevron-left" size={20} /></Link><span className={styles.requirementIcon}><Icon name="checklist" size={26} /></span><div><div className={styles.detailsTitleRow}><h1>Daily washroom inspection</h1><span className={styles.partialBadge}><i />Partial</span></div><p>Ref 2.1 · Office cleaning 2025–27 · Daily, Mon–Fri · Photo + checklist + supervisor sign-off</p></div></div>
       <Link className={styles.editRequirement} href="/admin/contracts/new/requirements"><Icon name="edit" size={18} />Edit requirement</Link>
     </header>
 

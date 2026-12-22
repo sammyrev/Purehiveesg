@@ -141,6 +141,7 @@ export function SiteEvidence({ role = "admin" }: { role?: SiteRole }) {
 
         <div className={styles.breadcrumbRow}><Link href={routes.sites}>{routes.sitesLabel}</Link><img src="/assets/site-detail/chevron-right.svg" alt="" /><Link href={routes.site}>Canary Wharf Tower</Link></div>
         <div className={styles.siteHeader}>
+          <Link className={styles.backButton} href={routes.sites} aria-label="Back to sites"><Icon name="chevron-left" size={20} /></Link>
           <div className={styles.siteIconTile}><img src="/assets/site-detail/building.svg" alt="" /></div>
           <div className={styles.siteHeaderCopy}><div className={styles.siteTitleRow}><h1>Canary Wharf Tower</h1><span className={styles.activeBadge}><img src="/assets/site-detail/dot-active.svg" alt="" />Active</span></div><div className={styles.siteMetaRow}><span><img src="/assets/site-detail/pin.svg" alt="" />25 Canada Square, London E14 5LQ</span><span><img src="/assets/site-detail/contract.svg" alt="" />Meridian Facilities · 2 contracts</span></div></div>
           <div className={styles.siteActions}><button className={styles.secondaryButton} type="button"><img src="/assets/site-detail/edit.svg" alt="" />Edit site</button><button className={styles.primaryButton} type="button"><img src="/assets/site-detail/report.svg" alt="" />Generate report</button></div>

@@ -316,7 +316,7 @@ function ContractDetail() {
         {loading ? <DemoSkeleton variant="contractDetail" /> : <>
           <div className={`${styles.desktopContractView} ${secondaryTabActive ? styles.desktopSecondaryTabActive : ""}`}>
           <div className={styles.contractHeader}>
-            <div className={styles.contractHeaderMain}><span className={styles.contractIcon}><Icon name="contract" size={24} /></span><div className={styles.contractHeaderCopy}><div className={styles.titleRow}><h1>{contract.name}</h1><StatusBadge>Active</StatusBadge></div><p>{contract.client} · {contract.reference} · {contract.period} · {contract.frequency}</p></div></div>
+            <div className={styles.contractHeaderMain}><Link className={styles.backButton} href="/admin/contracts" aria-label="Back to contracts"><Icon name="chevron-left" size={20} /></Link><span className={styles.contractIcon}><Icon name="contract" size={24} /></span><div className={styles.contractHeaderCopy}><div className={styles.titleRow}><h1>{contract.name}</h1><StatusBadge>Active</StatusBadge></div><p>{contract.client} · {contract.reference} · {contract.period} · {contract.frequency}</p></div></div>
             <div className={styles.headerActions}><Link className={styles.outlineButton} href="/admin/contracts/new">Edit contract</Link><Link className={styles.primaryButton} href="/admin/reports"><Icon name="file" size={17} />Build report</Link></div>
           </div>
 

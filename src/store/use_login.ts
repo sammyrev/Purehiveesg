@@ -29,6 +29,11 @@ export const useLogin = (role: AuthUser["role"]) => {
     );
     if (!log_in.fulfilled.match(result)) return;
 
+    if (result.payload === "email_verification_required") {
+      router.push("/verify-email");
+      return;
+    }
+
     if (result.payload === "authenticator_setup_required") {
       router.push("/authenticator?mode=setup");
       return;

@@ -74,6 +74,7 @@ export function SiteRequirements({ role = "admin" }: { role?: SiteRole }) {
           <div className={baseStyles.breadcrumbRow}><Link href={routes.sites}>{routes.sitesLabel}</Link><img src="/assets/site-detail/chevron-right.svg" alt="" /><Link href={routes.site}>Canary Wharf Tower</Link><img src="/assets/site-detail/chevron-right.svg" alt="" /><span>Contract Requirements</span></div>
 
           <div className={baseStyles.siteHeader}>
+            <Link className={baseStyles.backButton} href={routes.site} aria-label="Back to site"><Icon name="chevron-left" size={20} /></Link>
             <div className={baseStyles.siteIconTile}><img src="/assets/site-detail/building.svg" alt="" /></div>
             <div className={baseStyles.siteHeaderCopy}>
               <div className={baseStyles.siteTitleRow}><h1 className={baseStyles.desktopSiteTitle}>Canary Wharf Tower</h1><div className={baseStyles.siteBadgeRow}><span className={baseStyles.activeBadge}><img src="/assets/site-detail/dot-active.svg" alt="" />Active</span><span className={baseStyles.contractsBadge}><img src="/assets/site-detail/neutral-dot.svg" alt="" />2 contracts</span></div></div>

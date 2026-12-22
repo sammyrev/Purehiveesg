@@ -79,7 +79,7 @@ export default function NewContractPage() {
       <div className={styles.content}>
         {loading ? <DemoSkeleton variant="contractCreate" /> : <>
           <div className={styles.desktopContractCreateView}>
-          <div className={styles.pageHeader}><div><h1>New contract</h1><p>Step 1 of 2 — contract details. You&apos;ll add requirements next.</p></div><div className={styles.headerActions}><Link className={styles.cancelButton} href="/admin/contracts">Cancel</Link><Link className={styles.saveButton} href="/admin/contracts/new/requirements">Save &amp; add requirements</Link></div></div>
+          <div className={styles.pageHeader}><div className={styles.headingRow}><Link className={styles.backButton} href="/admin/contracts" aria-label="Back to contracts"><img src="/assets/contracts/chevron-left.svg" alt="" /></Link><div><h1>New contract</h1><p>Step 1 of 2 — contract details. You&apos;ll add requirements next.</p></div></div><div className={styles.headerActions}><Link className={styles.cancelButton} href="/admin/contracts">Cancel</Link><Link className={styles.saveButton} href="/admin/contracts/new/requirements">Save &amp; add requirements</Link></div></div>
           <form className={styles.formLayout} onSubmit={(event) => event.preventDefault()}>
             <section className={styles.formCard}>
               <h2>Contract details</h2>

@@ -14,6 +14,7 @@ import {
   save_company,
   save_invites,
   save_workspace,
+  upload_company_logo,
 } from "@/store/onboarding_slice";
 import styles from "./page.module.css";
 
@@ -205,6 +206,8 @@ type FieldErrors = Record<string, string>;
 
 const email_pattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const slug_pattern = /^[a-z0-9][a-z0-9-]{1,38}[a-z0-9]$/;
+const logo_types = ["image/png", "image/svg+xml"];
+const max_logo_bytes = 2 * 1024 * 1024;
 
 function required_error(value: string, message: string, max: number, label: string) {
   if (!value.trim()) return message;
@@ -220,6 +223,7 @@ const server_error_fields: Partial<Record<Step, [RegExp, string][]>> = {
     [/sector/i, "main-sector"],
     [/phone/i, "phone"],
     [/address/i, "registered-address"],
+    [/logo/i, "company-logo"],
   ],
   2: [
     [/workspace address|slug/i, "workspace-address"],
@@ -287,6 +291,9 @@ function OnboardingForm({ data }: { data: OnboardingData }) {
   const [form_message, set_form_message] = useState("");
   const [field_errors, set_field_errors] = useState<FieldErrors>({});
   const message_ref = useRef<HTMLParagraphElement>(null);
+  const submitting_ref = useRef(false);
+  const [submitting, set_submitting] = useState(false);
+  const busy = is_saving || submitting;
   const reached_step = step_by_server_step[data.onboarding_step];
   const [step, setStep] = useState<Step>(() => {
     const url_step = Number(new URLSearchParams(window.location.search).get("step"));
@@ -299,6 +306,8 @@ function OnboardingForm({ data }: { data: OnboardingData }) {
   const [phone, setPhone] = useState(data.company?.phone ?? "");
   const [address, setAddress] = useState(data.company?.registered_address ?? "");
   const [logoName, setLogoName] = useState("");
+  const [logoUrl, setLogoUrl] = useState(data.company?.company_logo_url ?? "");
+  const [logoUploading, setLogoUploading] = useState(false);
   const [workspaceName, setWorkspaceName] = useState(data.workspace?.workspace_name ?? data.company?.company_name ?? "");
   const [workspaceSlug, setWorkspaceSlug] = useState(data.workspace?.workspace_slug ?? slugify(data.company?.company_name ?? ""));
   const [region, setRegion] = useState(data.workspace?.data_region ?? "United Kingdom (London)");
@@ -352,6 +361,24 @@ function OnboardingForm({ data }: { data: OnboardingData }) {
     if (!message || !field_id) return;
     dispatch(clear_onboarding_error());
     apply_field_errors({ [field_id]: message });
+  };
+
+  const show_logo_error = (message: string) => set_field_errors((current) => ({ ...current, "company-logo": message }));
+
+  const upload_logo = async (file: File | undefined) => {
+    if (!file) return;
+    clear_field_error("company-logo");
+    if (!logo_types.includes(file.type)) return show_logo_error("Choose a PNG or SVG file.");
+    if (file.size > max_logo_bytes) return show_logo_error("The logo must be 2 MB or smaller.");
+    setLogoUploading(true);
+    const result = await dispatch(upload_company_logo(file));
+    setLogoUploading(false);
+    if (upload_company_logo.fulfilled.match(result)) {
+      setLogoUrl(result.payload);
+      setLogoName(file.name);
+    } else {
+      show_logo_error(result.payload ?? "Could not upload the logo. Try again.");
+    }
   };
 
   const validate_company = () =>
@@ -436,9 +463,22 @@ function OnboardingForm({ data }: { data: OnboardingData }) {
 
   const handleStepSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    // The button only disables after a re-render, so a fast double click could otherwise submit twice.
+    if (submitting_ref.current) return;
+    submitting_ref.current = true;
+    set_submitting(true);
+    try {
+      await submit_step();
+    } finally {
+      submitting_ref.current = false;
+      set_submitting(false);
+    }
+  };
+
+  const submit_step = async () => {
     set_form_message("");
     if (step === 1) {
-      if (!validate_company()) return;
+      if (logoUploading || !validate_company()) return;
       const result = await dispatch(
         save_company({
           company_name: companyName.trim(),
@@ -447,6 +487,7 @@ function OnboardingForm({ data }: { data: OnboardingData }) {
           sector,
           phone: phone.trim(),
           registered_address: address.trim(),
+          company_logo_url: logoUrl,
         }),
       );
       if (save_company.fulfilled.match(result)) {
@@ -502,7 +543,7 @@ function OnboardingForm({ data }: { data: OnboardingData }) {
         <div className={styles.content}>
           <Stepper step={step} onStepClick={goToStep} />
           <form className={styles.card} onSubmit={handleStepSubmit}>
-            <fieldset className={styles.formFieldset} disabled={is_saving}>
+            <fieldset className={styles.formFieldset} disabled={busy}>
             {step === 1 ? (
               <CompanyProfile
                 companyName={companyName}
@@ -512,6 +553,9 @@ function OnboardingForm({ data }: { data: OnboardingData }) {
                 phone={phone}
                 address={address}
                 logoName={logoName}
+                logoUrl={logoUrl}
+                logoUploading={logoUploading}
+                busy={busy || logoUploading}
                 errors={field_errors}
                 onCompanyName={with_clear("company-name", setCompanyName)}
                 onCompanyNumber={with_clear("company-number", setCompanyNumber)}
@@ -519,7 +563,7 @@ function OnboardingForm({ data }: { data: OnboardingData }) {
                 onSector={with_clear("main-sector", setSector)}
                 onPhone={with_clear("phone", setPhone)}
                 onAddress={with_clear("registered-address", setAddress)}
-                onLogo={(file) => setLogoName(file?.name ?? "")}
+                onLogo={(file) => void upload_logo(file)}
               />
             ) : null}
             {step === 2 ? (
@@ -528,6 +572,7 @@ function OnboardingForm({ data }: { data: OnboardingData }) {
                 workspaceSlug={workspaceSlug}
                 region={region}
                 period={period}
+                busy={busy}
                 errors={field_errors}
                 onWorkspaceName={with_clear("workspace-name", setWorkspaceName)}
                 onWorkspaceSlug={with_clear("workspace-address", (value) => setWorkspaceSlug(value.toLowerCase().replace(/\s+/g, "-")))}
@@ -539,6 +584,7 @@ function OnboardingForm({ data }: { data: OnboardingData }) {
             {step === 3 ? (
               <InviteTeam
                 invites={invites}
+                busy={busy}
                 errors={field_errors}
                 inviteCount={inviteCount}
                 onInvite={updateInvite}
@@ -561,7 +607,7 @@ function OnboardingForm({ data }: { data: OnboardingData }) {
   );
 }
 
-function CompanyProfile({ companyName, companyNumber, companySize, sector, phone, address, logoName, errors, onCompanyName, onCompanyNumber, onCompanySize, onSector, onPhone, onAddress, onLogo }: { companyName: string; companyNumber: string; companySize: string; sector: string; phone: string; address: string; logoName: string; errors: FieldErrors; onCompanyName: (value: string) => void; onCompanyNumber: (value: string) => void; onCompanySize: (value: string) => void; onSector: (value: string) => void; onPhone: (value: string) => void; onAddress: (value: string) => void; onLogo: (file: File | undefined) => void }) {
+function CompanyProfile({ companyName, companyNumber, companySize, sector, phone, address, logoName, logoUrl, logoUploading, busy, errors, onCompanyName, onCompanyNumber, onCompanySize, onSector, onPhone, onAddress, onLogo }: { companyName: string; companyNumber: string; companySize: string; sector: string; phone: string; address: string; logoName: string; logoUrl: string; logoUploading: boolean; busy: boolean; errors: FieldErrors; onCompanyName: (value: string) => void; onCompanyNumber: (value: string) => void; onCompanySize: (value: string) => void; onSector: (value: string) => void; onPhone: (value: string) => void; onAddress: (value: string) => void; onLogo: (file: File | undefined) => void }) {
   return (
     <>
       <div className={styles.cardHeader}>
@@ -580,17 +626,20 @@ function CompanyProfile({ companyName, companyNumber, companySize, sector, phone
         </div>
         <Field label="Registered address" id="registered-address" value={address} onChange={onAddress} error={errors["registered-address"]} />
         <div className={styles.logoUpload}>
-          <div className={styles.uploadIcon}><Icon name="upload" size={22} /></div>
-          <div className={styles.uploadCopy}><strong>Company logo (optional)</strong><span>{logoName || "Shown on client evidence reports. PNG or SVG, up to 2 MB."}</span></div>
-          <label className={styles.uploadButton} htmlFor="company-logo">Upload<input id="company-logo" type="file" accept="image/png,image/svg+xml" onChange={(event) => onLogo(event.target.files?.[0])} /></label>
+          <div className={styles.uploadIcon}>{logoUrl ? <img src={logoUrl} alt="Company logo" /> : <Icon name="upload" size={22} />}</div>
+          <div className={styles.uploadCopy}>
+            <strong>Company logo (optional)</strong>
+            {errors["company-logo"] ? <FieldError id="company-logo" error={errors["company-logo"]} /> : <span role="status">{logoUploading ? "Uploading…" : logoName || (logoUrl ? "Logo uploaded." : "Shown on client evidence reports. PNG or SVG, up to 2 MB.")}</span>}
+          </div>
+          <label className={styles.uploadButton} htmlFor="company-logo">{logoUrl ? "Replace" : "Upload"}<input id="company-logo" type="file" accept="image/png,image/svg+xml" disabled={logoUploading} aria-describedby={errors["company-logo"] ? "company-logo-error" : undefined} onChange={(event) => { onLogo(event.target.files?.[0]); event.target.value = ""; }} /></label>
         </div>
       </div>
-      <Footer stepLabel="Step 1 of 3" action="Continue" />
+      <Footer stepLabel="Step 1 of 3" action="Continue" busy={busy} />
     </>
   );
 }
 
-function Workspace({ workspaceName, workspaceSlug, region, period, errors, onWorkspaceName, onWorkspaceSlug, onRegion, onPeriod, onBack }: { workspaceName: string; workspaceSlug: string; region: string; period: string; errors: FieldErrors; onWorkspaceName: (value: string) => void; onWorkspaceSlug: (value: string) => void; onRegion: (value: string) => void; onPeriod: (value: string) => void; onBack: () => void }) {
+function Workspace({ workspaceName, workspaceSlug, region, period, busy, errors, onWorkspaceName, onWorkspaceSlug, onRegion, onPeriod, onBack }: { workspaceName: string; workspaceSlug: string; region: string; period: string; busy: boolean; errors: FieldErrors; onWorkspaceName: (value: string) => void; onWorkspaceSlug: (value: string) => void; onRegion: (value: string) => void; onPeriod: (value: string) => void; onBack: () => void }) {
   return (
     <>
       <div className={styles.cardHeader}><h1>Create your workspace</h1><p><span className={styles.desktopOnlyCopy}>A workspace holds your sites, contracts, evidence and reports. One workspace per company.</span><span className={styles.mobileOnlyCopy}>One private workspace per company.</span></p></div>
@@ -601,12 +650,12 @@ function Workspace({ workspaceName, workspaceSlug, region, period, errors, onWor
         <div className={styles.periodField}><span>Default reporting period</span><div className={styles.periodOptions}>{["Weekly", "Monthly", "Custom"].map((option) => <button key={option} className={`${styles.periodButton} ${period === option ? styles.periodSelected : ""}`} type="button" onClick={() => onPeriod(option)}>{option}</button>)}</div></div>
         <div className={styles.privacyNote}><span className={styles.privacyIcon}><Icon name="shield" size={18} /></span><div><strong>Your workspace is private</strong><p>Only people you invite can see its sites, contracts and evidence. Other companies on PureHive can never access your records.</p></div></div>
       </div>
-      <Footer stepLabel="Step 2 of 3" action="Create workspace" onBack={onBack} />
+      <Footer stepLabel="Step 2 of 3" action="Create workspace" busy={busy} onBack={onBack} />
     </>
   );
 }
 
-function InviteTeam({ invites, errors, inviteCount, onInvite, onAdd, onRemove, onSkip, newInviteEmail, newInviteRole, onNewInviteEmail, onNewInviteRole, onAddMobile }: { invites: { id: number; email: string; role: string }[]; errors: FieldErrors; inviteCount: number; onInvite: (id: number, field: "email" | "role", value: string) => void; onAdd: () => void; onRemove: (id: number) => void; onSkip: () => void; newInviteEmail: string; newInviteRole: string; onNewInviteEmail: (value: string) => void; onNewInviteRole: (value: string) => void; onAddMobile: () => void }) {
+function InviteTeam({ invites, busy, errors, inviteCount, onInvite, onAdd, onRemove, onSkip, newInviteEmail, newInviteRole, onNewInviteEmail, onNewInviteRole, onAddMobile }: { invites: { id: number; email: string; role: string }[]; busy: boolean; errors: FieldErrors; inviteCount: number; onInvite: (id: number, field: "email" | "role", value: string) => void; onAdd: () => void; onRemove: (id: number) => void; onSkip: () => void; newInviteEmail: string; newInviteRole: string; onNewInviteEmail: (value: string) => void; onNewInviteRole: (value: string) => void; onAddMobile: () => void }) {
   return (
     <>
       <div className={styles.cardHeader}><h1>Invite your team</h1><p><span className={styles.desktopOnlyCopy}>Operatives get a text-friendly invite link to set up their account. You can add more people any time.</span><span className={styles.mobileOnlyCopy}>Operatives get a text-friendly link to set up the app.</span></p></div>
@@ -642,7 +691,7 @@ function InviteTeam({ invites, errors, inviteCount, onInvite, onAdd, onRemove, o
           </div>
         </div>
       </div>
-      <Footer action={`Send ${inviteCount} invite${inviteCount === 1 ? "" : "s"}`} secondaryAction="Skip for now" onSecondary={onSkip} />
+      <Footer action={`Send ${inviteCount} invite${inviteCount === 1 ? "" : "s"}`} secondaryAction="Skip for now" busy={busy} onSecondary={onSkip} />
     </>
   );
 }
@@ -651,10 +700,10 @@ function RoleCard({ icon, title, copy }: { icon: IconName; title: string; copy: 
   return <div className={styles.roleCard}><span className={styles.roleIcon}><Icon name={icon} size={18} /></span><strong>{title}</strong><p>{copy}</p></div>;
 }
 
-function Footer({ stepLabel, action, onBack, secondaryAction, onSecondary }: { stepLabel?: string; action: string; onBack?: () => void; secondaryAction?: string; onSecondary?: () => void }) {
-  const secondaryButton = secondaryAction ? <button className={styles.skipButton} type="button" onClick={onSecondary}>{secondaryAction}</button> : null;
+function Footer({ stepLabel, action, busy = false, onBack, secondaryAction, onSecondary }: { stepLabel?: string; action: string; busy?: boolean; onBack?: () => void; secondaryAction?: string; onSecondary?: () => void }) {
+  const secondaryButton = secondaryAction ? <button className={styles.skipButton} type="button" disabled={busy} onClick={onSecondary}>{secondaryAction}</button> : null;
 
-  return <><div className={styles.divider} /><div className={styles.cardFooter}>{stepLabel ? <span>{stepLabel}</span> : secondaryButton}<div className={styles.footerActions}>{onBack ? <button className={styles.backButton} type="button" onClick={onBack}>Back</button> : null}{stepLabel ? secondaryButton : null}<button className={styles.primaryButton} type="submit">{action}<Icon name="arrow-right" size={18} /></button></div></div></>;
+  return <><div className={styles.divider} /><div className={styles.cardFooter}>{stepLabel ? <span>{stepLabel}</span> : secondaryButton}<div className={styles.footerActions}>{onBack ? <button className={styles.backButton} type="button" disabled={busy} onClick={onBack}>Back</button> : null}{stepLabel ? secondaryButton : null}<button className={styles.primaryButton} type="submit" disabled={busy} aria-busy={busy}>{action}{busy ? <span className={styles.buttonSpinner} aria-hidden="true" /> : <Icon name="arrow-right" size={18} />}</button></div></div></>;
 }
 
 function ReadyScreen({ company_name, invite_count }: { company_name: string; invite_count: number }) {

@@ -96,7 +96,7 @@ export default function SignUpPage() {
     );
 
     if (sign_up.fulfilled.match(result)) {
-      router.push(`/authenticator?mode=setup&name=${encodeURIComponent(full_name.split(" ")[0])}`);
+      router.push(`/verify-email?name=${encodeURIComponent(full_name.split(" ")[0])}`);
       return;
     }
 
@@ -112,7 +112,7 @@ export default function SignUpPage() {
         <form className={styles.form} onSubmit={handleSubmit}>
           <div className={styles.formHeader}>
             <h2>Create your company account</h2>
-            <p>You&apos;ll be the company administrator. You can invite supervisors and operatives next.</p>
+            <p>You&apos;ll verify your email, connect 2FA, then invite supervisors and operatives.</p>
           </div>
 
           <div className={styles.fields}>

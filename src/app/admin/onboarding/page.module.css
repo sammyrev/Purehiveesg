@@ -362,6 +362,14 @@
   border-radius: 12px;
   background: #f1ede8;
   color: #55516a;
+  overflow: hidden;
+}
+
+.uploadIcon img {
+  width: 100%;
+  height: 100%;
+  padding: 6px;
+  object-fit: contain;
 }
 
 .uploadCopy {
@@ -544,6 +552,39 @@
 .primaryButton:hover,
 .dashboardButton:hover {
   background: #2e68eb;
+}
+
+.primaryButton:disabled,
+.backButton:disabled,
+.skipButton:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.primaryButton:disabled:hover {
+  background: #407bff;
+}
+
+.buttonSpinner {
+  width: 16px;
+  height: 16px;
+  flex: 0 0 16px;
+  border: 2px solid rgb(255 255 255 / 0.4);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: button-spin 0.7s linear infinite;
+}
+
+@keyframes button-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .buttonSpinner {
+    animation-duration: 1.6s;
+  }
 }
 
 .roleGuide {

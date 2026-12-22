@@ -2,6 +2,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import Link from "next/link";
 import { AdminSidebar } from "@/components/AdminSidebar";
 import DemoSkeleton from "@/components/DemoSkeleton";
 import { MobileFooter } from "@/components/MobileFooter";
@@ -9,7 +10,7 @@ import { useDemoLoading } from "@/lib/use-demo-loading";
 import shell from "../../dashboard/page.module.css";
 import styles from "./page.module.css";
 
-type IconName = "activity" | "alert" | "bell" | "building" | "calendar" | "check" | "chevron-down" | "clipboard" | "contract" | "file" | "grid" | "link" | "logout" | "message" | "more" | "search" | "settings" | "sites" | "team" | "x";
+type IconName = "activity" | "alert" | "bell" | "building" | "calendar" | "check" | "chevron-down" | "chevron-left" | "clipboard" | "contract" | "file" | "grid" | "link" | "logout" | "message" | "more" | "search" | "settings" | "sites" | "team" | "x";
 
 const iconPaths: Record<IconName, ReactNode> = {
   activity: <path d="M4 13h4l2-8 4 14 2-6h4" />,
@@ -19,6 +20,7 @@ const iconPaths: Record<IconName, ReactNode> = {
   calendar: <path d="M5 4h14v16H5V4Zm3-2v4m8-4v4M5 9h14" />,
   check: <path d="m5 12 4 4L19 6" />,
   "chevron-down": <path d="m6 9 6 6 6-6" />,
+  "chevron-left": <path d="m15 6-6 6 6 6" />,
   clipboard: <path d="M9 5h6m-8 0H5v16h14V5h-2M9 3h6v4H9V3Zm0 8h6m-6 4h6" />,
   contract: <path d="M7 3h7l4 4v14H7V3Zm7 0v5h4M10 12h5m-5 4h5" />,
   file: <path d="M7 3h7l4 4v14H7V3Zm7 0v5h4M10 12h5m-5 4h3" />,
@@ -100,7 +102,7 @@ export default function MissingEvidencePage() {
       <header className={shell.topbar}><p className={shell.breadcrumb}>Contracts / Missing evidence</p><label className={shell.search}><img src="/assets/dashboard/topbar-search.svg" alt="" /><input placeholder="Search sites, evidence, issues…" aria-label="Search sites, evidence, issues" /></label><button className={shell.notification} type="button" aria-label="Notifications"><img src="/assets/dashboard/topbar-bell.svg" alt="" /></button></header>
       <div className={styles.content}>
         {loading ? <DemoSkeleton variant="missingEvidence" /> : <>
-          <div className={styles.pageHeader}><div><h1>Missing evidence</h1><p>Requirements without enough verified evidence. Fix these before reports are sent.</p></div><button className={styles.requestAll} type="button" onClick={() => showNotice("Requests sent to all assigned supervisors.")}><Icon name="message" size={17} />Request all from supervisors</button></div>
+          <div className={styles.pageHeader}><div className={styles.headingRow}><Link className={styles.backButton} href="/admin/contracts" aria-label="Back to contracts"><Icon name="chevron-left" size={20} /></Link><div><h1>Missing evidence</h1><p>Requirements without enough verified evidence. Fix these before reports are sent.</p></div></div><button className={styles.requestAll} type="button" onClick={() => showNotice("Requests sent to all assigned supervisors.")}><Icon name="message" size={17} />Request all from supervisors</button></div>
           <div className={styles.warningBanner}><span className={styles.warningIcon}><Icon name="alert" size={18} /></span><div><strong>9 gaps across 4 contracts · next report due 15 Dec (NHS Property Services)</strong><p>Gaps left open will appear in the client report as “No evidence”, with your explanation if you add one.</p></div></div>
           <div className={styles.toolbar}><div className={styles.filterChips}>{filters.map((item) => <button className={`${styles.filterChip} ${filter === item.key ? styles.filterChipActive : ""}`} type="button" key={item.key} onClick={() => setFilter(item.key)}>{item.label}</button>)}</div><div className={styles.datePicker} ref={dateRef}><button className={styles.dateButton} type="button" aria-haspopup="listbox" aria-expanded={dateOpen} onClick={() => setDateOpen((current) => !current)}><Icon name="calendar" size={17} /><span>{dateRange}</span><Icon name="chevron-down" size={16} /></button>{dateOpen ? <div className={styles.dateMenu} role="listbox">{["This month", "Next 30 days", "All open gaps"].map((option) => <button type="button" role="option" aria-selected={dateRange === option} key={option} onClick={() => { setDateRange(option); setDateOpen(false); }}>{option}</button>)}</div> : null}</div></div>
           {notice ? <div className={styles.notice} role="status">{notice}</div> : null}

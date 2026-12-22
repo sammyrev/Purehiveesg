@@ -79,6 +79,23 @@ export const save_company = createAsyncThunk<Company, CompanyInput, ThunkConfig>
   },
 );
 
+/** Sends the logo file to the API, which stores it in S3 and returns its URL. */
+export const upload_company_logo = createAsyncThunk<string, File, ThunkConfig>(
+  "onboarding/upload_company_logo",
+  async (file, { getState, rejectWithValue }) => {
+    try {
+      const data = await api_request<{ company_logo_url: string }>("/api/onboarding/company/logo", {
+        method: "POST",
+        body: file,
+        token: getState().auth.token,
+      });
+      return data.company_logo_url;
+    } catch (error) {
+      return rejectWithValue(get_error_message(error));
+    }
+  },
+);
+
 export const save_workspace = createAsyncThunk<Workspace, WorkspaceInput, ThunkConfig>(
   "onboarding/save_workspace",
   async (input, { getState, rejectWithValue }) => {

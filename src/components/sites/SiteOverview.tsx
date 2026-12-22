@@ -142,6 +142,7 @@ export function SiteOverview({ role = "admin" }: { role?: SiteRole }) {
         <div className={styles.breadcrumbRow}><Link href={routes.sites}>{routes.sitesLabel}</Link><img src="/assets/site-detail/chevron-right.svg" alt="" /><span>Canary Wharf Tower</span></div>
 
         <div className={styles.siteHeader}>
+          <Link className={styles.backButton} href={routes.sites} aria-label="Back to sites"><Icon name="chevron-left" size={20} /></Link>
           <div className={styles.siteIconTile}><img src="/assets/site-detail/building.svg" alt="" /></div>
           <div className={styles.siteHeaderCopy}>
             <div className={styles.siteTitleRow}>

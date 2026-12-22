@@ -4,6 +4,7 @@ export type AuthUser = {
   email: string;
   role: "admin" | "supervisor" | "operator";
   company_id: string | null;
+  email_verified: boolean;
   authenticator_enabled: boolean;
   onboarding_step: "authenticator" | "company" | "workspace" | "invites" | "complete";
 };
@@ -15,8 +16,16 @@ export type LoginInput = {
 };
 
 export type LoginResult =
+  | { status: "email_verification_required"; verification_token: string; email: string; first_name: string }
   | { status: "mfa_required"; mfa_token: string; first_name: string }
   | { status: "authenticator_setup_required"; token: string; user: AuthUser };
+
+export type EmailVerificationResult = {
+  status: "email_verification_required";
+  verification_token: string;
+  email: string;
+  first_name: string;
+};
 
 export type SignUpInput = {
   full_name: string;
@@ -40,6 +49,7 @@ export type Company = {
   sector: string;
   phone: string | null;
   registered_address: string;
+  company_logo_url: string | null;
 };
 
 export type CompanyInput = {
@@ -49,6 +59,8 @@ export type CompanyInput = {
   sector: string;
   phone: string;
   registered_address: string;
+  /** The URL returned by upload_company_logo; empty for no logo. */
+  company_logo_url: string;
 };
 
 export type Workspace = {
