@@ -4,15 +4,11 @@
 import Link from "next/link";
 import { useEffect, useId, useRef, useState, type CSSProperties, type FormEvent } from "react";
 import { apiUrl } from "@/lib/api";
-import {
-  trackCtaClick,
-  trackDetailsSubmission,
-  trackFormStart,
-  trackFoundingPartnerClick,
-  trackInitialSubmission,
-} from "@/lib/analytics";
+import { trackCtaClick, trackDetailsSubmission, trackFormStart, trackFoundingPartnerClick, trackInitialSubmission } from "@/lib/analytics";
 import { getStoredUtm } from "@/lib/utm";
 import styles from "./page.module.css";
+import { form_text } from "@/lib/form";
+import { on_submit } from "@/lib/background";
 
 const navigationItems = [
   { label: "Problem", href: "#problem" },
@@ -25,11 +21,7 @@ const hexagonStepMs = 850;
 
 const companySizeOptions = ["1–10", "11–50", "51–250", "250+"];
 const regionOptions = ["United Kingdom", "Ireland", "Europe", "Rest of world"];
-const publicSectorOptions = [
-  "Yes",
-  "No",
-  "Not yet, but we plan to",
-];
+const publicSectorOptions = ["Yes", "No", "Not yet, but we plan to"];
 const timeSpentOptions = [
   "Under 2 hours a week",
   "2–5 hours a week",
@@ -68,9 +60,7 @@ const dashboardHighlights = [
 function reveal(delayMs = 0) {
   return {
     "data-reveal": true,
-    ...(delayMs
-      ? { style: { "--reveal-delay": `${delayMs}ms` } as CSSProperties }
-      : {}),
+    ...(delayMs ? { style: { "--reveal-delay": `${delayMs}ms` } as CSSProperties } : {}),
   };
 }
 
@@ -229,9 +219,9 @@ export default function Home() {
     const form = event.currentTarget;
     const formData = new FormData(form);
     const payload = {
-      name: String(formData.get("name") ?? "").trim(),
-      company: String(formData.get("company") ?? "").trim(),
-      email: String(formData.get("email") ?? "").trim(),
+      name: form_text(formData, "name").trim(),
+      company: form_text(formData, "company").trim(),
+      email: form_text(formData, "email").trim(),
       companySize,
       ...getStoredUtm(),
     };
@@ -293,11 +283,11 @@ export default function Home() {
     const form = event.currentTarget;
     const formData = new FormData(form);
     const payload = {
-      phone: String(formData.get("phone") ?? "").trim(),
-      jobTitle: String(formData.get("jobTitle") ?? "").trim(),
+      phone: form_text(formData, "phone").trim(),
+      jobTitle: form_text(formData, "jobTitle").trim(),
       region,
       publicSector,
-      challenge: String(formData.get("challenge") ?? "").trim(),
+      challenge: form_text(formData, "challenge").trim(),
       evidenceMethods,
       timeSpent,
       interests,
@@ -358,10 +348,7 @@ export default function Home() {
     return (
       <div className={styles.waitlistField}>
         <span id={labelId}>{label}</span>
-        <div
-          className={`${styles.waitlistDropdown} ${isOpen ? styles.waitlistDropdownOpen : ""}`}
-          data-waitlist-select={id}
-        >
+        <div className={`${styles.waitlistDropdown} ${isOpen ? styles.waitlistDropdownOpen : ""}`} data-waitlist-select={id}>
           <input type="hidden" name={name} value={value} />
           <button
             className={styles.waitlistInputWrap}
@@ -373,9 +360,7 @@ export default function Home() {
             onClick={() => setOpenSelect(isOpen ? null : id)}
           >
             <img src={icon} alt="" />
-            <span className={value ? styles.waitlistDropdownValue : styles.waitlistDropdownPlaceholder}>
-              {value || placeholder}
-            </span>
+            <span className={value ? styles.waitlistDropdownValue : styles.waitlistDropdownPlaceholder}>{value || placeholder}</span>
             <img className={styles.waitlistSelectArrow} src="/assets/waitlist/icon-arrow-down.svg" alt="" />
           </button>
           {isOpen ? (
@@ -383,9 +368,7 @@ export default function Home() {
               {options.map((option) => (
                 <li key={option} role="presentation">
                   <button
-                    className={`${styles.waitlistDropdownOption} ${
-                      value === option ? styles.waitlistDropdownOptionActive : ""
-                    }`}
+                    className={`${styles.waitlistDropdownOption} ${value === option ? styles.waitlistDropdownOptionActive : ""}`}
                     type="button"
                     role="option"
                     aria-selected={value === option}
@@ -412,12 +395,7 @@ export default function Home() {
       <header className={`${styles.header} ${menuOpen ? styles.headerMenuOpen : ""}`}>
         <nav className={styles.navigation} aria-label="Main navigation">
           <Link className={styles.logo} href="/" aria-label="PureHive ESG home" onClick={closeMenu}>
-            <img
-              src="/assets/purehive-logo.svg"
-              alt="PureHive ESG"
-              width={256}
-              height={48}
-            />
+            <img src="/assets/purehive-logo.svg" alt="PureHive ESG" width={256} height={48} />
           </Link>
 
           <div className={styles.menu}>
@@ -447,13 +425,7 @@ export default function Home() {
                 handleCtaClick("header", "signup");
               }}
             >
-              <img
-                src="/assets/arrow-forward-circle.svg"
-                alt=""
-                aria-hidden="true"
-                width={12}
-                height={12}
-              />
+              <img src="/assets/arrow-forward-circle.svg" alt="" aria-hidden="true" width={12} height={12} />
               <span>Sign up</span>
             </Link>
           </div>
@@ -472,11 +444,7 @@ export default function Home() {
           </button>
         </nav>
 
-        <div
-          className={`${styles.mobileMenu} ${menuOpen ? styles.mobileMenuOpen : ""}`}
-          id="mobile-navigation"
-          hidden={!menuOpen}
-        >
+        <div className={`${styles.mobileMenu} ${menuOpen ? styles.mobileMenuOpen : ""}`} id="mobile-navigation" hidden={!menuOpen}>
           <div className={styles.mobileMenuLinks}>
             {navigationItems.map(({ label, href }) => (
               <a className={styles.mobileMenuItem} href={href} key={label} onClick={closeMenu}>
@@ -503,13 +471,7 @@ export default function Home() {
                 handleCtaClick("mobile_header", "signup");
               }}
             >
-              <img
-                src="/assets/arrow-forward-circle.svg"
-                alt=""
-                aria-hidden="true"
-                width={12}
-                height={12}
-              />
+              <img src="/assets/arrow-forward-circle.svg" alt="" aria-hidden="true" width={12} height={12} />
               <span>Sign up</span>
             </Link>
           </div>
@@ -531,32 +493,23 @@ export default function Home() {
         <div className={styles.heroCopy}>
           <h1 className={styles.heroTitle} id="hero-title" {...reveal(40)}>
             <span>Prove the work. </span>
-            <span><em>Protect the contract.</em></span>
+            <span>
+              <em>Protect the contract.</em>
+            </span>
           </h1>
           <p className={styles.heroDescription} {...reveal(140)}>
             <span>
-              PureHive is building a simpler way for commercial cleaning and facilities-service businesses to
-              capture, organise and retrieve operational evidence for client reporting, compliance, audits and
-              procurement.
+              PureHive is building a simpler way for commercial cleaning and facilities-service businesses to capture, organise and retrieve
+              operational evidence for client reporting, compliance, audits and procurement.
             </span>
-            <span>
-              We&apos;re inviting a small group of UK businesses to help shape the platform as Founding Partners.
-            </span>
+            <span>We&apos;re inviting a small group of UK businesses to help shape the platform as Founding Partners.</span>
           </p>
           <div className={styles.heroActions} {...reveal(220)}>
-            <Link
-              className={styles.primaryAction}
-              href="/signup"
-              onClick={() => handleCtaClick("hero_primary", "signup")}
-            >
+            <Link className={styles.primaryAction} href="/signup" onClick={() => handleCtaClick("hero_primary", "signup")}>
               <img src="/assets/hero/arrow-forward-circle.svg" alt="" aria-hidden="true" />
               <span>Create your workspace</span>
             </Link>
-            <Link
-              className={styles.secondaryAction}
-              href="/login"
-              onClick={() => handleCtaClick("hero_secondary", "login")}
-            >
+            <Link className={styles.secondaryAction} href="/login" onClick={() => handleCtaClick("hero_secondary", "login")}>
               <span>Log in to dashboard</span>
             </Link>
           </div>
@@ -581,16 +534,11 @@ export default function Home() {
                       viewBox="0 0 72 82"
                       key={hexagon}
                     >
-                      <polygon
-                        className={styles.heroMobileHexShape}
-                        points="36 3 69 21.5 69 60.5 36 79 3 60.5 3 21.5"
-                      />
+                      <polygon className={styles.heroMobileHexShape} points="36 3 69 21.5 69 60.5 36 79 3 60.5 3 21.5" />
                     </svg>
                   ))}
                 </div>
-                <p className={styles.heroMobileCaption}>
-                  Structured, timestamped records from the job
-                </p>
+                <p className={styles.heroMobileCaption}>Structured, timestamped records from the job</p>
               </div>
             </div>
           </div>
@@ -641,9 +589,7 @@ export default function Home() {
               </span>
             ))}
           </div>
-          <p className={styles.visualCaption}>
-            Structured, timestamped records from the job
-          </p>
+          <p className={styles.visualCaption}>Structured, timestamped records from the job</p>
         </div>
       </section>
 
@@ -655,16 +601,13 @@ export default function Home() {
           </h2>
           <p className={styles.pressureDescription}>
             <span>
-              Commercial cleaning businesses generate evidence every day — cleaning records, photographs,
-              inspections, corrective actions and compliance records.
+              Commercial cleaning businesses generate evidence every day — cleaning records, photographs, inspections, corrective actions
+              and compliance records.
             </span>
+            <span>But that evidence often ends up scattered across paper forms, WhatsApp, spreadsheets, emails and different systems.</span>
             <span>
-              But that evidence often ends up scattered across paper forms, WhatsApp, spreadsheets, emails and
-              different systems.
-            </span>
-            <span>
-              When a client, auditor or procurement team asks for proof, teams spend valuable time
-              finding, organising and rebuilding evidence.
+              When a client, auditor or procurement team asks for proof, teams spend valuable time finding, organising and rebuilding
+              evidence.
             </span>
             <strong>PureHive brings it together in one place.</strong>
           </p>
@@ -676,8 +619,7 @@ export default function Home() {
             <div className={styles.pressureCardCopy}>
               <h3>Evidence matters</h3>
               <p>
-                Procurement and contract management demand demonstrable evidence of supplier
-                performance, compliance and completed work.
+                Procurement and contract management demand demonstrable evidence of supplier performance, compliance and completed work.
               </p>
             </div>
           </article>
@@ -751,9 +693,15 @@ export default function Home() {
           <img className={`${styles.phaseLine} ${styles.phaseLineOne}`} src="/assets/phases/phase-line-one.svg" alt="" />
           <img className={`${styles.phaseLine} ${styles.phaseLineTwo}`} src="/assets/phases/phase-line-two.svg" alt="" />
 
-          <div className={`${styles.phasePoint} ${styles.phasePointOne}`}><img src="/assets/phases/phase-dot-one.svg" alt="" /></div>
-          <div className={`${styles.phasePoint} ${styles.phasePointTwo}`}><img src="/assets/phases/phase-dot-two.svg" alt="" /></div>
-          <div className={`${styles.phasePoint} ${styles.phasePointThree}`}><img src="/assets/phases/phase-dot-one.svg" alt="" /></div>
+          <div className={`${styles.phasePoint} ${styles.phasePointOne}`}>
+            <img src="/assets/phases/phase-dot-one.svg" alt="" />
+          </div>
+          <div className={`${styles.phasePoint} ${styles.phasePointTwo}`}>
+            <img src="/assets/phases/phase-dot-two.svg" alt="" />
+          </div>
+          <div className={`${styles.phasePoint} ${styles.phasePointThree}`}>
+            <img src="/assets/phases/phase-dot-one.svg" alt="" />
+          </div>
 
           <span className={`${styles.phaseNumber} ${styles.phaseNumberOne}`}>01</span>
           <span className={`${styles.phaseNumber} ${styles.phaseNumberTwo}`}>02</span>
@@ -762,22 +710,19 @@ export default function Home() {
           <div className={`${styles.phaseStepCopy} ${styles.phaseStepOne}`}>
             <h3>CAPTURE</h3>
             <p>
-              We&apos;re building a way to capture operational evidence as work happens: QR/NFC check-ins,
-              photographs, checklists, inspections and corrective actions.
+              We&apos;re building a way to capture operational evidence as work happens: QR/NFC check-ins, photographs, checklists,
+              inspections and corrective actions.
             </p>
           </div>
           <div className={`${styles.phaseStepCopy} ${styles.phaseStepTwo}`}>
             <h3>ORGANISE</h3>
-            <p>
-              The proposed platform will structure evidence around sites, tasks, contracts, client requirements
-              and compliance records.
-            </p>
+            <p>The proposed platform will structure evidence around sites, tasks, contracts, client requirements and compliance records.</p>
           </div>
           <div className={`${styles.phaseStepCopy} ${styles.phaseStepThree}`}>
             <h3>REPORT</h3>
             <p>
-              The proposed platform will make relevant evidence easier to retrieve for client reporting, audits,
-              contract reviews, compliance, procurement and ESG/social-value reporting.
+              The proposed platform will make relevant evidence easier to retrieve for client reporting, audits, contract reviews,
+              compliance, procurement and ESG/social-value reporting.
             </p>
           </div>
         </div>
@@ -830,14 +775,32 @@ export default function Home() {
             <h3>Designed for</h3>
             <div className={styles.designedForColumns}>
               <div className={styles.audiencePillColumn}>
-                <div className={styles.audiencePill}><img src="/assets/audience/icon-buildings.svg" alt="" /><span>Commercial cleaning SMEs</span></div>
-                <div className={styles.audiencePill}><img src="/assets/audience/icon-hospital.svg" alt="" /><span>Healthcare cleaning providers</span></div>
-                <div className={styles.audiencePill}><img src="/assets/audience/icon-briefcase.svg" alt="" /><span>Housing &amp; Public-sector contractors</span></div>
+                <div className={styles.audiencePill}>
+                  <img src="/assets/audience/icon-buildings.svg" alt="" />
+                  <span>Commercial cleaning SMEs</span>
+                </div>
+                <div className={styles.audiencePill}>
+                  <img src="/assets/audience/icon-hospital.svg" alt="" />
+                  <span>Healthcare cleaning providers</span>
+                </div>
+                <div className={styles.audiencePill}>
+                  <img src="/assets/audience/icon-briefcase.svg" alt="" />
+                  <span>Housing &amp; Public-sector contractors</span>
+                </div>
               </div>
               <div className={styles.audiencePillColumn}>
-                <div className={styles.audiencePill}><img src="/assets/audience/icon-garage.svg" alt="" /><span>Facilities management SMEs</span></div>
-                <div className={styles.audiencePill}><img src="/assets/audience/icon-school.svg" alt="" /><span>Education cleaning providers</span></div>
-                <div className={styles.audiencePill}><img src="/assets/audience/icon-certificate.svg" alt="" /><span>Compliance-driven organisations</span></div>
+                <div className={styles.audiencePill}>
+                  <img src="/assets/audience/icon-garage.svg" alt="" />
+                  <span>Facilities management SMEs</span>
+                </div>
+                <div className={styles.audiencePill}>
+                  <img src="/assets/audience/icon-school.svg" alt="" />
+                  <span>Education cleaning providers</span>
+                </div>
+                <div className={styles.audiencePill}>
+                  <img src="/assets/audience/icon-certificate.svg" alt="" />
+                  <span>Compliance-driven organisations</span>
+                </div>
               </div>
             </div>
           </div>
@@ -845,26 +808,52 @@ export default function Home() {
           <div className={styles.notBuiltCard}>
             <h3>Not Built for</h3>
             <ul>
-              <li><img src="/assets/audience/icon-alert.svg" alt="" /><span>Sole traders with residential clients</span></li>
-              <li><img src="/assets/audience/icon-alert.svg" alt="" /><span>Enterprise FM firms with in-house<br />dev teams</span></li>
-              <li><img src="/assets/audience/icon-alert.svg" alt="" /><span>Companies that don&apos;t prioritise<br />compliance</span></li>
+              <li>
+                <img src="/assets/audience/icon-alert.svg" alt="" />
+                <span>Sole traders with residential clients</span>
+              </li>
+              <li>
+                <img src="/assets/audience/icon-alert.svg" alt="" />
+                <span>
+                  Enterprise FM firms with in-house
+                  <br />
+                  dev teams
+                </span>
+              </li>
+              <li>
+                <img src="/assets/audience/icon-alert.svg" alt="" />
+                <span>
+                  Companies that don&apos;t prioritise
+                  <br />
+                  compliance
+                </span>
+              </li>
             </ul>
           </div>
         </div>
       </section>
 
       <section className={styles.partnersSection} id="dashboard" aria-labelledby="partners-title">
-        <img className={`${styles.partnersSpec} ${styles.partnersSpecLeft}`} src="/assets/partners/partners-spec.png" alt="" aria-hidden="true" />
-        <img className={`${styles.partnersSpec} ${styles.partnersSpecRight}`} src="/assets/partners/partners-spec.png" alt="" aria-hidden="true" />
+        <img
+          className={`${styles.partnersSpec} ${styles.partnersSpecLeft}`}
+          src="/assets/partners/partners-spec.png"
+          alt=""
+          aria-hidden="true"
+        />
+        <img
+          className={`${styles.partnersSpec} ${styles.partnersSpecRight}`}
+          src="/assets/partners/partners-spec.png"
+          alt=""
+          aria-hidden="true"
+        />
 
         <h2 className={styles.partnersTitle} id="partners-title" {...reveal()}>
           <span>Your dashboard, </span>
           <span>without the clutter</span>
         </h2>
         <p className={styles.partnersSubtitle} {...reveal(80)}>
-          See your sites, submitted evidence, outstanding issues, items awaiting verification and
-          missing contract evidence — then navigate between them without unnecessary steps.
-          Mobile-friendly for operatives recording work on site.
+          See your sites, submitted evidence, outstanding issues, items awaiting verification and missing contract evidence — then navigate
+          between them without unnecessary steps. Mobile-friendly for operatives recording work on site.
         </p>
         <Link
           className={`${styles.primaryAction} ${styles.partnersAction}`}
@@ -900,21 +889,35 @@ export default function Home() {
         <div className={styles.waitlistCopy} {...reveal()}>
           <h2 id="waitlist-title">Apply to Become a PureHive Founding Partner</h2>
           <p>
-            Tell us a little about your business. We&apos;re looking for UK cleaning and facilities-service
-            businesses willing to share their operational evidence challenges and help shape PureHive before
-            wider release.
+            Tell us a little about your business. We&apos;re looking for UK cleaning and facilities-service businesses willing to share
+            their operational evidence challenges and help shape PureHive before wider release.
           </p>
           <ul className={styles.waitlistBenefits}>
-            <li><span className={styles.waitlistCheck}><img src="/assets/waitlist/waitlist-check.svg" alt="" /></span><span>Help validate the proposed platform</span></li>
-            <li><span className={styles.waitlistCheck}><img src="/assets/waitlist/waitlist-check.svg" alt="" /></span><span>Share practical evidence challenges</span></li>
-            <li><span className={styles.waitlistCheck}><img src="/assets/waitlist/waitlist-check.svg" alt="" /></span><span>Shape workflows before wider release</span></li>
+            <li>
+              <span className={styles.waitlistCheck}>
+                <img src="/assets/waitlist/waitlist-check.svg" alt="" />
+              </span>
+              <span>Help validate the proposed platform</span>
+            </li>
+            <li>
+              <span className={styles.waitlistCheck}>
+                <img src="/assets/waitlist/waitlist-check.svg" alt="" />
+              </span>
+              <span>Share practical evidence challenges</span>
+            </li>
+            <li>
+              <span className={styles.waitlistCheck}>
+                <img src="/assets/waitlist/waitlist-check.svg" alt="" />
+              </span>
+              <span>Shape workflows before wider release</span>
+            </li>
           </ul>
         </div>
 
         {applicationStep === "initial" ? (
           <form
             className={styles.waitlistFormCard}
-            onSubmit={handleInitialApplicationSubmit}
+            onSubmit={on_submit(handleInitialApplicationSubmit)}
             onFocus={handleFormFocus}
             {...reveal(120)}
           >
@@ -995,7 +998,7 @@ export default function Home() {
         ) : null}
 
         {applicationStep === "research" ? (
-          <form className={styles.waitlistFormCard} onSubmit={handleResearchSubmit} {...reveal(120)}>
+          <form className={styles.waitlistFormCard} onSubmit={on_submit(handleResearchSubmit)} {...reveal(120)}>
             <h3 className={styles.waitlistFormTitle}>Tell us a little more</h3>
             <p className={styles.waitlistFormIntro}>About 60 seconds — your answers will help shape PureHive.</p>
             <div className={styles.waitlistFields}>
@@ -1058,9 +1061,7 @@ export default function Home() {
                 <div className={styles.waitlistChoiceGroup}>
                   {evidenceOptions.map((option) => (
                     <label
-                      className={`${styles.waitlistChoice} ${
-                        evidenceMethods.includes(option) ? styles.waitlistChoiceSelected : ""
-                      }`}
+                      className={`${styles.waitlistChoice} ${evidenceMethods.includes(option) ? styles.waitlistChoiceSelected : ""}`}
                       key={option}
                     >
                       <input
@@ -1092,9 +1093,7 @@ export default function Home() {
                 <div className={styles.waitlistChoiceGroup}>
                   {interestOptions.map((option) => (
                     <label
-                      className={`${styles.waitlistChoice} ${
-                        interests.includes(option) ? styles.waitlistChoiceSelected : ""
-                      }`}
+                      className={`${styles.waitlistChoice} ${interests.includes(option) ? styles.waitlistChoiceSelected : ""}`}
                       key={option}
                     >
                       <input
@@ -1151,8 +1150,7 @@ export default function Home() {
         <div className={styles.footerTrust}>
           <p>PUREHIVEESG LTD — UK registered company</p>
           <p>
-            Contact:{" "}
-            <a href="mailto:admin@purehiveesg.com">admin@purehiveesg.com</a>
+            Contact: <a href="mailto:admin@purehiveesg.com">admin@purehiveesg.com</a>
           </p>
         </div>
       </footer>

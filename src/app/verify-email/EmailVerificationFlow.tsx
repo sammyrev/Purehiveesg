@@ -8,6 +8,7 @@ import { clear_auth_error, login_cancelled, resend_email_verification, verify_em
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import styles from "../authenticator/page.module.css";
 import signup_styles from "../signup/page.module.css";
+import { run_in_background } from "@/lib/background";
 
 function mask_email(email: string): string {
   const [local, domain] = email.split("@");
@@ -87,7 +88,9 @@ export default function EmailVerificationFlow({ name: name_from_url }: { name: s
       const user = result.payload.user;
       router.push(
         user.authenticator_enabled
-          ? user.onboarding_step === "complete" ? "/admin/dashboard" : "/admin/onboarding"
+          ? user.onboarding_step === "complete"
+            ? "/admin/dashboard"
+            : "/admin/onboarding"
           : `/authenticator?mode=setup&name=${encodeURIComponent(user.full_name.split(" ")[0])}`,
       );
       return;
@@ -108,13 +111,13 @@ export default function EmailVerificationFlow({ name: name_from_url }: { name: s
     digits_ref.current = next_digits;
     setDigits(next_digits);
     if (next_digits.every(Boolean)) {
-      void submit_code(next_digits.join(""));
+      run_in_background(submit_code(next_digits.join("")));
     }
   };
 
   const update_digit = (index: number, value: string) => {
     const next_digit = value.replace(/\D/g, "").slice(-1);
-    apply_digits(digits_ref.current.map((digit, digit_index) => digit_index === index ? next_digit : digit));
+    apply_digits(digits_ref.current.map((digit, digit_index) => (digit_index === index ? next_digit : digit)));
     if (next_digit && index < 5) input_refs.current[index + 1]?.focus();
   };
 
@@ -135,7 +138,7 @@ export default function EmailVerificationFlow({ name: name_from_url }: { name: s
   const handle_submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (digits.some((digit) => !digit)) return;
-    void submit_code(digits_ref.current.join(""));
+    run_in_background(submit_code(digits_ref.current.join("")));
   };
 
   const handle_resend = async () => {
@@ -158,19 +161,27 @@ export default function EmailVerificationFlow({ name: name_from_url }: { name: s
         <form className={`${styles.form} ${styles.verifyForm}`} onSubmit={handle_submit}>
           <div className={styles.formHeader}>
             <h1>{name ? `Good morning, ${name}` : "Verify your account"}</h1>
-            <p>We sent a 6-digit code to {email ? <strong>{mask_email(email)}</strong> : "your inbox"}. Enter it below to verify your account.</p>
+            <p>
+              We sent a 6-digit code to {email ? <strong>{mask_email(email)}</strong> : "your inbox"}. Enter it below to verify your
+              account.
+            </p>
           </div>
 
           <div className={styles.pinField} aria-label="Email verification code">
             <div className={styles.pinRow}>
               {digits.map((digit, index) => (
-                <span key={index} className={`${styles.pinSlot} ${digit ? styles.pinSlotFilled : ""} ${index === active_index ? styles.pinSlotActive : ""}`}>
+                <span
+                  key={index}
+                  className={`${styles.pinSlot} ${digit ? styles.pinSlotFilled : ""} ${index === active_index ? styles.pinSlotActive : ""}`}
+                >
                   {digit ? <i /> : null}
                   <CodeInput
                     index={index}
                     value={digit}
                     active={index === active_index}
-                    inputRef={(element) => { input_refs.current[index] = element; }}
+                    inputRef={(element) => {
+                      input_refs.current[index] = element;
+                    }}
                     onChange={(value) => update_digit(index, value)}
                     onKeyDown={(event) => handle_key_down(index, event)}
                     onPaste={handle_paste}
@@ -184,14 +195,21 @@ export default function EmailVerificationFlow({ name: name_from_url }: { name: s
             {is_submitting ? "Checking…" : "Verify account"}
           </button>
 
-          {resend_message || server_error ? <p className={styles.formError} role="alert">{resend_message || server_error}</p> : null}
+          {resend_message || server_error ? (
+            <p className={styles.formError} role="alert">
+              {resend_message || server_error}
+            </p>
+          ) : null}
 
-          <button className={styles.backupToggle} type="button" onClick={() => void handle_resend()} disabled={is_submitting}>
+          <button className={styles.backupToggle} type="button" onClick={() => run_in_background(handle_resend())} disabled={is_submitting}>
             Didn&apos;t get the email? Send a new code
           </button>
 
           <p className={styles.switchAccount}>
-            Wrong account? <Link href="/login" onClick={() => dispatch(login_cancelled())}>Back to log in</Link>
+            Wrong account?{" "}
+            <Link href="/login" onClick={() => dispatch(login_cancelled())}>
+              Back to log in
+            </Link>
           </p>
         </form>
       </main>

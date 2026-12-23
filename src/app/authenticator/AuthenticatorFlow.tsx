@@ -6,18 +6,29 @@ import QRCode from "qrcode";
 import { useEffect, useRef, useState, type ClipboardEvent, type FormEvent, type KeyboardEvent } from "react";
 import { useRouter } from "next/navigation";
 import AuthBrandPanel, { MobileAuthHeader } from "@/components/AuthBrandPanel";
-import type { AuthUser } from "@/lib/api_types";
+import { home_path_for } from "@/lib/home_path";
 import { clear_auth_error, confirm_authenticator, login_cancelled, verify_login } from "@/store/auth_slice";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { load_authenticator_setup } from "@/store/onboarding_slice";
 import styles from "./page.module.css";
+import { run_in_background } from "@/lib/background";
+import { on_submit } from "@/lib/background";
 
 const keypadKeys = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "", "0", "backspace"] as const;
-type AuthRole = "admin" | "supervisor" | "operator";
 
 function CopyIcon() {
   return (
-    <svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 24 24"
+      width="16"
+      height="16"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
       <path d="M9 9h10v10H9V9ZM5 15H4V4h11v1" />
     </svg>
   );
@@ -25,7 +36,17 @@ function CopyIcon() {
 
 function DownloadIcon() {
   return (
-    <svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 24 24"
+      width="16"
+      height="16"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
       <path d="M12 3v12m0 0 4-4m-4 4-4-4M5 21h14" />
     </svg>
   );
@@ -38,19 +59,21 @@ function QrCode({ uri }: { uri: string }) {
     let cancelled = false;
     if (!uri) return;
 
-    void QRCode.toDataURL(uri, {
-      errorCorrectionLevel: "M",
-      margin: 1,
-      width: 240,
-      color: {
-        dark: "#120048",
-        light: "#ffffff",
-      },
-    }).then((url) => {
-      if (!cancelled) {
-        setQrDataUrl(url);
-      }
-    });
+    run_in_background(
+      QRCode.toDataURL(uri, {
+        errorCorrectionLevel: "M",
+        margin: 1,
+        width: 240,
+        color: {
+          dark: "#120048",
+          light: "#ffffff",
+        },
+      }).then((url) => {
+        if (!cancelled) {
+          setQrDataUrl(url);
+        }
+      }),
+    );
 
     return () => {
       cancelled = true;
@@ -61,18 +84,18 @@ function QrCode({ uri }: { uri: string }) {
     return <div className={styles.qrCode} aria-hidden="true" />;
   }
 
-  return (
-    <img
-      className={styles.qrCode}
-      src={qrDataUrl}
-      alt="Authenticator app QR code for PureHive ESG"
-      width={240}
-      height={240}
-    />
-  );
+  return <img className={styles.qrCode} src={qrDataUrl} alt="Authenticator app QR code for PureHive ESG" width={240} height={240} />;
 }
 
-function CodeInput({ value, onChange, onKeyDown, onPaste, inputRef, index, required = true }: {
+function CodeInput({
+  value,
+  onChange,
+  onKeyDown,
+  onPaste,
+  inputRef,
+  index,
+  required = true,
+}: {
   value: string;
   onChange: (value: string) => void;
   onKeyDown: (event: KeyboardEvent<HTMLInputElement>) => void;
@@ -100,7 +123,7 @@ function CodeInput({ value, onChange, onKeyDown, onPaste, inputRef, index, requi
   );
 }
 
-function VerifyFlow({ name: name_from_url, role }: { name: string; role: AuthRole }) {
+function VerifyFlow({ name: name_from_url }: { name: string }) {
   const router = useRouter();
   const dispatch = useAppDispatch();
   const pending_login = useAppSelector((state) => state.auth.pending_login);
@@ -121,7 +144,7 @@ function VerifyFlow({ name: name_from_url, role }: { name: string; role: AuthRol
   // The code submits itself once the sixth digit is in.
   const submitIfComplete = (next_digits: string[]) => {
     if (!next_digits.every(Boolean)) return;
-    void submitCode(next_digits.join(""));
+    run_in_background(submitCode(next_digits.join("")));
   };
 
   // Always holds the newest digits, so fast typing or pasting never works from a stale render.
@@ -133,7 +156,7 @@ function VerifyFlow({ name: name_from_url, role }: { name: string; role: AuthRol
 
   const updateDigit = (index: number, value: string) => {
     const nextDigit = value.replace(/\D/g, "").slice(-1);
-    apply_digits(digits_ref.current.map((digit, digitIndex) => digitIndex === index ? nextDigit : digit));
+    apply_digits(digits_ref.current.map((digit, digitIndex) => (digitIndex === index ? nextDigit : digit)));
     if (nextDigit && index < 5) {
       inputRefs.current[index + 1]?.focus();
     }
@@ -142,13 +165,13 @@ function VerifyFlow({ name: name_from_url, role }: { name: string; role: AuthRol
   const appendDigit = (value: string) => {
     const index = digits_ref.current.findIndex((digit) => !digit);
     if (index === -1) return;
-    apply_digits(digits_ref.current.map((digit, digitIndex) => digitIndex === index ? value : digit));
+    apply_digits(digits_ref.current.map((digit, digitIndex) => (digitIndex === index ? value : digit)));
   };
 
   const removeDigit = () => {
     const index = digits_ref.current.map(Boolean).lastIndexOf(true);
     if (index === -1) return;
-    apply_digits(digits_ref.current.map((digit, digitIndex) => digitIndex === index ? "" : digit));
+    apply_digits(digits_ref.current.map((digit, digitIndex) => (digitIndex === index ? "" : digit)));
   };
 
   const handleKeyDown = (index: number, event: KeyboardEvent<HTMLInputElement>) => {
@@ -174,15 +197,7 @@ function VerifyFlow({ name: name_from_url, role }: { name: string; role: AuthRol
     const result = await dispatch(verify_login(code));
     if (verify_login.fulfilled.match(result)) {
       const user = result.payload;
-      router.push(
-        role === "supervisor"
-          ? "/supervisor/dashboard"
-          : role === "operator"
-            ? "/operative/dashboard"
-            : user.onboarding_step === "complete"
-              ? "/admin/dashboard"
-              : "/admin/onboarding",
-      );
+      router.push(home_path_for(user));
       return;
     }
 
@@ -198,7 +213,7 @@ function VerifyFlow({ name: name_from_url, role }: { name: string; role: AuthRol
     inputRefs.current[0]?.focus();
   };
 
-  const switchAccountPath = role === "supervisor" ? "/supervisor/login" : role === "operator" ? "/operative/login" : "/login";
+  const switchAccountPath = "/login";
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -207,7 +222,7 @@ function VerifyFlow({ name: name_from_url, role }: { name: string; role: AuthRol
         setFormMessage("Enter one of your backup codes.");
         return;
       }
-      void submitCode(backup_code.trim());
+      run_in_background(submitCode(backup_code.trim()));
       return;
     }
     if (digits.some((digit) => !digit)) {
@@ -215,7 +230,7 @@ function VerifyFlow({ name: name_from_url, role }: { name: string; role: AuthRol
       return;
     }
 
-    void submitCode(digits_ref.current.join(""));
+    run_in_background(submitCode(digits_ref.current.join("")));
   };
 
   useEffect(() => {
@@ -255,14 +270,19 @@ function VerifyFlow({ name: name_from_url, role }: { name: string; role: AuthRol
       <div className={styles.pinField} aria-label="Authenticator code" hidden={use_backup_code}>
         <div className={styles.pinRow}>
           {digits.map((digit, index) => (
-            <span key={index} className={`${styles.pinSlot} ${digit ? styles.pinSlotFilled : ""} ${index === activeIndex ? styles.pinSlotActive : ""}`}>
+            <span
+              key={index}
+              className={`${styles.pinSlot} ${digit ? styles.pinSlotFilled : ""} ${index === activeIndex ? styles.pinSlotActive : ""}`}
+            >
               {digit ? <i /> : null}
               <CodeInput
                 index={index}
                 value={digit}
                 active={index === activeIndex}
                 required={!use_backup_code}
-                inputRef={(element) => { inputRefs.current[index] = element; }}
+                inputRef={(element) => {
+                  inputRefs.current[index] = element;
+                }}
                 onChange={(value) => updateDigit(index, value)}
                 onKeyDown={(event) => handleKeyDown(index, event)}
                 onPaste={handlePaste}
@@ -272,9 +292,15 @@ function VerifyFlow({ name: name_from_url, role }: { name: string; role: AuthRol
         </div>
       </div>
 
-      <button className={styles.submitButton} type="submit" disabled={verifying}>{verifying ? "Checking…" : "Log in"}</button>
+      <button className={styles.submitButton} type="submit" disabled={verifying}>
+        {verifying ? "Checking…" : "Log in"}
+      </button>
 
-      {formMessage || server_error ? <p className={styles.formError} role="alert">{formMessage || server_error}</p> : null}
+      {formMessage || server_error ? (
+        <p className={styles.formError} role="alert">
+          {formMessage || server_error}
+        </p>
+      ) : null}
 
       <button
         className={styles.backupToggle}
@@ -311,20 +337,16 @@ function VerifyFlow({ name: name_from_url, role }: { name: string; role: AuthRol
       </div>
 
       <p className={styles.switchAccount}>
-        Not {name || "you"}? <Link href={switchAccountPath} onClick={() => dispatch(login_cancelled())}>Switch account</Link>
+        Not {name || "you"}?{" "}
+        <Link href={switchAccountPath} onClick={() => dispatch(login_cancelled())}>
+          Switch account
+        </Link>
       </p>
     </form>
   );
 }
 
-/** Where someone lands once their authenticator is connected: invited people skip company onboarding. */
-function home_path_for(user: AuthUser | null): string {
-  if (user?.role === "supervisor") return "/supervisor/dashboard";
-  if (user?.role === "operator") return "/operative/dashboard";
-  return user?.onboarding_step === "complete" ? "/admin/dashboard" : "/admin/onboarding?step=1";
-}
-
-function SetupFlow({ role }: { role: AuthRole }) {
+function SetupFlow() {
   const router = useRouter();
   const dispatch = useAppDispatch();
   const is_hydrated = useAppSelector((state) => state.auth.hydrated);
@@ -350,15 +372,15 @@ function SetupFlow({ role }: { role: AuthRole }) {
   useEffect(() => {
     if (!is_hydrated) return;
     if (!session_token) {
-      router.replace(role === "supervisor" ? "/supervisor/login" : role === "operator" ? "/operative/login" : "/signup");
+      router.replace("/login");
       return;
     }
     if (is_connected) {
       router.replace(home_path_for(session_user));
       return;
     }
-    void dispatch(load_authenticator_setup());
-  }, [is_hydrated, session_token, is_connected, session_user, role, dispatch, router]);
+    run_in_background(dispatch(load_authenticator_setup()));
+  }, [is_hydrated, session_token, is_connected, session_user, dispatch, router]);
 
   const updateScrollbar = () => {
     const node = scrollRef.current;
@@ -406,13 +428,7 @@ function SetupFlow({ role }: { role: AuthRole }) {
   };
 
   const downloadBackupCodes = () => {
-    const contents = [
-      "PureHive ESG backup codes",
-      "Keep these codes somewhere safe.",
-      "",
-      ...backup_code_list,
-      "",
-    ].join("\n");
+    const contents = ["PureHive ESG backup codes", "Keep these codes somewhere safe.", "", ...backup_code_list, ""].join("\n");
     const blob = new Blob([contents], { type: "text/plain;charset=utf-8" });
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
@@ -444,7 +460,7 @@ function SetupFlow({ role }: { role: AuthRole }) {
   };
 
   return (
-    <form className={`${styles.form} ${styles.setupForm}`} onSubmit={handleSubmit}>
+    <form className={`${styles.form} ${styles.setupForm}`} onSubmit={on_submit(handleSubmit)}>
       <div className={styles.setupScrollShell}>
         <div className={styles.setupScroll} ref={scrollRef} onScroll={updateScrollbar}>
           <div className={styles.setupScrollContent} ref={contentRef}>
@@ -472,7 +488,7 @@ function SetupFlow({ role }: { role: AuthRole }) {
                       className={styles.copyKeyButton}
                       type="button"
                       aria-label={keyCopied ? "Key copied" : "Copy setup key"}
-                      onClick={() => void copyManualKey()}
+                      onClick={() => run_in_background(copyManualKey())}
                     >
                       <CopyIcon />
                       <span>{keyCopied ? "Copied" : "Copy"}</span>
@@ -490,7 +506,9 @@ function SetupFlow({ role }: { role: AuthRole }) {
               </div>
 
               <div className={styles.backupCodes} aria-label="Backup codes">
-                {backup_code_list.map((code) => <code key={code}>{code}</code>)}
+                {backup_code_list.map((code) => (
+                  <code key={code}>{code}</code>
+                ))}
               </div>
 
               <button className={styles.downloadCodesButton} type="button" onClick={downloadBackupCodes}>
@@ -499,23 +517,23 @@ function SetupFlow({ role }: { role: AuthRole }) {
               </button>
 
               <>
-                  <div className={styles.setupStep}>
-                    <span className={styles.stepNumber}>3</span>
-                    <div>
-                      <strong>Enter the 6-digit code</strong>
-                      <p>Type the code your authenticator app shows to confirm it&apos;s connected.</p>
-                    </div>
+                <div className={styles.setupStep}>
+                  <span className={styles.stepNumber}>3</span>
+                  <div>
+                    <strong>Enter the 6-digit code</strong>
+                    <p>Type the code your authenticator app shows to confirm it&apos;s connected.</p>
                   </div>
-                  <input
-                    className={styles.confirmCodeInput}
-                    aria-label="6-digit authenticator code"
-                    inputMode="numeric"
-                    autoComplete="one-time-code"
-                    maxLength={6}
-                    placeholder="123456"
-                    value={confirm_code}
-                    onChange={(event) => set_confirm_code(event.target.value.replace(/\D/g, "").slice(0, 6))}
-                  />
+                </div>
+                <input
+                  className={styles.confirmCodeInput}
+                  aria-label="6-digit authenticator code"
+                  inputMode="numeric"
+                  autoComplete="one-time-code"
+                  maxLength={6}
+                  placeholder="123456"
+                  value={confirm_code}
+                  onChange={(event) => set_confirm_code(event.target.value.replace(/\D/g, "").slice(0, 6))}
+                />
               </>
             </div>
           </div>
@@ -523,10 +541,7 @@ function SetupFlow({ role }: { role: AuthRole }) {
 
         {thumb.visible ? (
           <div className={styles.setupScrollbar} aria-hidden="true">
-            <div
-              className={styles.setupScrollbarThumb}
-              style={{ height: `${thumb.height}px`, transform: `translateY(${thumb.top}px)` }}
-            />
+            <div className={styles.setupScrollbarThumb} style={{ height: `${thumb.height}px`, transform: `translateY(${thumb.top}px)` }} />
           </div>
         ) : null}
       </div>
@@ -550,19 +565,23 @@ function SetupFlow({ role }: { role: AuthRole }) {
           {is_confirming ? "Checking code…" : "Continue to workspace"}
         </button>
 
-        {formMessage || setup_error ? <p className={styles.formMessage} role="status">{formMessage || setup_error}</p> : null}
+        {formMessage || setup_error ? (
+          <p className={styles.formMessage} role="status">
+            {formMessage || setup_error}
+          </p>
+        ) : null}
       </div>
     </form>
   );
 }
 
-export default function AuthenticatorFlow({ mode, name, role = "admin" }: { mode: "verify" | "setup"; name: string; role?: AuthRole }) {
+export default function AuthenticatorFlow({ mode, name }: { mode: "verify" | "setup"; name: string }) {
   return (
     <div className={styles.page}>
       <AuthBrandPanel />
       <main className={styles.formArea}>
         <MobileAuthHeader />
-        {mode === "setup" ? <SetupFlow role={role} /> : <VerifyFlow name={name} role={role} />}
+        {mode === "setup" ? <SetupFlow /> : <VerifyFlow name={name} />}
       </main>
     </div>
   );

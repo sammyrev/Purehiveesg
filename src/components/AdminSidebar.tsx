@@ -12,8 +12,25 @@ import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { FeedbackModal } from "./FeedbackModal";
 import { OperatorFeedbackModal } from "./OperatorFeedbackModal";
 import styles from "./AdminSidebar.module.css";
+import { run_in_background } from "@/lib/background";
 
-type IconName = "activity" | "alert" | "camera" | "chevron-down" | "clipboard" | "contract" | "file" | "grid" | "home" | "link" | "logout" | "message" | "profile" | "settings" | "sites" | "team";
+type IconName =
+  | "activity"
+  | "alert"
+  | "camera"
+  | "chevron-down"
+  | "clipboard"
+  | "contract"
+  | "file"
+  | "grid"
+  | "home"
+  | "link"
+  | "logout"
+  | "message"
+  | "profile"
+  | "settings"
+  | "sites"
+  | "team";
 
 const iconPaths: Record<IconName, ReactNode> = {
   activity: <path d="M4 13h4l2-8 4 14 2-6h4" />,
@@ -29,9 +46,13 @@ const iconPaths: Record<IconName, ReactNode> = {
   logout: <path d="M10 5H5v14h5m5-4 4-3-4-3m4 3H9" />,
   message: <path d="M4 5h16v11H8l-4 4V5Zm4 5h8m-8 3h5" />,
   profile: <path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-7 8a7 7 0 0 1 14 0" />,
-  settings: <path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8Zm0-5v2m0 14v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M3 12h2m14 0h2M4.9 19.1l1.4-1.4m11.4-11.4 1.4-1.4" />,
+  settings: (
+    <path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8Zm0-5v2m0 14v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M3 12h2m14 0h2M4.9 19.1l1.4-1.4m11.4-11.4 1.4-1.4" />
+  ),
   sites: <path d="M4 20V7l8-4 8 4v13M8 10h1m3 0h1m3 0h1M8 14h1m3 0h1m3 0h1M9 20v-3h6v3" />,
-  team: <path d="M16 19v-1.5a3.5 3.5 0 0 0-3.5-3.5h-5A3.5 3.5 0 0 0 4 17.5V19m6-9a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm6-5a3 3 0 0 1 0 5m2 9v-1.5a3.5 3.5 0 0 0-2.5-3.35" />,
+  team: (
+    <path d="M16 19v-1.5a3.5 3.5 0 0 0-3.5-3.5h-5A3.5 3.5 0 0 0 4 17.5V19m6-9a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm6-5a3 3 0 0 1 0 5m2 9v-1.5a3.5 3.5 0 0 0-2.5-3.35" />
+  ),
 };
 
 type NavEntry = { label: string; icon: IconName; href?: string; count?: string };
@@ -72,24 +93,58 @@ const operatorPrimaryNav: NavEntry[] = [
   { label: "My issues", icon: "alert", href: "/operative/issues" },
 ];
 
-const operatorWorkspaceNav: NavEntry[] = [
-  { label: "Settings", icon: "settings", href: "/operative/settings" },
-];
+const operatorWorkspaceNav: NavEntry[] = [{ label: "Settings", icon: "settings", href: "/operative/settings" }];
 
 function Icon({ name, size = 18 }: { name: IconName; size?: number }) {
-  return <svg aria-hidden="true" className={styles.icon} width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">{iconPaths[name]}</svg>;
+  return (
+    <svg
+      aria-hidden="true"
+      className={styles.icon}
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      {iconPaths[name]}
+    </svg>
+  );
 }
 
 function NavItem({ label, icon, count, href, active }: NavEntry & { active: boolean }) {
   const className = `${styles.navItem} ${active ? styles.navItemActive : ""}`;
-  const content = <><Icon name={icon} size={20} /><span>{label}</span>{count ? <small>{count}</small> : null}</>;
-  return href ? <Link className={className} href={href} aria-current={active ? "page" : undefined}>{content}</Link> : <button className={className} type="button">{content}</button>;
+  const content = (
+    <>
+      <Icon name={icon} size={20} />
+      <span>{label}</span>
+      {count ? <small>{count}</small> : null}
+    </>
+  );
+  return href ? (
+    <Link className={className} href={href} aria-current={active ? "page" : undefined}>
+      {content}
+    </Link>
+  ) : (
+    <button className={className} type="button">
+      {content}
+    </button>
+  );
 }
 
 const role_labels: Record<AuthUser["role"], string> = { admin: "Company admin", supervisor: "Supervisor", operator: "Operative" };
 
 const get_initials = (full_name: string) =>
-  full_name.trim().split(/\s+/).filter(Boolean).map((part) => part[0]).slice(0, 2).join("").toUpperCase();
+  full_name
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean)
+    .map((part) => part[0])
+    .slice(0, 2)
+    .join("")
+    .toUpperCase();
 
 export function AdminSidebar({ className = "", role = "admin" }: { className?: string; role?: "admin" | "supervisor" | "operator" }) {
   const [feedbackOpen, setFeedbackOpen] = useState(false);
@@ -108,24 +163,92 @@ export function AdminSidebar({ className = "", role = "admin" }: { className?: s
     name: auth_user?.full_name ?? "",
     role: role_labels[auth_user?.role ?? role],
   };
-  const login_path = role === "operator" ? "/operative/login" : role === "supervisor" ? "/supervisor/login" : "/login";
+  const login_path = "/login";
 
   const handle_log_out = async () => {
     await dispatch(log_out());
     router.replace(login_path);
   };
 
-  return <>
-  <aside className={`${styles.sidebar} ${role === "supervisor" ? styles.supervisorSidebar : ""} ${className}`}>
-    <Link className={styles.brand} href="/" aria-label="PureHive ESG home"><img src="/assets/signup/logo-mark.svg" alt="" /><span>PureHive ESG</span></Link>
-    <div className={styles.workspaceSwitcher}><span className={styles.workspaceAvatar}>{get_initials(workspace_name)}</span><span className={styles.workspaceCopy}><strong>{workspace_name}</strong><small>{role === "operator" ? "Operative" : "Company workspace"}</small></span></div>
-    <nav className={styles.navGroup} aria-label="Workflow"><span className={styles.navLabel}>Workflow</span>{primaryItems.map((item) => <NavItem key={item.label} {...item} active={isActive(item.href)} />)}</nav>
-    <nav className={styles.navGroup} aria-label="Workspace"><span className={styles.navLabel}>Workspace</span>{workspaceItems.map((item) => <NavItem key={item.label} {...item} active={isActive(item.href)} />)}</nav>
-    <div className={styles.sidebarSpacer} />
-    <div className={styles.feedback}><strong>Pilot programme</strong><p>Something not working? Tell us in under a minute.</p><button type="button" onClick={() => setFeedbackOpen(true)}><Icon name="message" size={16} />Give feedback</button></div>
-    {workspaces.length > 1 ? <select aria-label="Workspace" value={active_workspace ?? ""} onChange={(event) => { dispatch(workspace_selected(event.target.value)); dispatch(clear_resources()); router.refresh(); }} style={{ width: "100%", margin: "0 0 8px", padding: "8px 10px", borderRadius: 8, border: "1px solid #e4e2eb", font: "inherit", fontSize: 13 }}>{workspaces.map((workspace) => <option key={workspace.workspace_id} value={workspace.workspace_id}>{workspace.workspace_name} · {role_labels[workspace.role]}</option>)}</select> : null}
-    <div className={styles.userRow}><span className={styles.userAvatar}>{user.initials}</span><span className={styles.userCopy}><strong title={auth_user?.email}>{user.name}</strong><small>{user.role}</small></span><button className={styles.logout} type="button" onClick={() => void handle_log_out()} aria-label="Log out"><Icon name="logout" size={18} /></button></div>
-  </aside>
-  {feedbackOpen ? (role === "operator" ? <OperatorFeedbackModal onClose={() => setFeedbackOpen(false)} /> : <FeedbackModal onClose={() => setFeedbackOpen(false)} />) : null}
-  </>;
+  return (
+    <>
+      <aside className={`${styles.sidebar} ${role === "supervisor" ? styles.supervisorSidebar : ""} ${className}`}>
+        <Link className={styles.brand} href="/" aria-label="PureHive ESG home">
+          <img src="/assets/signup/logo-mark.svg" alt="" />
+          <span>PureHive ESG</span>
+        </Link>
+        <div className={styles.workspaceSwitcher}>
+          <span className={styles.workspaceAvatar}>{get_initials(workspace_name)}</span>
+          <span className={styles.workspaceCopy}>
+            <strong>{workspace_name}</strong>
+            <small>{role === "operator" ? "Operative" : "Company workspace"}</small>
+          </span>
+        </div>
+        <nav className={styles.navGroup} aria-label="Workflow">
+          <span className={styles.navLabel}>Workflow</span>
+          {primaryItems.map((item) => (
+            <NavItem key={item.label} {...item} active={isActive(item.href)} />
+          ))}
+        </nav>
+        <nav className={styles.navGroup} aria-label="Workspace">
+          <span className={styles.navLabel}>Workspace</span>
+          {workspaceItems.map((item) => (
+            <NavItem key={item.label} {...item} active={isActive(item.href)} />
+          ))}
+        </nav>
+        <div className={styles.sidebarSpacer} />
+        <div className={styles.feedback}>
+          <strong>Pilot programme</strong>
+          <p>Something not working? Tell us in under a minute.</p>
+          <button type="button" onClick={() => setFeedbackOpen(true)}>
+            <Icon name="message" size={16} />
+            Give feedback
+          </button>
+        </div>
+        {workspaces.length > 1 ? (
+          <select
+            aria-label="Workspace"
+            value={active_workspace ?? ""}
+            onChange={(event) => {
+              dispatch(workspace_selected(event.target.value));
+              dispatch(clear_resources());
+              router.refresh();
+            }}
+            style={{
+              width: "100%",
+              margin: "0 0 8px",
+              padding: "8px 10px",
+              borderRadius: 8,
+              border: "1px solid #e4e2eb",
+              font: "inherit",
+              fontSize: 13,
+            }}
+          >
+            {workspaces.map((workspace) => (
+              <option key={workspace.workspace_id} value={workspace.workspace_id}>
+                {workspace.workspace_name} · {role_labels[workspace.role]}
+              </option>
+            ))}
+          </select>
+        ) : null}
+        <div className={styles.userRow}>
+          <span className={styles.userAvatar}>{user.initials}</span>
+          <span className={styles.userCopy}>
+            <strong title={auth_user?.email}>{user.name}</strong>
+            <small>{user.role}</small>
+          </span>
+          <button className={styles.logout} type="button" onClick={() => run_in_background(handle_log_out())} aria-label="Log out">
+            <Icon name="logout" size={18} />
+          </button>
+        </div>
+      </aside>
+      {feedbackOpen ? (
+        role === "operator" ? (
+          <OperatorFeedbackModal onClose={() => setFeedbackOpen(false)} />
+        ) : (
+          <FeedbackModal onClose={() => setFeedbackOpen(false)} />
+        )
+      ) : null}
+    </>
+  );
 }

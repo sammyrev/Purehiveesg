@@ -1,4 +1,4 @@
-import { createAsyncThunk, createSlice } from "@reduxjs/toolkit";
+import { createAsyncThunk, createSlice, type UnknownAction } from "@reduxjs/toolkit";
 import { api_request } from "@/lib/api";
 import type { Invite, InviteInput, InviteRole, TeamMember, TeamState } from "@/lib/api_types";
 import { get_error_message } from "./auth_slice";
@@ -132,20 +132,23 @@ const team_slice = createSlice({
         state.members = state.members.filter((member) => member.user_id !== action.payload);
       })
       .addMatcher(
-        (action) => /^team\/(invite_team|resend_team_invite|revoke_team_invite|change_member_role|remove_team_member)\/pending$/.test(action.type),
+        (action: UnknownAction) =>
+          /^team\/(invite_team|resend_team_invite|revoke_team_invite|change_member_role|remove_team_member)\/pending$/.test(action.type),
         (state) => {
           state.saving = true;
           state.error = null;
         },
       )
       .addMatcher(
-        (action) => /^team\/(invite_team|resend_team_invite|revoke_team_invite|change_member_role|remove_team_member)\/fulfilled$/.test(action.type),
+        (action: UnknownAction) =>
+          /^team\/(invite_team|resend_team_invite|revoke_team_invite|change_member_role|remove_team_member)\/fulfilled$/.test(action.type),
         (state) => {
           state.saving = false;
         },
       )
       .addMatcher(
-        (action) => /^team\/(invite_team|resend_team_invite|revoke_team_invite|change_member_role|remove_team_member)\/rejected$/.test(action.type),
+        (action: UnknownAction) =>
+          /^team\/(invite_team|resend_team_invite|revoke_team_invite|change_member_role|remove_team_member)\/rejected$/.test(action.type),
         (state, action) => {
           state.saving = false;
           state.error = (action as { payload?: string }).payload ?? "Something went wrong. Please try again.";

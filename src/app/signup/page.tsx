@@ -8,6 +8,8 @@ import AuthBrandPanel, { MobileAuthHeader } from "@/components/AuthBrandPanel";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { sign_up } from "@/store/auth_slice";
 import styles from "./page.module.css";
+import { form_text } from "@/lib/form";
+import { on_submit } from "@/lib/background";
 
 type SignUpField = "name" | "email" | "password" | "confirmation" | "terms";
 
@@ -63,7 +65,11 @@ export default function SignUpPage() {
   });
 
   const field_error = (field: SignUpField) =>
-    errorField === field ? <small className={styles.fieldError} id={`${field_ids[field]}-error`} role="alert">{formMessage}</small> : null;
+    errorField === field ? (
+      <small className={styles.fieldError} id={`${field_ids[field]}-error`} role="alert">
+        {formMessage}
+      </small>
+    ) : null;
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -76,19 +82,19 @@ export default function SignUpPage() {
     }
 
     const formData = new FormData(event.currentTarget);
-    const password = String(formData.get("password") ?? "");
-    const confirmation = String(formData.get("confirmation") ?? "");
+    const password = form_text(formData, "password");
+    const confirmation = form_text(formData, "confirmation");
 
     if (password !== confirmation) {
       show_error("Passwords do not match.");
       return;
     }
 
-    const full_name = String(formData.get("name") ?? "").trim();
+    const full_name = form_text(formData, "name").trim();
     const result = await dispatch(
       sign_up({
         full_name,
-        email: String(formData.get("email") ?? "").trim(),
+        email: form_text(formData, "email").trim(),
         password,
         confirmation,
         accepted_terms: agreed,
@@ -109,7 +115,7 @@ export default function SignUpPage() {
 
       <main className={styles.formArea}>
         <MobileAuthHeader />
-        <form className={styles.form} onSubmit={handleSubmit}>
+        <form className={styles.form} onSubmit={on_submit(handleSubmit)}>
           <div className={styles.formHeader}>
             <h2>Create your company account</h2>
             <p>You&apos;ll verify your email, connect 2FA, then invite supervisors and operatives.</p>
@@ -118,13 +124,29 @@ export default function SignUpPage() {
           <div className={styles.fields}>
             <label className={styles.field} htmlFor="full-name">
               <span>Full name</span>
-              <input id="full-name" name="name" type="text" placeholder="Your full name" autoComplete="name" required {...input_props("name")} />
+              <input
+                id="full-name"
+                name="name"
+                type="text"
+                placeholder="Your full name"
+                autoComplete="name"
+                required
+                {...input_props("name")}
+              />
               {field_error("name")}
             </label>
 
             <label className={styles.field} htmlFor="work-email">
               <span>Work email</span>
-              <input id="work-email" name="email" type="email" placeholder="name@company.co.uk" autoComplete="email" required {...input_props("email")} />
+              <input
+                id="work-email"
+                name="email"
+                type="email"
+                placeholder="name@company.co.uk"
+                autoComplete="email"
+                required
+                {...input_props("email")}
+              />
               {field_error("email")}
             </label>
 
@@ -158,11 +180,7 @@ export default function SignUpPage() {
               {field_error("confirmation")}
             </label>
 
-            <button
-              className={styles.showPasswordsButton}
-              type="button"
-              onClick={() => setShowPasswords((current) => !current)}
-            >
+            <button className={styles.showPasswordsButton} type="button" onClick={() => setShowPasswords((current) => !current)}>
               {showPasswords ? "Hide passwords" : "Show passwords"}
             </button>
           </div>
@@ -197,8 +215,7 @@ export default function SignUpPage() {
           ) : null}
 
           <p className={styles.loginPrompt}>
-            <span>Already have an account?</span>{" "}
-            <Link href="/login">Log in</Link>
+            <span>Already have an account?</span> <Link href="/login">Log in</Link>
           </p>
         </form>
       </main>

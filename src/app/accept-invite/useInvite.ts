@@ -7,10 +7,10 @@ import type { InvitePreview, InviteRole } from "@/lib/api_types";
 import { invite_path_for_role } from "@/lib/team_roles";
 import { accept_invite } from "@/store/auth_slice";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
+import { form_text } from "@/lib/form";
 
 type PreviewState =
-  | { token: string; status: "ready"; preview: InvitePreview }
-  | { token: string; status: "invalid" | "expired" | "error"; message: string };
+  { token: string; status: "ready"; preview: InvitePreview } | { token: string; status: "invalid" | "expired" | "error"; message: string };
 
 const subscribe_to_hash = (on_change: () => void) => {
   window.addEventListener("hashchange", on_change);
@@ -76,13 +76,13 @@ export function useInvite(expected_role: InviteRole) {
       return;
     }
     const form_data = new FormData(event.currentTarget);
-    const password = String(form_data.get("password") ?? "");
-    const confirmation = String(form_data.get("confirmation") ?? "");
+    const password = form_text(form_data, "password");
+    const confirmation = form_text(form_data, "confirmation");
     if (password !== confirmation) {
       set_form_message("Passwords do not match.");
       return;
     }
-    const full_name = String(form_data.get("name") ?? "").trim();
+    const full_name = form_text(form_data, "name").trim();
     const result = await dispatch(accept_invite({ invite_token, input: { full_name, password, confirmation, accepted_terms: true } }));
     if (accept_invite.fulfilled.match(result)) {
       // Drop the one-time token from the address bar before moving on.

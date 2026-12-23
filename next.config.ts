@@ -1,16 +1,7 @@
 import type { NextConfig } from "next";
 import { withSentryConfig } from "@sentry/nextjs/config";
 
-const legacyAdminRoutes = [
-  "dashboard",
-  "onboarding",
-  "sites",
-  "reports",
-  "contracts",
-  "issues",
-  "team",
-  "audit-history",
-];
+const legacyAdminRoutes = ["dashboard", "onboarding", "sites", "reports", "contracts", "issues", "team", "audit-history"];
 
 const nextConfig: NextConfig = {
   async redirects() {
@@ -20,6 +11,10 @@ const nextConfig: NextConfig = {
         destination: `/admin/${route}/:path*`,
         permanent: false,
       })),
+      // One login for every role: the old supervisor and operative sign-in links lead to it.
+      { source: "/supervisor/login", destination: "/login", permanent: false },
+      { source: "/operative/login", destination: "/login", permanent: false },
+      { source: "/operator/login", destination: "/login", permanent: false },
       // Old operative links (including invite emails already sent) keep working.
       { source: "/operator", destination: "/operative", permanent: false },
       { source: "/operator/:path*", destination: "/operative/:path*", permanent: false },

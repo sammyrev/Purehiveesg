@@ -1,4 +1,4 @@
-import { createAsyncThunk, createSlice } from "@reduxjs/toolkit";
+import { createAsyncThunk, createSlice, type UnknownAction } from "@reduxjs/toolkit";
 import { api_request } from "@/lib/api";
 import type {
   AuthenticatorSetup,
@@ -191,20 +191,20 @@ const onboarding_slice = createSlice({
         if (state.data) state.data.onboarding_step = "complete";
       })
       .addMatcher(
-        (action) => /^onboarding\/save_|^onboarding\/finish_/.test(action.type) && action.type.endsWith("/pending"),
+        (action: UnknownAction) => /^onboarding\/save_|^onboarding\/finish_/.test(action.type) && action.type.endsWith("/pending"),
         (state) => {
           state.saving = true;
           state.error = null;
         },
       )
       .addMatcher(
-        (action) => /^onboarding\/save_|^onboarding\/finish_/.test(action.type) && action.type.endsWith("/fulfilled"),
+        (action: UnknownAction) => /^onboarding\/save_|^onboarding\/finish_/.test(action.type) && action.type.endsWith("/fulfilled"),
         (state) => {
           state.saving = false;
         },
       )
       .addMatcher(
-        (action) => /^onboarding\/save_|^onboarding\/finish_/.test(action.type) && action.type.endsWith("/rejected"),
+        (action: UnknownAction) => /^onboarding\/save_|^onboarding\/finish_/.test(action.type) && action.type.endsWith("/rejected"),
         (state, action) => {
           state.saving = false;
           state.error = (action as { payload?: string }).payload ?? "Something went wrong. Please try again.";

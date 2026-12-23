@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import { apiUrl } from "@/lib/api";
+import { run_in_background } from "@/lib/background";
 
 const healthUrl = `${apiUrl}/health`;
 const maxAttempts = 3;
@@ -28,7 +29,7 @@ export function WakeBackend() {
       }
     };
 
-    void ping();
+    run_in_background(ping());
 
     return () => {
       cancelled = true;

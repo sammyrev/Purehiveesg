@@ -26,8 +26,24 @@ import { EmptyBasket } from "@/components/EmptyBasket";
 import { Pagination } from "@/components/Pagination";
 import { usePagination } from "@/lib/use_pagination";
 import { fmt_count } from "@/lib/format";
+import { run_in_background } from "@/lib/background";
 
-type IconName = "activity" | "alert" | "contract" | "file" | "grid" | "home" | "logout" | "mail" | "message" | "more" | "search" | "settings" | "sites" | "team" | "clipboard";
+type IconName =
+  | "activity"
+  | "alert"
+  | "contract"
+  | "file"
+  | "grid"
+  | "home"
+  | "logout"
+  | "mail"
+  | "message"
+  | "more"
+  | "search"
+  | "settings"
+  | "sites"
+  | "team"
+  | "clipboard";
 
 const iconPaths: Record<IconName, ReactNode> = {
   activity: <path d="M4 13h4l2-8 4 14 2-6h4" />,
@@ -41,14 +57,33 @@ const iconPaths: Record<IconName, ReactNode> = {
   message: <path d="M4 5h16v11H8l-4 4V5Zm4 5h8m-8 3h5" />,
   more: <path d="M5 12h.01M12 12h.01M19 12h.01" strokeWidth="2.6" />,
   search: <path d="m20 20-4.5-4.5M10.5 17a6.5 6.5 0 1 1 0-13 6.5 6.5 0 0 1 0 13Z" />,
-  settings: <path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8Zm0-5v2m0 14v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M3 12h2m14 0h2M4.9 19.1l1.4-1.4m11.4-11.4 1.4-1.4" />,
+  settings: (
+    <path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8Zm0-5v2m0 14v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M3 12h2m14 0h2M4.9 19.1l1.4-1.4m11.4-11.4 1.4-1.4" />
+  ),
   sites: <path d="M4 20V7l8-4 8 4v13M8 10h1m3 0h1m3 0h1M8 14h1m3 0h1m3 0h1M9 20v-3h6v3" />,
-  team: <path d="M16 19v-1.5a3.5 3.5 0 0 0-3.5-3.5h-5A3.5 3.5 0 0 0 4 17.5V19m6-9a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm6-5a3 3 0 0 1 0 5m2 9v-1.5a3.5 3.5 0 0 0-2.5-3.35" />,
+  team: (
+    <path d="M16 19v-1.5a3.5 3.5 0 0 0-3.5-3.5h-5A3.5 3.5 0 0 0 4 17.5V19m6-9a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm6-5a3 3 0 0 1 0 5m2 9v-1.5a3.5 3.5 0 0 0-2.5-3.35" />
+  ),
   clipboard: <path d="M9 5h6m-8 0H5v16h14V5h-2M9 3h6v4H9V3Zm0 8h6m-6 4h6" />,
 };
 
 function Icon({ name, size = 18 }: { name: IconName; size?: number }) {
-  return <svg aria-hidden="true" className={shell.icon} width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">{iconPaths[name]}</svg>;
+  return (
+    <svg
+      aria-hidden="true"
+      className={shell.icon}
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      {iconPaths[name]}
+    </svg>
+  );
 }
 
 type Row = {
@@ -88,12 +123,22 @@ const mobileRoleCards = [
   {
     name: "Admin",
     scope: "Whole company, all sites",
-    permissions: ["Everything a supervisor can do", "Sites, contracts & requirements", "Invite people & assign roles", "Reports & audit history"],
+    permissions: [
+      "Everything a supervisor can do",
+      "Sites, contracts & requirements",
+      "Invite people & assign roles",
+      "Reports & audit history",
+    ],
   },
   {
     name: "Supervisor",
     scope: "Only their assigned sites",
-    permissions: ["Verify or reject evidence", "Assign & close corrective actions", "Map evidence to requirements", "Build reports for their sites"],
+    permissions: [
+      "Verify or reject evidence",
+      "Assign & close corrective actions",
+      "Map evidence to requirements",
+      "Build reports for their sites",
+    ],
   },
   {
     name: "Operative",
@@ -120,13 +165,24 @@ function invite_rows(invites: Invite[]): Row[] {
 }
 
 function PermissionValue({ value }: { value: PermissionValue }) {
-  const content = value === "check"
-    ? <span className={styles.checkPill}><img src="/assets/team/check.svg" alt="Allowed" /></span>
-    : value === "own-sites"
-      ? <span className={styles.scopePill}><img src="/assets/team/dot-scope.svg" alt="" />Own sites</span>
-      : value === "own-records"
-        ? <span className={styles.scopePill}><img src="/assets/team/dot-scope.svg" alt="" />Own records</span>
-        : <span className={styles.permissionDash}>—</span>;
+  const content =
+    value === "check" ? (
+      <span className={styles.checkPill}>
+        <img src="/assets/team/check.svg" alt="Allowed" />
+      </span>
+    ) : value === "own-sites" ? (
+      <span className={styles.scopePill}>
+        <img src="/assets/team/dot-scope.svg" alt="" />
+        Own sites
+      </span>
+    ) : value === "own-records" ? (
+      <span className={styles.scopePill}>
+        <img src="/assets/team/dot-scope.svg" alt="" />
+        Own records
+      </span>
+    ) : (
+      <span className={styles.permissionDash}>—</span>
+    );
 
   return <span className={styles.permissionCell}>{content}</span>;
 }
@@ -167,7 +223,7 @@ export default function TeamPage() {
       router.replace("/authenticator?mode=setup");
       return;
     }
-    void dispatch(load_team());
+    run_in_background(dispatch(load_team()));
   }, [hydrated, token, current_role, authenticator_enabled, dispatch, router]);
 
   const rows = useMemo(() => {
@@ -186,7 +242,8 @@ export default function TeamPage() {
       can_manage: !member.is_current_user && !member.is_owner,
     }));
     const search = query.trim().toLowerCase();
-    const matches = (row: Row) => !search || [row.name, row.email, role_labels[row.role], row.sites].some((value) => value.toLowerCase().includes(search));
+    const matches = (row: Row) =>
+      !search || [row.name, row.email, role_labels[row.role], row.sites].some((value) => value.toLowerCase().includes(search));
     const all_invites = invite_rows(invites);
     const source = activeTab === "pending" ? all_invites : [...member_rows, ...all_invites.filter((row) => row.status === "Invited")];
     return source.filter(matches);
@@ -214,7 +271,11 @@ export default function TeamPage() {
     if (!openRole && !openActions) return;
 
     const handlePointerDown = (event: PointerEvent) => {
-      if (event.target instanceof Node && (openRoleCellRef.current?.contains(event.target) || openActionCellRef.current?.contains(event.target))) return;
+      if (
+        event.target instanceof Node &&
+        (openRoleCellRef.current?.contains(event.target) || openActionCellRef.current?.contains(event.target))
+      )
+        return;
       close_menus();
     };
 
@@ -241,7 +302,7 @@ export default function TeamPage() {
       setConfirmation({ kind: "make_admin", row });
       return;
     }
-    void apply_role(row, role);
+    run_in_background(apply_role(row, role));
   };
 
   const resend = async (row: Row) => {
@@ -284,9 +345,15 @@ export default function TeamPage() {
     setInviting(false);
     const failed = sent.filter((invite) => invite.email_sent === false);
     if (failed.length === 0) {
-      setNotice({ tone: "success", text: sent.length === 1 ? `Invite emailed to ${sent[0].email}.` : `${fmt_count(sent.length)} invites emailed.` });
+      setNotice({
+        tone: "success",
+        text: sent.length === 1 ? `Invite emailed to ${sent[0].email}.` : `${fmt_count(sent.length)} invites emailed.`,
+      });
     } else {
-      setNotice({ tone: "error", text: `Saved, but we couldn't email ${failed.map((invite) => invite.email).join(", ")}. Use Resend invite to try again.` });
+      setNotice({
+        tone: "error",
+        text: `Saved, but we couldn't email ${failed.map((invite) => invite.email).join(", ")}. Use Resend invite to try again.`,
+      });
     }
     setActiveTab("members");
   };
@@ -299,128 +366,460 @@ export default function TeamPage() {
 
   const confirmation_copy = confirmation
     ? confirmation.kind === "remove"
-      ? { title: `Remove ${confirmation.row.name}?`, body: "They lose access straight away. You can invite them again later.", label: "Remove member", danger: true }
+      ? {
+          title: `Remove ${confirmation.row.name}?`,
+          body: "They lose access straight away. You can invite them again later.",
+          label: "Remove member",
+          danger: true,
+        }
       : confirmation.kind === "revoke"
-        ? { title: `Revoke the invite to ${confirmation.row.email}?`, body: "The link in their email stops working.", label: "Revoke invite", danger: true }
-        : { title: `Make ${confirmation.row.name} an Admin?`, body: "Admins can manage the company, sites, contracts, users and reports.", label: "Make admin", danger: false }
+        ? {
+            title: `Revoke the invite to ${confirmation.row.email}?`,
+            body: "The link in their email stops working.",
+            label: "Revoke invite",
+            danger: true,
+          }
+        : {
+            title: `Make ${confirmation.row.name} an Admin?`,
+            body: "Admins can manage the company, sites, contracts, users and reports.",
+            label: "Make admin",
+            danger: false,
+          }
     : null;
 
-  const status_class = (row_status: Row["status"]) => (row_status === "Active" ? styles.statusActive : row_status === "Invited" ? styles.statusInvited : styles.statusExpired);
-  const status_dot = (row_status: Row["status"]) => row_status === "Active"
-    ? <img src="/assets/team/dot-active.svg" alt="" />
-    : row_status === "Invited" ? <img src="/assets/team/dot-invited.svg" alt="" /> : <i />;
+  const status_class = (row_status: Row["status"]) =>
+    row_status === "Active" ? styles.statusActive : row_status === "Invited" ? styles.statusInvited : styles.statusExpired;
+  const status_dot = (row_status: Row["status"]) =>
+    row_status === "Active" ? (
+      <img src="/assets/team/dot-active.svg" alt="" />
+    ) : row_status === "Invited" ? (
+      <img src="/assets/team/dot-invited.svg" alt="" />
+    ) : (
+      <i />
+    );
 
-  const menu_actions = (row: Row) => row.kind === "invite"
-    ? [{ label: "Resend invite", run: () => void resend(row), danger: false }, { label: "Revoke invite", run: () => ask_to_confirm("revoke", row), danger: true }]
-    : row.can_manage ? [{ label: "Remove member", run: () => ask_to_confirm("remove", row), danger: true }] : [];
+  const menu_actions = (row: Row) =>
+    row.kind === "invite"
+      ? [
+          { label: "Resend invite", run: () => run_in_background(resend(row)), danger: false },
+          { label: "Revoke invite", run: () => ask_to_confirm("revoke", row), danger: true },
+        ]
+      : row.can_manage
+        ? [{ label: "Remove member", run: () => ask_to_confirm("remove", row), danger: true }]
+        : [];
 
-  return <main className={shell.page}>
-    <AdminSidebar />
-    <section className={shell.main}>
-      <header className={styles.mobileTeamHeader}>
-        <Link className={styles.mobileTeamBack} href="/admin/dashboard" aria-label="Back to dashboard"><img src="/assets/signup/chevron-left.svg" alt="" /></Link>
-        <h1>Team &amp; roles</h1>
-        <button type="button" aria-label="More options"><Icon name="more" size={20} /></button>
-      </header>
-      <header className={shell.topbar}><p className={shell.breadcrumb}>Workspace / Team &amp; roles</p><label className={shell.search}><img src="/assets/dashboard/topbar-search.svg" alt="" /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search sites, evidence, issues…" aria-label="Search sites, evidence, issues" /></label><NotificationBell /></header>
-      <div className={styles.content}>
-        {loading ? <DemoSkeleton variant="team" /> : status === "error" ? <div className={styles.loadError} role="alert"><p>{error ?? "Could not load your team."}</p><button type="button" onClick={() => void dispatch(load_team())}>Try again</button></div> : <>
-        <div className={styles.pageHeader}><div><h1>Team &amp; roles</h1><p>Invite people and control what each role can see and do.</p></div><button className={styles.inviteButton} type="button" onClick={open_invite}><img src="/assets/team/invite.svg" alt="" />Invite people</button></div>
-        {notice ? <p className={`${styles.notice} ${notice.tone === "error" ? styles.noticeError : ""}`} role={notice.tone === "error" ? "alert" : "status"}>{notice.text}<button type="button" aria-label="Dismiss message" onClick={() => setNotice(null)}>×</button></p> : null}
-        <div className={styles.tabs} role="tablist" aria-label="Team sections">
-          <button className={activeTab === "members" ? styles.tabActive : styles.tab} type="button" role="tab" aria-selected={activeTab === "members"} onClick={() => setActiveTab("members")}><span className={styles.desktopTabLabel}>Members · {fmt_count(member_count)}</span><span className={styles.mobileTabLabel}>Members · {fmt_count(member_count)}</span></button>
-          <button className={activeTab === "pending" ? styles.tabActive : styles.tab} type="button" role="tab" aria-selected={activeTab === "pending"} onClick={() => setActiveTab("pending")}><span className={styles.desktopTabLabel}>Pending invites · {fmt_count(invites.length)}</span><span className={styles.mobileTabLabel}>Invites · {fmt_count(invites.length)}</span></button>
-          <button className={activeTab === "roles" ? styles.tabActive : styles.tab} type="button" role="tab" aria-selected={activeTab === "roles"} onClick={() => setActiveTab("roles")}><span className={styles.desktopTabLabel}>Roles &amp; permissions</span><span className={styles.mobileTabLabel}>Roles</span></button>
-        </div>
-        {activeTab === "members" ? <label className={styles.mobileSearch}>
-          <Icon name="search" size={20} />
-          <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search people" aria-label="Search people" />
-        </label> : null}
-        {activeTab === "roles" ? (
-          <section className={styles.mobileRoleCards} aria-label="Roles and permissions">
-            {mobileRoleCards.map((role) => <article className={styles.mobileRoleCard} key={role.name}>
-              <div className={styles.mobileRoleHeader}><strong>{role.name}</strong><span className={styles.mobileRoleScope}><i />{role.scope}</span></div>
-              {role.permissions.map((permission) => <div className={styles.mobileRolePermission} key={permission}><img src="/assets/team/check.svg" alt="" /><span>{permission}</span></div>)}
-            </article>)}
-          </section>
-        ) : activeTab === "pending" ? (
-          <section className={styles.mobileInvitesCard} aria-label="Pending invites">
-            {paging.rows.map((row) => <article className={styles.mobileInviteCard} key={row.key}>
-              <div className={styles.mobileInviteTop}><span className={styles.mobileInviteEmail}><span className={styles.mobileInviteIcon}><Icon name="mail" size={18} /></span><strong>{row.email}</strong></span><span className={`${styles.statusBadge} ${status_class(row.status)}`}><i />{row.status}</span></div>
-              <small>{role_labels[row.role]} · {row.subline}</small>
-              <div className={styles.mobileInviteActions}><button type="button" disabled={saving} onClick={() => void resend(row)}>Resend</button><button type="button" disabled={saving} onClick={() => ask_to_confirm("revoke", row)}>Revoke</button></div>
-            </article>)}
-            {rows.length === 0 ? <EmptyBasket title={query ? "No invites match" : "No pending invites"} copy={query ? "Try a different search." : "Invites you send will appear here."} /> : null}
-          </section>
-        ) : (
-          <section className={styles.mobileMembersCard} aria-label="Team members">
-            {paging.rows.map((row) => <div className={styles.mobileMemberRow} key={`mobile-${row.key}`}>
-              <span className={`${styles.avatar} ${styles.mobileMemberAvatar}`}>{row.initials}</span>
-              <span className={styles.mobileMemberIdentity}>
-                <strong>{row.name}</strong>
-                <small>{role_labels[row.role]} · {row.sites}</small>
-                <span className={`${styles.statusBadge} ${status_class(row.status)}`}><i />{row.status}</span>
-              </span>
-              <button className={styles.mobileMemberMore} type="button" aria-label={`Options for ${row.name}`} aria-haspopup="dialog" onClick={() => { setMobileChangingRole(false); setMobileMember(row.key); }}><Icon name="more" size={22} /></button>
-            </div>)}
-            {rows.length === 0 ? <EmptyBasket title="No team members match" copy="Try a different search." /> : null}
-          </section>
-        )}
-        <section className={styles.membersCard} aria-label="Team members">
-          {rows.length > 0 ? <div className={styles.memberHeader}><span>Name</span><span>Role</span><span>Sites</span><span>Last active</span><span>Status</span><span /></div> : null}
-          {paging.rows.map((row) => {
-            const actions = menu_actions(row);
-            return <div className={styles.memberRow} key={row.key}>
-            <div className={styles.memberIdentity}><span className={styles.avatar}>{row.initials}</span><span><strong>{row.name}</strong><small>{row.subline}</small></span></div>
-            {row.kind === "member" && row.can_manage
-              ? <div className={styles.roleCell} ref={openRole === row.key ? openRoleCellRef : undefined}><button className={styles.roleButton} type="button" aria-haspopup="listbox" aria-expanded={openRole === row.key} disabled={saving} onClick={() => { setOpenRole((current) => current === row.key ? null : row.key); setOpenActions(null); }}><span>{role_labels[row.role]}</span><img src="/assets/team/chevron-down.svg" alt="" /></button>{openRole === row.key ? <div className={styles.roleMenu} role="listbox">{role_options.map((option) => <button key={option.value} type="button" role="option" aria-selected={row.role === option.value} onClick={() => request_role_change(row, option.value)}>{option.label}</button>)}</div> : null}</div>
-              : <div className={styles.roleCell}><span className={styles.roleStatic}>{role_labels[row.role]}</span></div>}
-            <span className={styles.cellText}>{row.sites}</span><span className={styles.cellText}>{row.last_active}</span>
-            <span className={`${styles.statusBadge} ${status_class(row.status)}`}>{status_dot(row.status)}{row.status}</span>
-            <div className={styles.actionCell} ref={openActions === row.key ? openActionCellRef : undefined}>
-              {actions.length ? <button className={styles.moreButton} type="button" aria-label={`More actions for ${row.name}`} aria-expanded={openActions === row.key} onClick={() => { setOpenActions((current) => current === row.key ? null : row.key); setOpenRole(null); }}><img src="/assets/team/more.svg" alt="" /></button> : null}
-              {openActions === row.key ? <div className={styles.actionMenu} role="menu">{actions.map((action) => <button key={action.label} type="button" role="menuitem" className={action.danger ? styles.actionDanger : undefined} onClick={action.run}>{action.label}</button>)}</div> : null}
+  return (
+    <main className={shell.page}>
+      <AdminSidebar />
+      <section className={shell.main}>
+        <header className={styles.mobileTeamHeader}>
+          <Link className={styles.mobileTeamBack} href="/admin/dashboard" aria-label="Back to dashboard">
+            <img src="/assets/signup/chevron-left.svg" alt="" />
+          </Link>
+          <h1>Team &amp; roles</h1>
+          <button type="button" aria-label="More options">
+            <Icon name="more" size={20} />
+          </button>
+        </header>
+        <header className={shell.topbar}>
+          <p className={shell.breadcrumb}>Workspace / Team &amp; roles</p>
+          <label className={shell.search}>
+            <img src="/assets/dashboard/topbar-search.svg" alt="" />
+            <input
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder="Search sites, evidence, issues…"
+              aria-label="Search sites, evidence, issues"
+            />
+          </label>
+          <NotificationBell />
+        </header>
+        <div className={styles.content}>
+          {loading ? (
+            <DemoSkeleton variant="team" />
+          ) : status === "error" ? (
+            <div className={styles.loadError} role="alert">
+              <p>{error ?? "Could not load your team."}</p>
+              <button type="button" onClick={() => run_in_background(dispatch(load_team()))}>
+                Try again
+              </button>
             </div>
-          </div>;
-          })}
-          {rows.length === 0 ? <EmptyBasket title={activeTab === "pending" && !query ? "No pending invites" : "No team members match"} copy={activeTab === "pending" && !query ? "Invites you send will appear here." : "Try a different search."} /> : null}
-        </section>
-        {activeTab !== "roles" && rows.length > 0 ? <Pagination state={paging} noun="people" /> : null}
-        <section className={styles.rolesCard} aria-label="Roles and permissions">
-          <div className={styles.rolesHeader}><span className={styles.shieldTile}><img src="/assets/team/shield.svg" alt="" /></span><div><h2>Roles &amp; permissions</h2><p>Fixed roles for the pilot. Supervisors only see sites they are assigned to.</p></div></div>
-          <div className={styles.permissionTable}>
-            <div className={styles.permissionHeader}><span>Permission</span><span>ADMIN</span><span>SUPERVISOR</span><span>OPERATIVE</span></div>
-            {permissions.map(([label, admin, supervisor, operative]) => <div className={styles.permissionRow} key={label}><span>{label}</span><PermissionValue value={admin} /><PermissionValue value={supervisor} /><PermissionValue value={operative} /></div>)}
+          ) : (
+            <>
+              <div className={styles.pageHeader}>
+                <div>
+                  <h1>Team &amp; roles</h1>
+                  <p>Invite people and control what each role can see and do.</p>
+                </div>
+                <button className={styles.inviteButton} type="button" onClick={open_invite}>
+                  <img src="/assets/team/invite.svg" alt="" />
+                  Invite people
+                </button>
+              </div>
+              {notice ? (
+                <p
+                  className={`${styles.notice} ${notice.tone === "error" ? styles.noticeError : ""}`}
+                  role={notice.tone === "error" ? "alert" : "status"}
+                >
+                  {notice.text}
+                  <button type="button" aria-label="Dismiss message" onClick={() => setNotice(null)}>
+                    ×
+                  </button>
+                </p>
+              ) : null}
+              <div className={styles.tabs} role="tablist" aria-label="Team sections">
+                <button
+                  className={activeTab === "members" ? styles.tabActive : styles.tab}
+                  type="button"
+                  role="tab"
+                  aria-selected={activeTab === "members"}
+                  onClick={() => setActiveTab("members")}
+                >
+                  <span className={styles.desktopTabLabel}>Members · {fmt_count(member_count)}</span>
+                  <span className={styles.mobileTabLabel}>Members · {fmt_count(member_count)}</span>
+                </button>
+                <button
+                  className={activeTab === "pending" ? styles.tabActive : styles.tab}
+                  type="button"
+                  role="tab"
+                  aria-selected={activeTab === "pending"}
+                  onClick={() => setActiveTab("pending")}
+                >
+                  <span className={styles.desktopTabLabel}>Pending invites · {fmt_count(invites.length)}</span>
+                  <span className={styles.mobileTabLabel}>Invites · {fmt_count(invites.length)}</span>
+                </button>
+                <button
+                  className={activeTab === "roles" ? styles.tabActive : styles.tab}
+                  type="button"
+                  role="tab"
+                  aria-selected={activeTab === "roles"}
+                  onClick={() => setActiveTab("roles")}
+                >
+                  <span className={styles.desktopTabLabel}>Roles &amp; permissions</span>
+                  <span className={styles.mobileTabLabel}>Roles</span>
+                </button>
+              </div>
+              {activeTab === "members" ? (
+                <label className={styles.mobileSearch}>
+                  <Icon name="search" size={20} />
+                  <input
+                    value={query}
+                    onChange={(event) => setQuery(event.target.value)}
+                    placeholder="Search people"
+                    aria-label="Search people"
+                  />
+                </label>
+              ) : null}
+              {activeTab === "roles" ? (
+                <section className={styles.mobileRoleCards} aria-label="Roles and permissions">
+                  {mobileRoleCards.map((role) => (
+                    <article className={styles.mobileRoleCard} key={role.name}>
+                      <div className={styles.mobileRoleHeader}>
+                        <strong>{role.name}</strong>
+                        <span className={styles.mobileRoleScope}>
+                          <i />
+                          {role.scope}
+                        </span>
+                      </div>
+                      {role.permissions.map((permission) => (
+                        <div className={styles.mobileRolePermission} key={permission}>
+                          <img src="/assets/team/check.svg" alt="" />
+                          <span>{permission}</span>
+                        </div>
+                      ))}
+                    </article>
+                  ))}
+                </section>
+              ) : activeTab === "pending" ? (
+                <section className={styles.mobileInvitesCard} aria-label="Pending invites">
+                  {paging.rows.map((row) => (
+                    <article className={styles.mobileInviteCard} key={row.key}>
+                      <div className={styles.mobileInviteTop}>
+                        <span className={styles.mobileInviteEmail}>
+                          <span className={styles.mobileInviteIcon}>
+                            <Icon name="mail" size={18} />
+                          </span>
+                          <strong>{row.email}</strong>
+                        </span>
+                        <span className={`${styles.statusBadge} ${status_class(row.status)}`}>
+                          <i />
+                          {row.status}
+                        </span>
+                      </div>
+                      <small>
+                        {role_labels[row.role]} · {row.subline}
+                      </small>
+                      <div className={styles.mobileInviteActions}>
+                        <button type="button" disabled={saving} onClick={() => run_in_background(resend(row))}>
+                          Resend
+                        </button>
+                        <button type="button" disabled={saving} onClick={() => ask_to_confirm("revoke", row)}>
+                          Revoke
+                        </button>
+                      </div>
+                    </article>
+                  ))}
+                  {rows.length === 0 ? (
+                    <EmptyBasket
+                      title={query ? "No invites match" : "No pending invites"}
+                      copy={query ? "Try a different search." : "Invites you send will appear here."}
+                    />
+                  ) : null}
+                </section>
+              ) : (
+                <section className={styles.mobileMembersCard} aria-label="Team members">
+                  {paging.rows.map((row) => (
+                    <div className={styles.mobileMemberRow} key={`mobile-${row.key}`}>
+                      <span className={`${styles.avatar} ${styles.mobileMemberAvatar}`}>{row.initials}</span>
+                      <span className={styles.mobileMemberIdentity}>
+                        <strong>{row.name}</strong>
+                        <small>
+                          {role_labels[row.role]} · {row.sites}
+                        </small>
+                        <span className={`${styles.statusBadge} ${status_class(row.status)}`}>
+                          <i />
+                          {row.status}
+                        </span>
+                      </span>
+                      <button
+                        className={styles.mobileMemberMore}
+                        type="button"
+                        aria-label={`Options for ${row.name}`}
+                        aria-haspopup="dialog"
+                        onClick={() => {
+                          setMobileChangingRole(false);
+                          setMobileMember(row.key);
+                        }}
+                      >
+                        <Icon name="more" size={22} />
+                      </button>
+                    </div>
+                  ))}
+                  {rows.length === 0 ? <EmptyBasket title="No team members match" copy="Try a different search." /> : null}
+                </section>
+              )}
+              <section className={styles.membersCard} aria-label="Team members">
+                {rows.length > 0 ? (
+                  <div className={styles.memberHeader}>
+                    <span>Name</span>
+                    <span>Role</span>
+                    <span>Sites</span>
+                    <span>Last active</span>
+                    <span>Status</span>
+                    <span />
+                  </div>
+                ) : null}
+                {paging.rows.map((row) => {
+                  const actions = menu_actions(row);
+                  return (
+                    <div className={styles.memberRow} key={row.key}>
+                      <div className={styles.memberIdentity}>
+                        <span className={styles.avatar}>{row.initials}</span>
+                        <span>
+                          <strong>{row.name}</strong>
+                          <small>{row.subline}</small>
+                        </span>
+                      </div>
+                      {row.kind === "member" && row.can_manage ? (
+                        <div className={styles.roleCell} ref={openRole === row.key ? openRoleCellRef : undefined}>
+                          <button
+                            className={styles.roleButton}
+                            type="button"
+                            aria-haspopup="listbox"
+                            aria-expanded={openRole === row.key}
+                            disabled={saving}
+                            onClick={() => {
+                              setOpenRole((current) => (current === row.key ? null : row.key));
+                              setOpenActions(null);
+                            }}
+                          >
+                            <span>{role_labels[row.role]}</span>
+                            <img src="/assets/team/chevron-down.svg" alt="" />
+                          </button>
+                          {openRole === row.key ? (
+                            <div className={styles.roleMenu} role="listbox">
+                              {role_options.map((option) => (
+                                <button
+                                  key={option.value}
+                                  type="button"
+                                  role="option"
+                                  aria-selected={row.role === option.value}
+                                  onClick={() => request_role_change(row, option.value)}
+                                >
+                                  {option.label}
+                                </button>
+                              ))}
+                            </div>
+                          ) : null}
+                        </div>
+                      ) : (
+                        <div className={styles.roleCell}>
+                          <span className={styles.roleStatic}>{role_labels[row.role]}</span>
+                        </div>
+                      )}
+                      <span className={styles.cellText}>{row.sites}</span>
+                      <span className={styles.cellText}>{row.last_active}</span>
+                      <span className={`${styles.statusBadge} ${status_class(row.status)}`}>
+                        {status_dot(row.status)}
+                        {row.status}
+                      </span>
+                      <div className={styles.actionCell} ref={openActions === row.key ? openActionCellRef : undefined}>
+                        {actions.length ? (
+                          <button
+                            className={styles.moreButton}
+                            type="button"
+                            aria-label={`More actions for ${row.name}`}
+                            aria-expanded={openActions === row.key}
+                            onClick={() => {
+                              setOpenActions((current) => (current === row.key ? null : row.key));
+                              setOpenRole(null);
+                            }}
+                          >
+                            <img src="/assets/team/more.svg" alt="" />
+                          </button>
+                        ) : null}
+                        {openActions === row.key ? (
+                          <div className={styles.actionMenu} role="menu">
+                            {actions.map((action) => (
+                              <button
+                                key={action.label}
+                                type="button"
+                                role="menuitem"
+                                className={action.danger ? styles.actionDanger : undefined}
+                                onClick={action.run}
+                              >
+                                {action.label}
+                              </button>
+                            ))}
+                          </div>
+                        ) : null}
+                      </div>
+                    </div>
+                  );
+                })}
+                {rows.length === 0 ? (
+                  <EmptyBasket
+                    title={activeTab === "pending" && !query ? "No pending invites" : "No team members match"}
+                    copy={activeTab === "pending" && !query ? "Invites you send will appear here." : "Try a different search."}
+                  />
+                ) : null}
+              </section>
+              {activeTab !== "roles" && rows.length > 0 ? <Pagination state={paging} noun="people" /> : null}
+              <section className={styles.rolesCard} aria-label="Roles and permissions">
+                <div className={styles.rolesHeader}>
+                  <span className={styles.shieldTile}>
+                    <img src="/assets/team/shield.svg" alt="" />
+                  </span>
+                  <div>
+                    <h2>Roles &amp; permissions</h2>
+                    <p>Fixed roles for the pilot. Supervisors only see sites they are assigned to.</p>
+                  </div>
+                </div>
+                <div className={styles.permissionTable}>
+                  <div className={styles.permissionHeader}>
+                    <span>Permission</span>
+                    <span>ADMIN</span>
+                    <span>SUPERVISOR</span>
+                    <span>OPERATIVE</span>
+                  </div>
+                  {permissions.map(([label, admin, supervisor, operative]) => (
+                    <div className={styles.permissionRow} key={label}>
+                      <span>{label}</span>
+                      <PermissionValue value={admin} />
+                      <PermissionValue value={supervisor} />
+                      <PermissionValue value={operative} />
+                    </div>
+                  ))}
+                </div>
+              </section>
+            </>
+          )}
+        </div>
+        {activeTab !== "roles" && !loading && status !== "error" ? (
+          <button className={styles.mobileInviteFloating} type="button" onClick={open_invite}>
+            <img src="/assets/team/invite.svg" alt="" />
+            Invite
+          </button>
+        ) : null}
+        <MobileFooter />
+      </section>
+      {sheet_row ? (
+        <div className={styles.memberSheetLayer}>
+          <button
+            className={styles.memberSheetScrim}
+            type="button"
+            aria-label="Close member options"
+            onClick={() => setMobileMember(null)}
+          />
+          <div className={styles.memberSheet} role="dialog" aria-modal="true" aria-labelledby="member-sheet-title">
+            <span className={styles.memberSheetHandle} aria-hidden="true" />
+            <div className={styles.memberSheetHeader}>
+              <span className={`${styles.avatar} ${styles.mobileMemberAvatar}`}>{sheet_row.initials}</span>
+              <span className={styles.mobileMemberIdentity}>
+                <strong id="member-sheet-title">{sheet_row.name}</strong>
+                <small>{sheet_row.subline}</small>
+              </span>
+            </div>
+            <div className={styles.memberSheetOptions}>
+              {sheet_row.kind === "invite" ? (
+                <>
+                  <button type="button" onClick={() => run_in_background(resend(sheet_row))}>
+                    Resend invite
+                  </button>
+                  <button className={styles.memberSheetDanger} type="button" onClick={() => ask_to_confirm("revoke", sheet_row)}>
+                    Revoke invite
+                  </button>
+                </>
+              ) : sheet_row.can_manage ? (
+                mobileChangingRole ? (
+                  role_options.map((option) => (
+                    <button
+                      key={option.value}
+                      type="button"
+                      aria-pressed={sheet_row.role === option.value}
+                      onClick={() => request_role_change(sheet_row, option.value)}
+                    >
+                      {option.label}
+                      {sheet_row.role === option.value ? " ✓" : ""}
+                    </button>
+                  ))
+                ) : (
+                  <>
+                    <button type="button" onClick={() => setMobileChangingRole(true)}>
+                      Change role
+                    </button>
+                    <button className={styles.memberSheetDanger} type="button" onClick={() => ask_to_confirm("remove", sheet_row)}>
+                      Remove member
+                    </button>
+                  </>
+                )
+              ) : (
+                <p className={styles.memberSheetNote}>
+                  {sheet_row.status === "Active" && sheet_row.role === "admin"
+                    ? "You can't change your own account or the company owner here."
+                    : "This account can't be changed here."}
+                </p>
+              )}
+            </div>
+            <button className={styles.memberSheetCancel} type="button" onClick={() => setMobileMember(null)}>
+              Cancel
+            </button>
           </div>
-        </section>
-        </>}
-      </div>
-      {activeTab !== "roles" && !loading && status !== "error" ? <button className={styles.mobileInviteFloating} type="button" onClick={open_invite}><img src="/assets/team/invite.svg" alt="" />Invite</button> : null}
-      <MobileFooter />
-    </section>
-    {sheet_row ? <div className={styles.memberSheetLayer}>
-      <button className={styles.memberSheetScrim} type="button" aria-label="Close member options" onClick={() => setMobileMember(null)} />
-      <div className={styles.memberSheet} role="dialog" aria-modal="true" aria-labelledby="member-sheet-title">
-        <span className={styles.memberSheetHandle} aria-hidden="true" />
-        <div className={styles.memberSheetHeader}>
-          <span className={`${styles.avatar} ${styles.mobileMemberAvatar}`}>{sheet_row.initials}</span>
-          <span className={styles.mobileMemberIdentity}><strong id="member-sheet-title">{sheet_row.name}</strong><small>{sheet_row.subline}</small></span>
         </div>
-        <div className={styles.memberSheetOptions}>
-          {sheet_row.kind === "invite" ? <>
-            <button type="button" onClick={() => void resend(sheet_row)}>Resend invite</button>
-            <button className={styles.memberSheetDanger} type="button" onClick={() => ask_to_confirm("revoke", sheet_row)}>Revoke invite</button>
-          </> : sheet_row.can_manage ? (mobileChangingRole
-            ? role_options.map((option) => <button key={option.value} type="button" aria-pressed={sheet_row.role === option.value} onClick={() => request_role_change(sheet_row, option.value)}>{option.label}{sheet_row.role === option.value ? " ✓" : ""}</button>)
-            : <>
-              <button type="button" onClick={() => setMobileChangingRole(true)}>Change role</button>
-              <button className={styles.memberSheetDanger} type="button" onClick={() => ask_to_confirm("remove", sheet_row)}>Remove member</button>
-            </>) : <p className={styles.memberSheetNote}>{sheet_row.status === "Active" && sheet_row.role === "admin" ? "You can't change your own account or the company owner here." : "This account can't be changed here."}</p>}
-        </div>
-        <button className={styles.memberSheetCancel} type="button" onClick={() => setMobileMember(null)}>Cancel</button>
-      </div>
-    </div> : null}
-    {inviting ? <InviteDialog on_close={() => setInviting(false)} on_sent={invites_sent} /> : null}
-    {confirmation && confirmation_copy ? <ConfirmDialog title={confirmation_copy.title} body={confirmation_copy.body} confirm_label={confirmation_copy.label} danger={confirmation_copy.danger} busy={saving} error={error} on_confirm={() => void run_confirmation()} on_cancel={() => setConfirmation(null)} /> : null}
-  </main>;
+      ) : null}
+      {inviting ? <InviteDialog on_close={() => setInviting(false)} on_sent={invites_sent} /> : null}
+      {confirmation && confirmation_copy ? (
+        <ConfirmDialog
+          title={confirmation_copy.title}
+          body={confirmation_copy.body}
+          confirm_label={confirmation_copy.label}
+          danger={confirmation_copy.danger}
+          busy={saving}
+          error={error}
+          on_confirm={() => run_in_background(run_confirmation())}
+          on_cancel={() => setConfirmation(null)}
+        />
+      ) : null}
+    </main>
+  );
 }

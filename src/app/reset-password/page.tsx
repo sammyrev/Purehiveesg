@@ -5,6 +5,7 @@ import { useState, type FormEvent } from "react";
 import AuthBrandPanel, { MobileAuthHeader } from "@/components/AuthBrandPanel";
 import sharedStyles from "../signup/page.module.css";
 import recoveryStyles from "../auth-recovery.module.css";
+import { form_text } from "@/lib/form";
 
 export default function ResetPasswordPage() {
   const [formMessage, setFormMessage] = useState("");
@@ -12,8 +13,8 @@ export default function ResetPasswordPage() {
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const formData = new FormData(event.currentTarget);
-    const password = String(formData.get("password") ?? "");
-    const confirmation = String(formData.get("confirmation") ?? "");
+    const password = form_text(formData, "password");
+    const confirmation = form_text(formData, "confirmation");
 
     if (password !== confirmation) {
       setFormMessage("Passwords do not match.");

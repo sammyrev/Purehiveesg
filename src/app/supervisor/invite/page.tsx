@@ -6,6 +6,7 @@ import AuthBrandPanel, { MobileAuthHeader } from "@/components/AuthBrandPanel";
 import { useInvite } from "@/app/accept-invite/useInvite";
 import { role_labels } from "@/lib/team_roles";
 import styles from "../page.module.css";
+import { on_submit } from "@/lib/background";
 
 export default function SupervisorInvitePage() {
   const { state, problem, is_submitting, form_message, set_form_message, submit } = useInvite("supervisor");
@@ -35,7 +36,7 @@ export default function SupervisorInvitePage() {
             </div>
           </div>
         ) : state.status === "ready" ? (
-          <form className={styles.form} onSubmit={(event) => submit(event)}>
+          <form className={styles.form} onSubmit={on_submit(submit)}>
             <section className={styles.inviteCard} aria-label="Workspace invitation">
               <div className={styles.inviteIdentity}>
                 <span className={styles.inviteCopy}>
@@ -102,7 +103,9 @@ export default function SupervisorInvitePage() {
               {is_submitting ? "Creating account…" : "Secure account"}
             </button>
 
-            <p className={styles.termsNote}>By continuing you agree to the pilot terms and privacy notice. Records stay private to your company workspace.</p>
+            <p className={styles.termsNote}>
+              By continuing you agree to the pilot terms and privacy notice. Records stay private to your company workspace.
+            </p>
 
             {form_message ? (
               <p className={styles.formMessage} role="alert">

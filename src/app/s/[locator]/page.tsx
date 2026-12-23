@@ -19,11 +19,33 @@ export default function SiteQrPage() {
     if (!token || !locator) return;
     let active = true;
     api_request<{ site: { site_id: string } }>(`/api/sites/qr/${encodeURIComponent(locator)}`, { token })
-      .then(({ site }) => { if (active) router.replace(role === "operator" || !role ? `/operative/record?site=${site.site_id}` : `/${role}/sites/${site.site_id}`); })
-      .catch((error) => { if (active) setProblem(error instanceof ApiError && error.status === 404 ? "This QR code isn't for a site in your workspace." : "We couldn't open this site. Please try again."); });
-    return () => { active = false; };
+      .then(({ site }) => {
+        if (active)
+          router.replace(role === "operator" || !role ? `/operative/record?site=${site.site_id}` : `/${role}/sites/${site.site_id}`);
+      })
+      .catch((error) => {
+        if (active)
+          setProblem(
+            error instanceof ApiError && error.status === 404
+              ? "This QR code isn't for a site in your workspace."
+              : "We couldn't open this site. Please try again.",
+          );
+      });
+    return () => {
+      active = false;
+    };
   }, [token, locator, role, router]);
 
-  if (!token) return <main style={{ padding: 32, maxWidth: 480, margin: "0 auto" }}><p>Sign in first, then scan the code again.</p><Link href="/operative/login">Sign in</Link></main>;
-  return <main style={{ padding: 32, maxWidth: 480, margin: "0 auto" }}>{problem ? <p role="alert">{problem}</p> : <p role="status">Opening your site…</p>}</main>;
+  if (!token)
+    return (
+      <main style={{ padding: 32, maxWidth: 480, margin: "0 auto" }}>
+        <p>Sign in first, then scan the code again.</p>
+        <Link href="/login">Sign in</Link>
+      </main>
+    );
+  return (
+    <main style={{ padding: 32, maxWidth: 480, margin: "0 auto" }}>
+      {problem ? <p role="alert">{problem}</p> : <p role="status">Opening your site…</p>}
+    </main>
+  );
 }

@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { ApiError, api_request, new_idempotency_key } from "@/lib/api";
 import { useAppSelector } from "@/store/hooks";
 import styles from "./OperatorFeedbackModal.module.css";
+import { run_in_background } from "@/lib/background";
 
 type IconName = "alert" | "check-circle" | "clock" | "message" | "pin" | "x";
 
@@ -18,7 +19,22 @@ const iconPaths: Record<IconName, ReactNode> = {
 };
 
 function Icon({ name, size = 18 }: { name: IconName; size?: number }) {
-  return <svg aria-hidden="true" className={styles.icon} width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">{iconPaths[name]}</svg>;
+  return (
+    <svg
+      aria-hidden="true"
+      className={styles.icon}
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      {iconPaths[name]}
+    </svg>
+  );
 }
 
 const ratings: Array<{ id: "easy" | "ok" | "hard"; label: string; icon: IconName }> = [
@@ -43,7 +59,12 @@ export function OperatorFeedbackModal({ onClose }: { onClose: () => void }) {
     try {
       const score = { easy: 5, ok: 3, hard: 1 }[rating ?? "ok"];
       const category = rating === "easy" ? "praise" : rating === "hard" ? "confusing" : "other";
-      await api_request("/api/feedback", { method: "POST", token, headers: { "Idempotency-Key": new_idempotency_key() }, body: { rating: score, category, message: message.trim() || `Rated ${rating}`, screen, device: navigator.userAgent.slice(0, 200) } });
+      await api_request("/api/feedback", {
+        method: "POST",
+        token,
+        headers: { "Idempotency-Key": new_idempotency_key() },
+        body: { rating: score, category, message: message.trim() || `Rated ${rating}`, screen, device: navigator.userAgent.slice(0, 200) },
+      });
       setSent(true);
     } catch (error) {
       setProblem(error instanceof ApiError ? error.message : "We couldn't send that. Please try again.");
@@ -64,32 +85,69 @@ export function OperatorFeedbackModal({ onClose }: { onClose: () => void }) {
 
   return (
     <div className={styles.scrim} role="presentation" onMouseDown={onClose}>
-      <section className={styles.dialog} role="dialog" aria-modal="true" aria-labelledby="quick-feedback-title" onMouseDown={(event) => event.stopPropagation()}>
+      <section
+        className={styles.dialog}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="quick-feedback-title"
+        onMouseDown={(event) => event.stopPropagation()}
+      >
         <span className={styles.grabber} aria-hidden="true" />
         <header className={styles.header}>
           <h2 id="quick-feedback-title">Quick feedback</h2>
-          <button className={styles.close} type="button" aria-label="Close feedback" onClick={onClose}><Icon name="x" size={16} /></button>
+          <button className={styles.close} type="button" aria-label="Close feedback" onClick={onClose}>
+            <Icon name="x" size={16} />
+          </button>
         </header>
 
         <div className={styles.ratings} role="radiogroup" aria-label="How was it?">
           {ratings.map((option) => (
-            <button className={`${styles.rating} ${styles[`rating_${option.id}`]} ${rating === option.id ? styles.ratingOn : ""}`} type="button" role="radio" aria-checked={rating === option.id} key={option.id} onClick={() => setRating(option.id)}>
+            <button
+              className={`${styles.rating} ${styles[`rating_${option.id}`]} ${rating === option.id ? styles.ratingOn : ""}`}
+              type="button"
+              role="radio"
+              aria-checked={rating === option.id}
+              key={option.id}
+              onClick={() => setRating(option.id)}
+            >
               <Icon name={option.icon} size={16} />
               <span>{option.label}</span>
             </button>
           ))}
         </div>
 
-        <label className={styles.label} htmlFor="quick-feedback-message">What happened?</label>
-        <textarea id="quick-feedback-message" value={message} onChange={(event) => setMessage(event.target.value)} placeholder="e.g. Photo upload was slow in the basement." rows={3} />
+        <label className={styles.label} htmlFor="quick-feedback-message">
+          What happened?
+        </label>
+        <textarea
+          id="quick-feedback-message"
+          value={message}
+          onChange={(event) => setMessage(event.target.value)}
+          placeholder="e.g. Photo upload was slow in the basement."
+          rows={3}
+        />
 
-        <p className={styles.attach}><Icon name="pin" size={13} /><span className={styles.desktopOnly}>We&apos;ll attach: screen, site and device</span><span className={styles.mobileOnly}>We&apos;ll attach: screen, site and phone model</span></p>
+        <p className={styles.attach}>
+          <Icon name="pin" size={13} />
+          <span className={styles.desktopOnly}>We&apos;ll attach: screen, site and device</span>
+          <span className={styles.mobileOnly}>We&apos;ll attach: screen, site and phone model</span>
+        </p>
 
         {problem ? <p role="alert">{problem}</p> : null}
         {sent ? <p role="status">Thanks. We got it.</p> : null}
         <footer className={styles.footer}>
-          <button className={styles.cancel} type="button" onClick={onClose}>Cancel</button>
-          <button className={styles.send} type="button" disabled={(!canSend || busy) && !sent} onClick={() => (sent ? onClose() : void send())}><Icon name="message" size={16} />{sent ? "Done" : busy ? "Sending…" : "Send"}</button>
+          <button className={styles.cancel} type="button" onClick={onClose}>
+            Cancel
+          </button>
+          <button
+            className={styles.send}
+            type="button"
+            disabled={(!canSend || busy) && !sent}
+            onClick={() => (sent ? onClose() : run_in_background(send()))}
+          >
+            <Icon name="message" size={16} />
+            {sent ? "Done" : busy ? "Sending…" : "Send"}
+          </button>
         </footer>
       </section>
     </div>

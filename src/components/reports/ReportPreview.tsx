@@ -14,8 +14,29 @@ import styles from "./ReportPreview.module.css";
 import { EmptyBasket } from "@/components/EmptyBasket";
 import { ReportPaper, type PaperSnapshot } from "./ReportPaper";
 import { fmt_count } from "@/lib/format";
+import { run_in_background } from "@/lib/background";
 
-type IconName = "activity" | "alert" | "bell" | "check-circle" | "chevron-down" | "chevron-left" | "chevron-right" | "clipboard" | "contract" | "copy" | "download" | "file" | "grid" | "logout" | "message" | "send" | "settings" | "sites" | "team" | "x";
+type IconName =
+  | "activity"
+  | "alert"
+  | "bell"
+  | "check-circle"
+  | "chevron-down"
+  | "chevron-left"
+  | "chevron-right"
+  | "clipboard"
+  | "contract"
+  | "copy"
+  | "download"
+  | "file"
+  | "grid"
+  | "logout"
+  | "message"
+  | "send"
+  | "settings"
+  | "sites"
+  | "team"
+  | "x";
 
 const iconPaths: Record<IconName, ReactNode> = {
   activity: <path d="M4 13h4l2-8 4 14 2-6h4" />,
@@ -34,14 +55,33 @@ const iconPaths: Record<IconName, ReactNode> = {
   logout: <path d="M10 5H5v14h5m5-4 4-3-4-3m4 3H9" />,
   message: <path d="M4 5h16v11H8l-4 4V5Zm4 5h8m-8 3h5" />,
   send: <path d="m3 4 18 8-18 8 4-8-4-8Zm4 8h14" />,
-  settings: <path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8Zm0-5v2m0 14v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M3 12h2m14 0h2M4.9 19.1l1.4-1.4m11.4-11.4 1.4-1.4" />,
+  settings: (
+    <path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8Zm0-5v2m0 14v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M3 12h2m14 0h2M4.9 19.1l1.4-1.4m11.4-11.4 1.4-1.4" />
+  ),
   sites: <path d="M4 20V7l8-4 8 4v13M8 10h1m3 0h1m3 0h1M8 14h1m3 0h1m3 0h1M9 20v-3h6v3" />,
-  team: <path d="M16 19v-1.5a3.5 3.5 0 0 0-3.5-3.5h-5A3.5 3.5 0 0 0 4 17.5V19m6-9a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm6-5a3 3 0 0 1 0 5m2 9v-1.5a3.5 3.5 0 0 0-2.5-3.35" />,
+  team: (
+    <path d="M16 19v-1.5a3.5 3.5 0 0 0-3.5-3.5h-5A3.5 3.5 0 0 0 4 17.5V19m6-9a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm6-5a3 3 0 0 1 0 5m2 9v-1.5a3.5 3.5 0 0 0-2.5-3.35" />
+  ),
   x: <path d="m6 6 12 12M18 6 6 18" />,
 };
 
 function Icon({ name, size = 18 }: { name: IconName; size?: number }) {
-  return <svg aria-hidden="true" className={shell.icon} width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">{iconPaths[name]}</svg>;
+  return (
+    <svg
+      aria-hidden="true"
+      className={shell.icon}
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      {iconPaths[name]}
+    </svg>
+  );
 }
 
 type Snapshot = PaperSnapshot;
@@ -49,12 +89,24 @@ type ApiSite = { site_id: string; name: string };
 type ApiContract = { contract_id: string; name: string };
 type ShareResult = { share_id: string; url: string };
 
-const default_contents: ReportContents = { summary: true, gaps: true, activities: true, corrective_actions: true, approvals: true, photos: "four" };
+const default_contents: ReportContents = {
+  summary: true,
+  gaps: true,
+  activities: true,
+  corrective_actions: true,
+  approvals: true,
+  photos: "four",
+};
 
 /** The period as shown in headings, e.g. "2025-11-01 to 2025-11-30". */
 const compactPeriod = (from: string, to: string): string => `${from} to ${to}`;
 
-const build_steps = ["Collecting verified records", "Checking coverage against each requirement", "Listing gaps and corrective actions", "Laying out your report"];
+const build_steps = [
+  "Collecting verified records",
+  "Checking coverage against each requirement",
+  "Listing gaps and corrective actions",
+  "Laying out your report",
+];
 
 /** Tells the person their report is being worked on: a spinner, the steps in turn, and a faint page taking shape. */
 function ReportBuilding({ contract }: { contract: string }) {
@@ -63,18 +115,37 @@ function ReportBuilding({ contract }: { contract: string }) {
     const timer = window.setInterval(() => setStep((current) => Math.min(current + 1, build_steps.length - 1)), 1800);
     return () => window.clearInterval(timer);
   }, []);
-  return <div className={styles.building} role="status" aria-live="polite" aria-busy="true">
-    <section className={styles.buildingCard}>
-      <span className={styles.spinner} aria-hidden="true" />
-      <h2>Preparing your report</h2>
-      <p>{contract ? `We're putting together the evidence report for ${contract}.` : "We're putting together your evidence report."} This usually takes a few seconds, so please keep this page open.</p>
-      <ol className={styles.buildSteps}>
-        {build_steps.map((label, index) => <li key={label} className={index < step ? styles.stepDone : index === step ? styles.stepNow : styles.stepLater}><span aria-hidden="true">{index < step ? "✓" : ""}</span>{label}</li>)}
-      </ol>
-      <div className={styles.buildBar} aria-hidden="true"><i style={{ width: `${((step + 1) / build_steps.length) * 100}%` }} /></div>
-    </section>
-    <div className={styles.ghostPaper} aria-hidden="true"><i /><i /><i /><i /><i /><i /></div>
-  </div>;
+  return (
+    <div className={styles.building} role="status" aria-live="polite" aria-busy="true">
+      <section className={styles.buildingCard}>
+        <span className={styles.spinner} aria-hidden="true" />
+        <h2>Preparing your report</h2>
+        <p>
+          {contract ? `We're putting together the evidence report for ${contract}.` : "We're putting together your evidence report."} This
+          usually takes a few seconds, so please keep this page open.
+        </p>
+        <ol className={styles.buildSteps}>
+          {build_steps.map((label, index) => (
+            <li key={label} className={index < step ? styles.stepDone : index === step ? styles.stepNow : styles.stepLater}>
+              <span aria-hidden="true">{index < step ? "✓" : ""}</span>
+              {label}
+            </li>
+          ))}
+        </ol>
+        <div className={styles.buildBar} aria-hidden="true">
+          <i style={{ width: `${((step + 1) / build_steps.length) * 100}%` }} />
+        </div>
+      </section>
+      <div className={styles.ghostPaper} aria-hidden="true">
+        <i />
+        <i />
+        <i />
+        <i />
+        <i />
+        <i />
+      </div>
+    </div>
+  );
 }
 
 function ReportPreviewInner({ role = "admin" }: { role?: ReportRole }) {
@@ -108,19 +179,36 @@ function ReportPreviewInner({ role = "admin" }: { role?: ReportRole }) {
     const period_end = to_api_date(to);
     started.current = true;
     if (!contract || !period_start || !period_end) {
-      void Promise.resolve().then(() => setProblem("Choose a contract and a period first."));
+      run_in_background(Promise.resolve().then(() => setProblem("Choose a contract and a period first.")));
       return;
     }
     const site = sites.data.sites.find((item) => item.name === selectedSite);
     const contents = contents_text ? (JSON.parse(contents_text) as ReportContents) : default_contents;
-    const body = { contract_id: contract.contract_id, period_start, period_end, contents, ...(site ? { site_ids: [site.site_id] } : { all_sites: true }) };
-    api_request<{ report: { report_id: string } }>("/api/reports", { method: "POST", token, body, headers: { "Idempotency-Key": new_idempotency_key() } })
-      .then((created) => { setReportId(created.report.report_id); return api_request<{ snapshot: Snapshot }>(`/api/reports/${created.report.report_id}/preview`, { token }); })
+    const body = {
+      contract_id: contract.contract_id,
+      period_start,
+      period_end,
+      contents,
+      ...(site ? { site_ids: [site.site_id] } : { all_sites: true }),
+    };
+    api_request<{ report: { report_id: string } }>("/api/reports", {
+      method: "POST",
+      token,
+      body,
+      headers: { "Idempotency-Key": new_idempotency_key() },
+    })
+      .then((created) => {
+        setReportId(created.report.report_id);
+        return api_request<{ snapshot: Snapshot }>(`/api/reports/${created.report.report_id}/preview`, { token });
+      })
       .then((preview) => setSnapshot(preview.snapshot))
       .catch((error) => setProblem(error instanceof ApiError ? error.message : "We couldn't build the preview."));
   }, [sites.data, contracts.data, selectedContract, selectedSite, from, to, contents_text, token]);
 
-  const editOptions = () => router.push(`${reportsPath}/new/contents?site=${encodeURIComponent(selectedSite)}&contract=${encodeURIComponent(selectedContract)}&from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`);
+  const editOptions = () =>
+    router.push(
+      `${reportsPath}/new/contents?site=${encodeURIComponent(selectedSite)}&contract=${encodeURIComponent(selectedContract)}&from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`,
+    );
 
   /** Freezes the report (once) and then saves the file. A generated report cannot be changed, so this is the point of no return. */
   const generate_and_download = async () => {
@@ -129,7 +217,11 @@ function ReportPreviewInner({ role = "admin" }: { role?: ReportRole }) {
     setProblem(null);
     try {
       if (!generated) {
-        await api_request(`/api/reports/${report_id}/generate`, { method: "POST", token, headers: { "Idempotency-Key": new_idempotency_key() } });
+        await api_request(`/api/reports/${report_id}/generate`, {
+          method: "POST",
+          token,
+          headers: { "Idempotency-Key": new_idempotency_key() },
+        });
         setGenerated(true);
       }
       await download_file(`/api/reports/${report_id}/download?format=pdf`, token, "report.pdf");
@@ -149,7 +241,12 @@ function ReportPreviewInner({ role = "admin" }: { role?: ReportRole }) {
     setProblem(null);
     setNotice("");
     try {
-      const result = await api_request<ShareResult>(`/api/reports/${report_id}/shares`, { method: "POST", token, body: { expires_in_days: 30, ...(send_email ? { send_email: true, recipient_email: clientEmail } : {}) }, headers: { "Idempotency-Key": new_idempotency_key() } });
+      const result = await api_request<ShareResult>(`/api/reports/${report_id}/shares`, {
+        method: "POST",
+        token,
+        body: { expires_in_days: 30, ...(send_email ? { send_email: true, recipient_email: clientEmail } : {}) },
+        headers: { "Idempotency-Key": new_idempotency_key() },
+      });
       const link = result.url;
       if (link && !send_email && navigator.clipboard) await navigator.clipboard.writeText(link);
       setNotice(send_email ? `Report sent to ${clientEmail}.` : "Secure share link copied. It expires in 30 days.");
@@ -164,48 +261,184 @@ function ReportPreviewInner({ role = "admin" }: { role?: ReportRole }) {
   const period = snapshot ? compactPeriod(snapshot.period.from, snapshot.period.to) : "";
   const title = snapshot ? `${snapshot.contract.name} — ${period}` : problem ? "Report" : "Preparing your report…";
 
-  return <main className={shell.page}>
-    <AdminSidebar role={role} />
-    <section className={shell.main}>
-      <header className={shell.topbar}><p className={shell.breadcrumb}>Reports / Preview report</p></header>
-      <div className={styles.content}>
-        <header className={styles.mobilePreviewHeader}><button type="button" aria-label="Back to report contents" onClick={editOptions}><Icon name="chevron-left" size={18} /></button><h1>Preview</h1><span aria-hidden="true" /></header>
-        <div className={styles.pageHeader}><div className={styles.pageHeaderCopy}><h1>Preview: {title}</h1><p>{snapshot ? `${snapshot.sites.map((site) => site.name).join(", ")} · ${snapshot.contract.reference}` : selectedContract}</p></div><button className={styles.editButton} type="button" onClick={editOptions}><img src="/assets/site-detail/edit.svg" alt="" />Edit options</button></div>
-        {problem && snapshot ? <p className={styles.notice} role="alert">{problem}</p> : null}
-        {problem && !snapshot ? <EmptyBasket title="We couldn't build this report" copy={problem} action={<button className={styles.editButton} type="button" onClick={editOptions}>Edit options</button>} /> : null}
-        {!snapshot && !problem ? <ReportBuilding contract={selectedContract} /> : null}
-        {snapshot ? <div className={styles.previewLayout}>
-          <div className={styles.previewStage}>
-            <ReportPaper snapshot={snapshot} />
-          </div>
-          <aside className={styles.exportPanel}>
-            <section className={styles.exportCard}><h2>Export</h2><button className={`${styles.exportAction} ${styles.exportPrimary}`} type="button" disabled={busy} onClick={() => void generate_and_download()}><Icon name="download" size={20} />{generated ? "Download PDF" : "Generate & download PDF"}</button></section>
-            <section className={styles.exportCard}><h2>Report checks</h2><div className={styles.checkList}><div className={`${styles.checkRow} ${styles.checkSuccess}`}><Icon name="check-circle" size={18} /><span>Only supervisor-verified records are counted</span></div><div className={`${styles.checkRow} ${(snapshot.gaps?.length ?? 0) > 0 ? styles.checkWarning : styles.checkSuccess}`}><Icon name={(snapshot.gaps?.length ?? 0) > 0 ? "alert" : "check-circle"} size={18} /><span>{fmt_count(snapshot.gaps?.length ?? 0)} gap{(snapshot.gaps?.length ?? 0) === 1 ? "" : "s"} shown in this report</span></div></div></section>
-            <section className={`${styles.exportCard} ${styles.sectionsCard}`}><h2>Sections</h2>{[["Contract performance", true], ["Photographic evidence", Boolean(snapshot.photos)], ["Corrective actions", Boolean(snapshot.corrective_actions)], ["Missing evidence", Boolean(snapshot.gaps)]].filter((row) => row[1]).map((row) => <div className={styles.sectionRow} key={String(row[0])}><span>{String(row[0])}</span><span>Included</span></div>)}</section>
-            {notice ? <p className={styles.notice} role="status">{notice}</p> : null}
-          </aside>
-        </div> : null}
-      </div>
-    </section>
-    {exportModalOpen ? <div className={styles.modalScrim} role="presentation" onMouseDown={() => setExportModalOpen(false)}>
-      <section className={styles.exportModal} role="dialog" aria-modal="true" aria-labelledby="report-ready-title" onMouseDown={(event) => event.stopPropagation()}>
-        <header className={styles.modalHeader}>
-          <div className={styles.modalHeaderCopy}><h2 id="report-ready-title">Report ready</h2><p>Saved to Reports. The report is locked: it keeps showing exactly what was generated.</p></div>
-          <button className={styles.modalClose} type="button" aria-label="Close export dialog" onClick={() => setExportModalOpen(false)}><Icon name="x" size={18} /></button>
+  return (
+    <main className={shell.page}>
+      <AdminSidebar role={role} />
+      <section className={shell.main}>
+        <header className={shell.topbar}>
+          <p className={shell.breadcrumb}>Reports / Preview report</p>
         </header>
-        <div className={styles.modalBody}>
-          <div className={styles.successRow}><Icon name="check-circle" size={20} /><span>Your file was saved. You can send the client a secure link below.</span></div>
-          <div className={styles.shareStack}><strong>Send to client</strong><div className={styles.shareRow}><label className={styles.emailField}><span>Client email</span><input type="email" value={clientEmail} onChange={(event) => setClientEmail(event.target.value)} placeholder="client@example.com" /></label><button className={styles.sendButton} type="button" aria-busy={sending} disabled={busy || !clientEmail.includes("@")} onClick={() => void share(true)}>{sending ? <i className={styles.buttonSpinner} aria-hidden="true" /> : <Icon name="send" size={18} />}<span>{sending ? "Sending…" : "Send"}</span></button></div></div>
-          {notice ? <p role="status">{notice}</p> : null}
-          {problem ? <p role="alert">{problem}</p> : null}
+        <div className={styles.content}>
+          <header className={styles.mobilePreviewHeader}>
+            <button type="button" aria-label="Back to report contents" onClick={editOptions}>
+              <Icon name="chevron-left" size={18} />
+            </button>
+            <h1>Preview</h1>
+            <span aria-hidden="true" />
+          </header>
+          <div className={styles.pageHeader}>
+            <div className={styles.pageHeaderCopy}>
+              <h1>Preview: {title}</h1>
+              <p>
+                {snapshot ? `${snapshot.sites.map((site) => site.name).join(", ")} · ${snapshot.contract.reference}` : selectedContract}
+              </p>
+            </div>
+            <button className={styles.editButton} type="button" onClick={editOptions}>
+              <img src="/assets/site-detail/edit.svg" alt="" />
+              Edit options
+            </button>
+          </div>
+          {problem && snapshot ? (
+            <p className={styles.notice} role="alert">
+              {problem}
+            </p>
+          ) : null}
+          {problem && !snapshot ? (
+            <EmptyBasket
+              title="We couldn't build this report"
+              copy={problem}
+              action={
+                <button className={styles.editButton} type="button" onClick={editOptions}>
+                  Edit options
+                </button>
+              }
+            />
+          ) : null}
+          {!snapshot && !problem ? <ReportBuilding contract={selectedContract} /> : null}
+          {snapshot ? (
+            <div className={styles.previewLayout}>
+              <div className={styles.previewStage}>
+                <ReportPaper snapshot={snapshot} />
+              </div>
+              <aside className={styles.exportPanel}>
+                <section className={styles.exportCard}>
+                  <h2>Export</h2>
+                  <button
+                    className={`${styles.exportAction} ${styles.exportPrimary}`}
+                    type="button"
+                    disabled={busy}
+                    onClick={() => run_in_background(generate_and_download())}
+                  >
+                    <Icon name="download" size={20} />
+                    {generated ? "Download PDF" : "Generate & download PDF"}
+                  </button>
+                </section>
+                <section className={styles.exportCard}>
+                  <h2>Report checks</h2>
+                  <div className={styles.checkList}>
+                    <div className={`${styles.checkRow} ${styles.checkSuccess}`}>
+                      <Icon name="check-circle" size={18} />
+                      <span>Only supervisor-verified records are counted</span>
+                    </div>
+                    <div className={`${styles.checkRow} ${(snapshot.gaps?.length ?? 0) > 0 ? styles.checkWarning : styles.checkSuccess}`}>
+                      <Icon name={(snapshot.gaps?.length ?? 0) > 0 ? "alert" : "check-circle"} size={18} />
+                      <span>
+                        {fmt_count(snapshot.gaps?.length ?? 0)} gap{(snapshot.gaps?.length ?? 0) === 1 ? "" : "s"} shown in this report
+                      </span>
+                    </div>
+                  </div>
+                </section>
+                <section className={`${styles.exportCard} ${styles.sectionsCard}`}>
+                  <h2>Sections</h2>
+                  {[
+                    ["Contract performance", true],
+                    ["Operational activities", Boolean(snapshot.activities)],
+                    ["Photographic evidence", Boolean(snapshot.photos)],
+                    ["Corrective actions", Boolean(snapshot.corrective_actions)],
+                    ["Supervisor approvals", Boolean(snapshot.approvals)],
+                    ["Missing evidence", Boolean(snapshot.gaps)],
+                  ]
+                    .filter((row) => row[1])
+                    .map((row) => (
+                      <div className={styles.sectionRow} key={String(row[0])}>
+                        <span>{String(row[0])}</span>
+                        <span>Included</span>
+                      </div>
+                    ))}
+                </section>
+                {notice ? (
+                  <p className={styles.notice} role="status">
+                    {notice}
+                  </p>
+                ) : null}
+              </aside>
+            </div>
+          ) : null}
         </div>
-        <footer className={styles.modalFooter}><span className={styles.modalFooterSpacer} /> <button className={styles.doneButton} type="button" onClick={() => router.push(reportsPath)}>Done</button></footer>
       </section>
-    </div> : null}
-  </main>;
+      {exportModalOpen ? (
+        <div className={styles.modalScrim} role="presentation" onMouseDown={() => setExportModalOpen(false)}>
+          <section
+            className={styles.exportModal}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="report-ready-title"
+            onMouseDown={(event) => event.stopPropagation()}
+          >
+            <header className={styles.modalHeader}>
+              <div className={styles.modalHeaderCopy}>
+                <h2 id="report-ready-title">Report ready</h2>
+                <p>Saved to Reports. The report is locked: it keeps showing exactly what was generated.</p>
+              </div>
+              <button
+                className={styles.modalClose}
+                type="button"
+                aria-label="Close export dialog"
+                onClick={() => setExportModalOpen(false)}
+              >
+                <Icon name="x" size={18} />
+              </button>
+            </header>
+            <div className={styles.modalBody}>
+              <div className={styles.successRow}>
+                <Icon name="check-circle" size={20} />
+                <span>Your file was saved. You can send the client a secure link below.</span>
+              </div>
+              <div className={styles.shareStack}>
+                <strong>Send to client</strong>
+                <div className={styles.shareRow}>
+                  <label className={styles.emailField}>
+                    <span>Client email</span>
+                    <input
+                      type="email"
+                      value={clientEmail}
+                      onChange={(event) => setClientEmail(event.target.value)}
+                      placeholder="client@example.com"
+                    />
+                  </label>
+                  <button
+                    className={styles.sendButton}
+                    type="button"
+                    aria-busy={sending}
+                    disabled={busy || !clientEmail.includes("@")}
+                    onClick={() => run_in_background(share(true))}
+                  >
+                    {sending ? <i className={styles.buttonSpinner} aria-hidden="true" /> : <Icon name="send" size={18} />}
+                    <span>{sending ? "Sending…" : "Send"}</span>
+                  </button>
+                </div>
+              </div>
+              {notice ? <p role="status">{notice}</p> : null}
+              {problem ? <p role="alert">{problem}</p> : null}
+            </div>
+            <footer className={styles.modalFooter}>
+              <span className={styles.modalFooterSpacer} />{" "}
+              <button className={styles.doneButton} type="button" onClick={() => router.push(reportsPath)}>
+                Done
+              </button>
+            </footer>
+          </section>
+        </div>
+      ) : null}
+    </main>
+  );
 }
 
 /** Reads the report options from the address, which needs a Suspense boundary so the server and browser render the same first paint. */
 export function ReportPreview({ role = "admin" }: { role?: ReportRole }) {
-  return <Suspense fallback={null}><ReportPreviewInner role={role} /></Suspense>;
+  return (
+    <Suspense fallback={null}>
+      <ReportPreviewInner role={role} />
+    </Suspense>
+  );
 }

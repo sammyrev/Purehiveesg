@@ -6,6 +6,7 @@ import { role_options } from "@/lib/team_roles";
 import { clear_team_error, invite_team } from "@/store/team_slice";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import styles from "./TeamDialogs.module.css";
+import { on_submit } from "@/lib/background";
 
 /** Closes on Escape, and focuses the first element marked data-autofocus when it opens. */
 function useDialogBehaviour(on_close: () => void, busy: boolean) {
@@ -27,10 +28,34 @@ function useDialogBehaviour(on_close: () => void, busy: boolean) {
 }
 
 function Chevron() {
-  return <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="m6 9 6 6 6-6" /></svg>;
+  return (
+    <svg
+      aria-hidden="true"
+      width="16"
+      height="16"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d="m6 9 6 6 6-6" />
+    </svg>
+  );
 }
 
-function RoleSelect({ id, value, onChange, invalid }: { id: string; value: InviteRole | ""; onChange: (role: InviteRole) => void; invalid: boolean }) {
+function RoleSelect({
+  id,
+  value,
+  onChange,
+  invalid,
+}: {
+  id: string;
+  value: InviteRole | "";
+  onChange: (role: InviteRole) => void;
+  invalid: boolean;
+}) {
   const [open, set_open] = useState(false);
   const wrapper_ref = useRef<HTMLDivElement | null>(null);
   const selected = role_options.find((option) => option.value === value);
@@ -139,11 +164,14 @@ export function InviteDialog({ on_close, on_sent }: { on_close: () => void; on_s
           <h2 id="invite-dialog-title">Invite people</h2>
           <p>We&apos;ll email each person a link to set up their account. Links work for 7 days.</p>
         </div>
-        <form onSubmit={submit} noValidate>
+        <form onSubmit={on_submit(submit)} noValidate>
           <fieldset className={styles.rows} disabled={saving} style={{ border: 0, margin: 0, padding: 0, minWidth: 0 }}>
             {drafts.map((draft, index) => (
               <div className={styles.row} key={draft.id}>
-                <label className={`${styles.field} ${errors[`email-${draft.id}`] ? styles.invalid : ""}`} htmlFor={`invite-email-${draft.id}`}>
+                <label
+                  className={`${styles.field} ${errors[`email-${draft.id}`] ? styles.invalid : ""}`}
+                  htmlFor={`invite-email-${draft.id}`}
+                >
                   <span>Email</span>
                   <input
                     id={`invite-email-${draft.id}`}
@@ -155,24 +183,69 @@ export function InviteDialog({ on_close, on_sent }: { on_close: () => void; on_s
                     aria-invalid={errors[`email-${draft.id}`] ? true : undefined}
                     onChange={(event) => update_draft(draft.id, { email: event.target.value })}
                   />
-                  {errors[`email-${draft.id}`] ? <small className={styles.fieldError} role="alert">{errors[`email-${draft.id}`]}</small> : null}
+                  {errors[`email-${draft.id}`] ? (
+                    <small className={styles.fieldError} role="alert">
+                      {errors[`email-${draft.id}`]}
+                    </small>
+                  ) : null}
                 </label>
                 <div>
-                  <RoleSelect id={`invite-role-${draft.id}`} value={draft.role} invalid={Boolean(errors[`role-${draft.id}`])} onChange={(role) => update_draft(draft.id, { role })} />
-                  {errors[`role-${draft.id}`] ? <small className={styles.fieldError} role="alert">{errors[`role-${draft.id}`]}</small> : null}
+                  <RoleSelect
+                    id={`invite-role-${draft.id}`}
+                    value={draft.role}
+                    invalid={Boolean(errors[`role-${draft.id}`])}
+                    onChange={(role) => update_draft(draft.id, { role })}
+                  />
+                  {errors[`role-${draft.id}`] ? (
+                    <small className={styles.fieldError} role="alert">
+                      {errors[`role-${draft.id}`]}
+                    </small>
+                  ) : null}
                 </div>
                 {drafts.length > 1 ? (
-                  <button className={styles.removeRow} type="button" aria-label="Remove this person" onClick={() => set_drafts((current) => current.filter((item) => item.id !== draft.id))}>
-                    <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><path d="M6 6l12 12M18 6 6 18" /></svg>
+                  <button
+                    className={styles.removeRow}
+                    type="button"
+                    aria-label="Remove this person"
+                    onClick={() => set_drafts((current) => current.filter((item) => item.id !== draft.id))}
+                  >
+                    <svg
+                      aria-hidden="true"
+                      width="16"
+                      height="16"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.8"
+                      strokeLinecap="round"
+                    >
+                      <path d="M6 6l12 12M18 6 6 18" />
+                    </svg>
                   </button>
-                ) : <span />}
+                ) : (
+                  <span />
+                )}
               </div>
             ))}
-            {drafts.length < 20 ? <button className={styles.addRow} type="button" onClick={() => set_drafts((current) => [...current, { id: Date.now(), email: "", role: "" }])}>+ Add another person</button> : null}
+            {drafts.length < 20 ? (
+              <button
+                className={styles.addRow}
+                type="button"
+                onClick={() => set_drafts((current) => [...current, { id: Date.now(), email: "", role: "" }])}
+              >
+                + Add another person
+              </button>
+            ) : null}
           </fieldset>
-          {server_error ? <p className={styles.message} role="alert" style={{ marginTop: 14 }}>{server_error}</p> : null}
+          {server_error ? (
+            <p className={styles.message} role="alert" style={{ marginTop: 14 }}>
+              {server_error}
+            </p>
+          ) : null}
           <div className={styles.footer} style={{ marginTop: 20 }}>
-            <button className={styles.cancel} type="button" disabled={saving} onClick={on_close}>Cancel</button>
+            <button className={styles.cancel} type="button" disabled={saving} onClick={on_close}>
+              Cancel
+            </button>
             <button className={styles.confirm} type="submit" disabled={saving}>
               {saving ? "Sending…" : `Send ${filled_count || ""} ${filled_count === 1 ? "invite" : "invites"}`.replace("  ", " ")}
             </button>
@@ -183,7 +256,16 @@ export function InviteDialog({ on_close, on_sent }: { on_close: () => void; on_s
   );
 }
 
-export function ConfirmDialog({ title, body, confirm_label, danger = false, busy, error, on_confirm, on_cancel }: {
+export function ConfirmDialog({
+  title,
+  body,
+  confirm_label,
+  danger = false,
+  busy,
+  error,
+  on_confirm,
+  on_cancel,
+}: {
   title: string;
   body: string;
   confirm_label: string;
@@ -198,15 +280,34 @@ export function ConfirmDialog({ title, body, confirm_label, danger = false, busy
   return (
     <div className={styles.layer}>
       <button className={styles.scrim} type="button" tabIndex={-1} aria-label="Close" disabled={busy} onClick={on_cancel} />
-      <div className={`${styles.panel} ${styles.panelNarrow}`} ref={panel_ref} role="alertdialog" aria-modal="true" aria-labelledby="confirm-dialog-title" aria-describedby="confirm-dialog-body">
+      <div
+        className={`${styles.panel} ${styles.panelNarrow}`}
+        ref={panel_ref}
+        role="alertdialog"
+        aria-modal="true"
+        aria-labelledby="confirm-dialog-title"
+        aria-describedby="confirm-dialog-body"
+      >
         <div className={styles.header}>
           <h2 id="confirm-dialog-title">{title}</h2>
           <p id="confirm-dialog-body">{body}</p>
         </div>
-        {error ? <p className={styles.message} role="alert">{error}</p> : null}
+        {error ? (
+          <p className={styles.message} role="alert">
+            {error}
+          </p>
+        ) : null}
         <div className={styles.footer}>
-          <button className={styles.cancel} type="button" disabled={busy} onClick={on_cancel}>Cancel</button>
-          <button className={`${styles.confirm} ${danger ? styles.confirmDanger : ""}`} type="button" data-autofocus="" disabled={busy} onClick={on_confirm}>
+          <button className={styles.cancel} type="button" disabled={busy} onClick={on_cancel}>
+            Cancel
+          </button>
+          <button
+            className={`${styles.confirm} ${danger ? styles.confirmDanger : ""}`}
+            type="button"
+            data-autofocus=""
+            disabled={busy}
+            onClick={on_confirm}
+          >
             {busy ? "Working…" : confirm_label}
           </button>
         </div>

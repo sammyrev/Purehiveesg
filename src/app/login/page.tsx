@@ -2,16 +2,29 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
 import AuthBrandPanel, { MobileAuthHeader } from "@/components/AuthBrandPanel";
+import { home_path_for } from "@/lib/home_path";
+import { useAppSelector } from "@/store/hooks";
 import { useLogin } from "@/store/use_login";
 import authStyles from "./page.module.css";
 import sharedStyles from "../signup/page.module.css";
+import { on_submit } from "@/lib/background";
 
 export default function LoginPage() {
   const [rememberMe, setRememberMe] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
-  const { submit_login, signing_in, error } = useLogin("admin");
+  const { submit_login, signing_in, error } = useLogin();
+  const router = useRouter();
+  const hydrated = useAppSelector((state) => state.auth.hydrated);
+  const token = useAppSelector((state) => state.auth.token);
+  const user = useAppSelector((state) => state.auth.user);
+
+  // Someone who is already signed in goes straight to their own dashboard (admin, supervisor or operative).
+  useEffect(() => {
+    if (hydrated && token && user?.authenticator_enabled) router.replace(home_path_for(user));
+  }, [hydrated, token, user, router]);
 
   return (
     <div className={sharedStyles.page}>
@@ -19,7 +32,7 @@ export default function LoginPage() {
 
       <main className={sharedStyles.formArea}>
         <MobileAuthHeader />
-        <form className={sharedStyles.form} onSubmit={submit_login}>
+        <form className={sharedStyles.form} onSubmit={on_submit(submit_login)}>
           <div className={sharedStyles.formHeader}>
             <h2>Welcome back</h2>
             <p>Log in to your company workspace.</p>
@@ -28,14 +41,7 @@ export default function LoginPage() {
           <div className={sharedStyles.fields}>
             <label className={sharedStyles.field} htmlFor="work-email">
               <span>Work email</span>
-              <input
-                id="work-email"
-                name="email"
-                type="email"
-                placeholder="name@company.co.uk"
-                autoComplete="email"
-                required
-              />
+              <input id="work-email" name="email" type="email" placeholder="name@company.co.uk" autoComplete="email" required />
             </label>
 
             <label className={sharedStyles.field} htmlFor="password">
@@ -50,11 +56,7 @@ export default function LoginPage() {
               />
             </label>
 
-            <button
-              className={sharedStyles.showPasswordsButton}
-              type="button"
-              onClick={() => setShowPassword((current) => !current)}
-            >
+            <button className={sharedStyles.showPasswordsButton} type="button" onClick={() => setShowPassword((current) => !current)}>
               {showPassword ? "Hide password" : "Show password"}
             </button>
           </div>
@@ -81,7 +83,11 @@ export default function LoginPage() {
             </Link>
           </div>
 
-          {error ? <p className={authStyles.loginError} role="alert">{error}</p> : null}
+          {error ? (
+            <p className={authStyles.loginError} role="alert">
+              {error}
+            </p>
+          ) : null}
 
           <button className={authStyles.loginButton} type="submit" disabled={signing_in}>
             {signing_in ? "Signing in…" : "Log in"}

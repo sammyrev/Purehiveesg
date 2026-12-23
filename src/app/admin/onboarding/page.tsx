@@ -17,6 +17,7 @@ import {
   upload_company_logo,
 } from "@/store/onboarding_slice";
 import styles from "./page.module.css";
+import { run_in_background } from "@/lib/background";
 
 type Step = 1 | 2 | 3 | 4;
 type SelectOption = { label: string; value: string };
@@ -55,13 +56,26 @@ const iconPaths: Record<IconName, ReactNode> = {
   plus: <path d="M12 5v14M5 12h14" />,
   shield: <path d="m12 3 7 3v5c0 4.4-2.8 8.1-7 10-4.2-1.9-7-5.6-7-10V6l7-3Zm-3 9 2 2 4-4" />,
   upload: <path d="M12 16V4m0 0L8 8m4-4 4 4M5 14v5h14v-5" />,
-  users: <path d="M16 19v-1.5a3.5 3.5 0 0 0-3.5-3.5h-5A3.5 3.5 0 0 0 4 17.5V19m6-9a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm6-5a3 3 0 0 1 0 5m2 9v-1.5a3.5 3.5 0 0 0-2.5-3.35" />,
+  users: (
+    <path d="M16 19v-1.5a3.5 3.5 0 0 0-3.5-3.5h-5A3.5 3.5 0 0 0 4 17.5V19m6-9a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm6-5a3 3 0 0 1 0 5m2 9v-1.5a3.5 3.5 0 0 0-2.5-3.35" />
+  ),
   x: <path d="m7 7 10 10M17 7 7 17" />,
 };
 
 function Icon({ name, size = 18, strokeWidth = 1.8 }: { name: IconName; size?: number; strokeWidth?: number }) {
   return (
-    <svg aria-hidden="true" className={styles.icon} width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round">
+    <svg
+      aria-hidden="true"
+      className={styles.icon}
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={strokeWidth}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
       {iconPaths[name]}
     </svg>
   );
@@ -78,14 +92,16 @@ function Stepper({ step, onStepClick }: { step: Step; onStepClick: (value: Step)
             <button
               className={`${styles.stepItem} ${current ? styles.stepCurrent : ""} ${complete ? styles.stepComplete : ""}`}
               type="button"
-              onClick={() => complete || current ? onStepClick(item.number as Step) : undefined}
+              onClick={() => (complete || current ? onStepClick(item.number) : undefined)}
               aria-current={current ? "step" : undefined}
               aria-label={`${item.label}, step ${item.number}${complete ? ", complete" : current ? ", current" : ""}`}
             >
               <span className={styles.stepNumber}>{complete ? <Icon name="check" size={14} /> : item.number}</span>
               <span>{item.label}</span>
             </button>
-            {index < steps.length - 1 ? <span className={`${styles.stepLine} ${complete ? styles.stepLineComplete : ""}`} aria-hidden="true" /> : null}
+            {index < steps.length - 1 ? (
+              <span className={`${styles.stepLine} ${complete ? styles.stepLineComplete : ""}`} aria-hidden="true" />
+            ) : null}
           </div>
         );
       })}
@@ -94,17 +110,37 @@ function Stepper({ step, onStepClick }: { step: Step; onStepClick: (value: Step)
         <span>Step {step} of 3</span>
       </div>
       <div className={styles.mobileStepBars} aria-hidden="true">
-        {steps.map((item) => <span className={step >= item.number ? styles.mobileStepBarComplete : ""} key={item.label} />)}
+        {steps.map((item) => (
+          <span className={step >= item.number ? styles.mobileStepBarComplete : ""} key={item.label} />
+        ))}
       </div>
     </nav>
   );
 }
 
 function FieldError({ id, error }: { id: string; error?: string }) {
-  return error ? <small className={styles.fieldError} id={`${id}-error`}>{error}</small> : null;
+  return error ? (
+    <small className={styles.fieldError} id={`${id}-error`}>
+      {error}
+    </small>
+  ) : null;
 }
 
-function SelectField({ label, value, onChange, options, id, error }: { label: string; value: string; onChange: (value: string) => void; options: readonly SelectOption[]; id: string; error?: string }) {
+function SelectField({
+  label,
+  value,
+  onChange,
+  options,
+  id,
+  error,
+}: {
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  options: readonly SelectOption[];
+  id: string;
+  error?: string;
+}) {
   const [open, setOpen] = useState(false);
   const fieldRef = useRef<HTMLDivElement>(null);
   const labelId = `${id}-label`;
@@ -180,10 +216,37 @@ function SelectField({ label, value, onChange, options, id, error }: { label: st
   );
 }
 
-function Field({ label, id, value, onChange, placeholder, optional = false, type = "text", note, mobileNote, className, error }: { label: string; id: string; value: string; onChange: (value: string) => void; placeholder?: string; optional?: boolean; type?: string; note?: string; mobileNote?: string; className?: string; error?: string }) {
+function Field({
+  label,
+  id,
+  value,
+  onChange,
+  placeholder,
+  optional = false,
+  type = "text",
+  note,
+  mobileNote,
+  className,
+  error,
+}: {
+  label: string;
+  id: string;
+  value: string;
+  onChange: (value: string) => void;
+  placeholder?: string;
+  optional?: boolean;
+  type?: string;
+  note?: string;
+  mobileNote?: string;
+  className?: string;
+  error?: string;
+}) {
   return (
     <label className={`${styles.field} ${className ?? ""}`} htmlFor={id}>
-      <span>{label}{optional ? <em> (optional)</em> : null}</span>
+      <span>
+        {label}
+        {optional ? <em> (optional)</em> : null}
+      </span>
       <input
         className={error ? styles.inputInvalid : undefined}
         id={id}
@@ -248,8 +311,12 @@ const step_by_server_step: Record<OnboardingData["onboarding_step"], Step> = {
   complete: 4,
 };
 
-
-const slugify = (value: string) => value.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40);
+const slugify = (value: string) =>
+  value
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 40);
 
 export default function OnboardingPage() {
   const router = useRouter();
@@ -270,13 +337,15 @@ export default function OnboardingPage() {
       router.replace("/authenticator?mode=setup");
       return;
     }
-    void dispatch(load_onboarding());
+    run_in_background(dispatch(load_onboarding()));
   }, [is_hydrated, session_token, needs_authenticator, dispatch, router]);
 
   if (!onboarding_data) {
     return (
       <main className={styles.page}>
-        <p className={styles.loadingNote} role="status">{load_error ?? "Loading your workspace…"}</p>
+        <p className={styles.loadingNote} role="status">
+          {load_error ?? "Loading your workspace…"}
+        </p>
       </main>
     );
   }
@@ -382,22 +451,28 @@ function OnboardingForm({ data }: { data: OnboardingData }) {
   };
 
   const validate_company = () =>
-    apply_field_errors(drop_empty({
-      "company-name": required_error(companyName, "Company name is required.", 200, "Company name"),
-      "company-number": companyNumber.trim().length > 20 ? "Companies House number must be 20 characters or fewer." : "",
-      "company-size": companySize ? "" : "Choose a company size.",
-      "main-sector": sector ? "" : "Choose a main sector.",
-      phone: phone.trim().length > 30 ? "Phone must be 30 characters or fewer." : "",
-      "registered-address": required_error(address, "Registered address is required.", 300, "Registered address"),
-    }));
+    apply_field_errors(
+      drop_empty({
+        "company-name": required_error(companyName, "Company name is required.", 200, "Company name"),
+        "company-number": companyNumber.trim().length > 20 ? "Companies House number must be 20 characters or fewer." : "",
+        "company-size": companySize ? "" : "Choose a company size.",
+        "main-sector": sector ? "" : "Choose a main sector.",
+        phone: phone.trim().length > 30 ? "Phone must be 30 characters or fewer." : "",
+        "registered-address": required_error(address, "Registered address is required.", 300, "Registered address"),
+      }),
+    );
 
   const validate_workspace = () =>
-    apply_field_errors(drop_empty({
-      "workspace-name": required_error(workspaceName, "Workspace name is required.", 120, "Workspace name"),
-      "workspace-address": !workspaceSlug.trim()
-        ? "Workspace address is required."
-        : slug_pattern.test(workspaceSlug.trim()) ? "" : "Use 3–40 characters: letters, numbers and hyphens only.",
-    }));
+    apply_field_errors(
+      drop_empty({
+        "workspace-name": required_error(workspaceName, "Workspace name is required.", 120, "Workspace name"),
+        "workspace-address": !workspaceSlug.trim()
+          ? "Workspace address is required."
+          : slug_pattern.test(workspaceSlug.trim())
+            ? ""
+            : "Use 3–40 characters: letters, numbers and hyphens only.",
+      }),
+    );
 
   const validate_invites = () => {
     const errors: FieldErrors = {};
@@ -542,64 +617,73 @@ function OnboardingForm({ data }: { data: OnboardingData }) {
       ) : (
         <div className={styles.content}>
           <Stepper step={step} onStepClick={goToStep} />
-          <form className={styles.card} onSubmit={handleStepSubmit}>
+          <form
+            className={styles.card}
+            onSubmit={(event) => {
+              run_in_background(handleStepSubmit(event));
+            }}
+          >
             <fieldset className={styles.formFieldset} disabled={busy}>
-            {step === 1 ? (
-              <CompanyProfile
-                companyName={companyName}
-                companyNumber={companyNumber}
-                companySize={companySize}
-                sector={sector}
-                phone={phone}
-                address={address}
-                logoName={logoName}
-                logoUrl={logoUrl}
-                logoUploading={logoUploading}
-                busy={busy || logoUploading}
-                errors={field_errors}
-                onCompanyName={with_clear("company-name", setCompanyName)}
-                onCompanyNumber={with_clear("company-number", setCompanyNumber)}
-                onCompanySize={with_clear("company-size", setCompanySize)}
-                onSector={with_clear("main-sector", setSector)}
-                onPhone={with_clear("phone", setPhone)}
-                onAddress={with_clear("registered-address", setAddress)}
-                onLogo={(file) => void upload_logo(file)}
-              />
-            ) : null}
-            {step === 2 ? (
-              <Workspace
-                workspaceName={workspaceName}
-                workspaceSlug={workspaceSlug}
-                region={region}
-                period={period}
-                busy={busy}
-                errors={field_errors}
-                onWorkspaceName={with_clear("workspace-name", setWorkspaceName)}
-                onWorkspaceSlug={with_clear("workspace-address", (value) => setWorkspaceSlug(value.toLowerCase().replace(/\s+/g, "-")))}
-                onRegion={setRegion}
-                onPeriod={setPeriod}
-                onBack={() => goToStep(1)}
-              />
-            ) : null}
-            {step === 3 ? (
-              <InviteTeam
-                invites={invites}
-                busy={busy}
-                errors={field_errors}
-                inviteCount={inviteCount}
-                onInvite={updateInvite}
-                onAdd={addInvite}
-                onRemove={removeInvite}
-                onSkip={() => void finish_setup()}
-                newInviteEmail={newInviteEmail}
-                newInviteRole={newInviteRole}
-                onNewInviteEmail={setNewInviteEmail}
-                onNewInviteRole={setNewInviteRole}
-                onAddMobile={addMobileInvite}
-              />
-            ) : null}
+              {step === 1 ? (
+                <CompanyProfile
+                  companyName={companyName}
+                  companyNumber={companyNumber}
+                  companySize={companySize}
+                  sector={sector}
+                  phone={phone}
+                  address={address}
+                  logoName={logoName}
+                  logoUrl={logoUrl}
+                  logoUploading={logoUploading}
+                  busy={busy || logoUploading}
+                  errors={field_errors}
+                  onCompanyName={with_clear("company-name", setCompanyName)}
+                  onCompanyNumber={with_clear("company-number", setCompanyNumber)}
+                  onCompanySize={with_clear("company-size", setCompanySize)}
+                  onSector={with_clear("main-sector", setSector)}
+                  onPhone={with_clear("phone", setPhone)}
+                  onAddress={with_clear("registered-address", setAddress)}
+                  onLogo={(file) => run_in_background(upload_logo(file))}
+                />
+              ) : null}
+              {step === 2 ? (
+                <Workspace
+                  workspaceName={workspaceName}
+                  workspaceSlug={workspaceSlug}
+                  region={region}
+                  period={period}
+                  busy={busy}
+                  errors={field_errors}
+                  onWorkspaceName={with_clear("workspace-name", setWorkspaceName)}
+                  onWorkspaceSlug={with_clear("workspace-address", (value) => setWorkspaceSlug(value.toLowerCase().replace(/\s+/g, "-")))}
+                  onRegion={setRegion}
+                  onPeriod={setPeriod}
+                  onBack={() => goToStep(1)}
+                />
+              ) : null}
+              {step === 3 ? (
+                <InviteTeam
+                  invites={invites}
+                  busy={busy}
+                  errors={field_errors}
+                  inviteCount={inviteCount}
+                  onInvite={updateInvite}
+                  onAdd={addInvite}
+                  onRemove={removeInvite}
+                  onSkip={() => run_in_background(finish_setup())}
+                  newInviteEmail={newInviteEmail}
+                  newInviteRole={newInviteRole}
+                  onNewInviteEmail={setNewInviteEmail}
+                  onNewInviteRole={setNewInviteRole}
+                  onAddMobile={addMobileInvite}
+                />
+              ) : null}
             </fieldset>
-            {form_message || save_error ? <p className={styles.formMessage} ref={message_ref} role="alert">{form_message || save_error}</p> : null}
+            {form_message || save_error ? (
+              <p className={styles.formMessage} ref={message_ref} role="alert">
+                {form_message || save_error}
+              </p>
+            ) : null}
           </form>
         </div>
       )}
@@ -607,31 +691,131 @@ function OnboardingForm({ data }: { data: OnboardingData }) {
   );
 }
 
-function CompanyProfile({ companyName, companyNumber, companySize, sector, phone, address, logoName, logoUrl, logoUploading, busy, errors, onCompanyName, onCompanyNumber, onCompanySize, onSector, onPhone, onAddress, onLogo }: { companyName: string; companyNumber: string; companySize: string; sector: string; phone: string; address: string; logoName: string; logoUrl: string; logoUploading: boolean; busy: boolean; errors: FieldErrors; onCompanyName: (value: string) => void; onCompanyNumber: (value: string) => void; onCompanySize: (value: string) => void; onSector: (value: string) => void; onPhone: (value: string) => void; onAddress: (value: string) => void; onLogo: (file: File | undefined) => void }) {
+function CompanyProfile({
+  companyName,
+  companyNumber,
+  companySize,
+  sector,
+  phone,
+  address,
+  logoName,
+  logoUrl,
+  logoUploading,
+  busy,
+  errors,
+  onCompanyName,
+  onCompanyNumber,
+  onCompanySize,
+  onSector,
+  onPhone,
+  onAddress,
+  onLogo,
+}: {
+  companyName: string;
+  companyNumber: string;
+  companySize: string;
+  sector: string;
+  phone: string;
+  address: string;
+  logoName: string;
+  logoUrl: string;
+  logoUploading: boolean;
+  busy: boolean;
+  errors: FieldErrors;
+  onCompanyName: (value: string) => void;
+  onCompanyNumber: (value: string) => void;
+  onCompanySize: (value: string) => void;
+  onSector: (value: string) => void;
+  onPhone: (value: string) => void;
+  onAddress: (value: string) => void;
+  onLogo: (file: File | undefined) => void;
+}) {
   return (
     <>
       <div className={styles.cardHeader}>
         <h1>Tell us about your company</h1>
-        <p><span className={styles.desktopOnlyCopy}>This appears on your client reports. You can change it later in Settings.</span><span className={styles.mobileOnlyCopy}>Appears on your client reports.</span></p>
+        <p>
+          <span className={styles.desktopOnlyCopy}>This appears on your client reports. You can change it later in Settings.</span>
+          <span className={styles.mobileOnlyCopy}>Appears on your client reports.</span>
+        </p>
       </div>
       <div className={styles.formBody}>
         <Field label="Company name" id="company-name" value={companyName} onChange={onCompanyName} error={errors["company-name"]} />
         <div className={styles.fieldRow}>
-          <Field className={styles.desktopOnlyField} label="Companies House number" id="company-number" value={companyNumber} onChange={onCompanyNumber} optional error={errors["company-number"]} />
-          <SelectField label="Company size" id="company-size" value={companySize} onChange={onCompanySize} error={errors["company-size"]} options={["1–10 staff", "11–50 staff", "51–250 staff", "250+ staff"].map((option) => ({ label: option, value: option }))} />
+          <Field
+            className={styles.desktopOnlyField}
+            label="Companies House number"
+            id="company-number"
+            value={companyNumber}
+            onChange={onCompanyNumber}
+            optional
+            error={errors["company-number"]}
+          />
+          <SelectField
+            label="Company size"
+            id="company-size"
+            value={companySize}
+            onChange={onCompanySize}
+            error={errors["company-size"]}
+            options={["1–10 staff", "11–50 staff", "51–250 staff", "250+ staff"].map((option) => ({ label: option, value: option }))}
+          />
         </div>
         <div className={styles.fieldRow}>
-          <SelectField label="Main sector" id="main-sector" value={sector} onChange={onSector} error={errors["main-sector"]} options={["Commercial & office cleaning", "Healthcare cleaning", "Education cleaning", "Facilities management"].map((option) => ({ label: option, value: option }))} />
-          <Field className={styles.desktopOnlyField} label="Phone" id="phone" value={phone} onChange={onPhone} type="tel" error={errors.phone} />
+          <SelectField
+            label="Main sector"
+            id="main-sector"
+            value={sector}
+            onChange={onSector}
+            error={errors["main-sector"]}
+            options={["Commercial & office cleaning", "Healthcare cleaning", "Education cleaning", "Facilities management"].map(
+              (option) => ({ label: option, value: option }),
+            )}
+          />
+          <Field
+            className={styles.desktopOnlyField}
+            label="Phone"
+            id="phone"
+            value={phone}
+            onChange={onPhone}
+            type="tel"
+            error={errors.phone}
+          />
         </div>
-        <Field label="Registered address" id="registered-address" value={address} onChange={onAddress} error={errors["registered-address"]} />
+        <Field
+          label="Registered address"
+          id="registered-address"
+          value={address}
+          onChange={onAddress}
+          error={errors["registered-address"]}
+        />
         <div className={styles.logoUpload}>
           <div className={styles.uploadIcon}>{logoUrl ? <img src={logoUrl} alt="Company logo" /> : <Icon name="upload" size={22} />}</div>
           <div className={styles.uploadCopy}>
             <strong>Company logo (optional)</strong>
-            {errors["company-logo"] ? <FieldError id="company-logo" error={errors["company-logo"]} /> : <span role="status">{logoUploading ? "Uploading…" : logoName || (logoUrl ? "Logo uploaded." : "Shown on client evidence reports. PNG or SVG, up to 2 MB.")}</span>}
+            {errors["company-logo"] ? (
+              <FieldError id="company-logo" error={errors["company-logo"]} />
+            ) : (
+              <span role="status">
+                {logoUploading
+                  ? "Uploading…"
+                  : logoName || (logoUrl ? "Logo uploaded." : "Shown on client evidence reports. PNG or SVG, up to 2 MB.")}
+              </span>
+            )}
           </div>
-          <label className={styles.uploadButton} htmlFor="company-logo">{logoUrl ? "Replace" : "Upload"}<input id="company-logo" type="file" accept="image/png,image/svg+xml" disabled={logoUploading} aria-describedby={errors["company-logo"] ? "company-logo-error" : undefined} onChange={(event) => { onLogo(event.target.files?.[0]); event.target.value = ""; }} /></label>
+          <label className={styles.uploadButton} htmlFor="company-logo">
+            {logoUrl ? "Replace" : "Upload"}
+            <input
+              id="company-logo"
+              type="file"
+              accept="image/png,image/svg+xml"
+              disabled={logoUploading}
+              aria-describedby={errors["company-logo"] ? "company-logo-error" : undefined}
+              onChange={(event) => {
+                onLogo(event.target.files?.[0]);
+                event.target.value = "";
+              }}
+            />
+          </label>
         </div>
       </div>
       <Footer stepLabel="Step 1 of 3" action="Continue" busy={busy} />
@@ -639,26 +823,138 @@ function CompanyProfile({ companyName, companyNumber, companySize, sector, phone
   );
 }
 
-function Workspace({ workspaceName, workspaceSlug, region, period, busy, errors, onWorkspaceName, onWorkspaceSlug, onRegion, onPeriod, onBack }: { workspaceName: string; workspaceSlug: string; region: string; period: string; busy: boolean; errors: FieldErrors; onWorkspaceName: (value: string) => void; onWorkspaceSlug: (value: string) => void; onRegion: (value: string) => void; onPeriod: (value: string) => void; onBack: () => void }) {
+function Workspace({
+  workspaceName,
+  workspaceSlug,
+  region,
+  period,
+  busy,
+  errors,
+  onWorkspaceName,
+  onWorkspaceSlug,
+  onRegion,
+  onPeriod,
+  onBack,
+}: {
+  workspaceName: string;
+  workspaceSlug: string;
+  region: string;
+  period: string;
+  busy: boolean;
+  errors: FieldErrors;
+  onWorkspaceName: (value: string) => void;
+  onWorkspaceSlug: (value: string) => void;
+  onRegion: (value: string) => void;
+  onPeriod: (value: string) => void;
+  onBack: () => void;
+}) {
   return (
     <>
-      <div className={styles.cardHeader}><h1>Create your workspace</h1><p><span className={styles.desktopOnlyCopy}>A workspace holds your sites, contracts, evidence and reports. One workspace per company.</span><span className={styles.mobileOnlyCopy}>One private workspace per company.</span></p></div>
+      <div className={styles.cardHeader}>
+        <h1>Create your workspace</h1>
+        <p>
+          <span className={styles.desktopOnlyCopy}>
+            A workspace holds your sites, contracts, evidence and reports. One workspace per company.
+          </span>
+          <span className={styles.mobileOnlyCopy}>One private workspace per company.</span>
+        </p>
+      </div>
       <div className={styles.formBody}>
-        <Field label="Workspace name" id="workspace-name" value={workspaceName} onChange={onWorkspaceName} error={errors["workspace-name"]} />
-        <Field label="Workspace address" id="workspace-address" value={workspaceSlug} onChange={onWorkspaceSlug} error={errors["workspace-address"]} note={`Your team signs in at ${workspaceSlug || "workspace"}.purehive.app`} mobileNote={`${workspaceSlug || "workspace"}.purehive.app`} />
-        <SelectField label="Data storage region" id="storage-region" value={region} onChange={onRegion} options={["United Kingdom (London)", "European Union (Dublin)"].map((option) => ({ label: option, value: option }))} />
-        <div className={styles.periodField}><span>Default reporting period</span><div className={styles.periodOptions}>{["Weekly", "Monthly", "Custom"].map((option) => <button key={option} className={`${styles.periodButton} ${period === option ? styles.periodSelected : ""}`} type="button" onClick={() => onPeriod(option)}>{option}</button>)}</div></div>
-        <div className={styles.privacyNote}><span className={styles.privacyIcon}><Icon name="shield" size={18} /></span><div><strong>Your workspace is private</strong><p>Only people you invite can see its sites, contracts and evidence. Other companies on PureHive can never access your records.</p></div></div>
+        <Field
+          label="Workspace name"
+          id="workspace-name"
+          value={workspaceName}
+          onChange={onWorkspaceName}
+          error={errors["workspace-name"]}
+        />
+        <Field
+          label="Workspace address"
+          id="workspace-address"
+          value={workspaceSlug}
+          onChange={onWorkspaceSlug}
+          error={errors["workspace-address"]}
+          note={`Your team signs in at ${workspaceSlug || "workspace"}.purehive.app`}
+          mobileNote={`${workspaceSlug || "workspace"}.purehive.app`}
+        />
+        <SelectField
+          label="Data storage region"
+          id="storage-region"
+          value={region}
+          onChange={onRegion}
+          options={["United Kingdom (London)", "European Union (Dublin)"].map((option) => ({ label: option, value: option }))}
+        />
+        <div className={styles.periodField}>
+          <span>Default reporting period</span>
+          <div className={styles.periodOptions}>
+            {["Weekly", "Monthly", "Custom"].map((option) => (
+              <button
+                key={option}
+                className={`${styles.periodButton} ${period === option ? styles.periodSelected : ""}`}
+                type="button"
+                onClick={() => onPeriod(option)}
+              >
+                {option}
+              </button>
+            ))}
+          </div>
+        </div>
+        <div className={styles.privacyNote}>
+          <span className={styles.privacyIcon}>
+            <Icon name="shield" size={18} />
+          </span>
+          <div>
+            <strong>Your workspace is private</strong>
+            <p>
+              Only people you invite can see its sites, contracts and evidence. Other companies on PureHive can never access your records.
+            </p>
+          </div>
+        </div>
       </div>
       <Footer stepLabel="Step 2 of 3" action="Create workspace" busy={busy} onBack={onBack} />
     </>
   );
 }
 
-function InviteTeam({ invites, busy, errors, inviteCount, onInvite, onAdd, onRemove, onSkip, newInviteEmail, newInviteRole, onNewInviteEmail, onNewInviteRole, onAddMobile }: { invites: { id: number; email: string; role: string }[]; busy: boolean; errors: FieldErrors; inviteCount: number; onInvite: (id: number, field: "email" | "role", value: string) => void; onAdd: () => void; onRemove: (id: number) => void; onSkip: () => void; newInviteEmail: string; newInviteRole: string; onNewInviteEmail: (value: string) => void; onNewInviteRole: (value: string) => void; onAddMobile: () => void }) {
+function InviteTeam({
+  invites,
+  busy,
+  errors,
+  inviteCount,
+  onInvite,
+  onAdd,
+  onRemove,
+  onSkip,
+  newInviteEmail,
+  newInviteRole,
+  onNewInviteEmail,
+  onNewInviteRole,
+  onAddMobile,
+}: {
+  invites: { id: number; email: string; role: string }[];
+  busy: boolean;
+  errors: FieldErrors;
+  inviteCount: number;
+  onInvite: (id: number, field: "email" | "role", value: string) => void;
+  onAdd: () => void;
+  onRemove: (id: number) => void;
+  onSkip: () => void;
+  newInviteEmail: string;
+  newInviteRole: string;
+  onNewInviteEmail: (value: string) => void;
+  onNewInviteRole: (value: string) => void;
+  onAddMobile: () => void;
+}) {
   return (
     <>
-      <div className={styles.cardHeader}><h1>Invite your team</h1><p><span className={styles.desktopOnlyCopy}>Operatives get a text-friendly invite link to set up their account. You can add more people any time.</span><span className={styles.mobileOnlyCopy}>Operatives get a text-friendly link to set up the app.</span></p></div>
+      <div className={styles.cardHeader}>
+        <h1>Invite your team</h1>
+        <p>
+          <span className={styles.desktopOnlyCopy}>
+            Operatives get a text-friendly invite link to set up their account. You can add more people any time.
+          </span>
+          <span className={styles.mobileOnlyCopy}>Operatives get a text-friendly link to set up the app.</span>
+        </p>
+      </div>
       <div className={styles.formBody}>
         <div className={styles.roleGuide}>
           <RoleCard icon="shield" title="Admin" copy="Manages company, sites, contracts, users and reports." />
@@ -666,65 +962,258 @@ function InviteTeam({ invites, busy, errors, inviteCount, onInvite, onAdd, onRem
           <RoleCard icon="camera" title="Operative" copy="Records work and uploads evidence from their phone." />
         </div>
         <div className={styles.invites}>
-          {invites.map((invite) => <div className={styles.inviteRow} key={invite.id}>
-            <label className={`${styles.field} ${styles.emailField}`} htmlFor={`invite-email-${invite.id}`}><span>Email</span><input className={errors[`invite-email-${invite.id}`] ? styles.inputInvalid : undefined} id={`invite-email-${invite.id}`} type="email" value={invite.email} placeholder="name@company.co.uk" aria-invalid={errors[`invite-email-${invite.id}`] ? true : undefined} aria-describedby={errors[`invite-email-${invite.id}`] ? `invite-email-${invite.id}-error` : undefined} onChange={(event) => onInvite(invite.id, "email", event.target.value)} /><FieldError id={`invite-email-${invite.id}`} error={errors[`invite-email-${invite.id}`]} /></label>
-            <SelectField label="Role" id={`invite-role-${invite.id}`} value={invite.role} error={errors[`invite-role-${invite.id}`]} onChange={(value) => onInvite(invite.id, "role", value)} options={[{ label: "Select role", value: "" }, { label: "Admin", value: "Admin" }, { label: "Supervisor", value: "Supervisor" }, { label: "Operative", value: "Operative" }]} />
-            <button className={styles.removeButton} type="button" onClick={() => onRemove(invite.id)} aria-label="Remove invite"><Icon name="x" size={18} /></button>
-          </div>)}
-        </div>
-        <button className={styles.addButton} type="button" onClick={onAdd}><Icon name="plus" size={17} />Add another person</button>
-        <div className={styles.mobileInviteList}>
-          {invites.filter((invite) => invite.email.trim()).map((invite) => {
-            const initials = invite.email.split("@")[0].split(/[._-]/).filter(Boolean).map((part) => part[0]).join("").slice(0, 2).toUpperCase();
-            return <div className={styles.mobileInviteRow} key={`mobile-${invite.id}`}>
-              <span className={styles.mobileInviteAvatar}>{initials}</span>
-              <span className={styles.mobileInviteCopy}><strong>{invite.email}</strong><small>{invite.role || "Select role"}</small></span>
-              <button className={styles.mobileInviteRemove} type="button" aria-label={`Remove ${invite.email}`} onClick={() => onRemove(invite.id)}><Icon name="x" size={18} /></button>
-            </div>;
-          })}
-          <div className={styles.mobileInviteComposer}>
-            <label className={styles.field} htmlFor="mobile-invite-email"><span>Email</span><input id="mobile-invite-email" type="email" value={newInviteEmail} placeholder="name@company.co.uk" onChange={(event) => onNewInviteEmail(event.target.value)} /></label>
-            <div className={styles.mobileRoleOptions} role="group" aria-label="Invite role">
-              {["Admin", "Supervisor", "Operative"].map((role) => <button className={newInviteRole === role ? styles.mobileRoleSelected : ""} key={role} type="button" onClick={() => onNewInviteRole(role)}>{role}</button>)}
+          {invites.map((invite) => (
+            <div className={styles.inviteRow} key={invite.id}>
+              <label className={`${styles.field} ${styles.emailField}`} htmlFor={`invite-email-${invite.id}`}>
+                <span>Email</span>
+                <input
+                  className={errors[`invite-email-${invite.id}`] ? styles.inputInvalid : undefined}
+                  id={`invite-email-${invite.id}`}
+                  type="email"
+                  value={invite.email}
+                  placeholder="name@company.co.uk"
+                  aria-invalid={errors[`invite-email-${invite.id}`] ? true : undefined}
+                  aria-describedby={errors[`invite-email-${invite.id}`] ? `invite-email-${invite.id}-error` : undefined}
+                  onChange={(event) => onInvite(invite.id, "email", event.target.value)}
+                />
+                <FieldError id={`invite-email-${invite.id}`} error={errors[`invite-email-${invite.id}`]} />
+              </label>
+              <SelectField
+                label="Role"
+                id={`invite-role-${invite.id}`}
+                value={invite.role}
+                error={errors[`invite-role-${invite.id}`]}
+                onChange={(value) => onInvite(invite.id, "role", value)}
+                options={[
+                  { label: "Select role", value: "" },
+                  { label: "Admin", value: "Admin" },
+                  { label: "Supervisor", value: "Supervisor" },
+                  { label: "Operative", value: "Operative" },
+                ]}
+              />
+              <button className={styles.removeButton} type="button" onClick={() => onRemove(invite.id)} aria-label="Remove invite">
+                <Icon name="x" size={18} />
+              </button>
             </div>
-            <button className={styles.mobileAddInvite} type="button" onClick={onAddMobile}><Icon name="plus" size={17} />Add to list</button>
+          ))}
+        </div>
+        <button className={styles.addButton} type="button" onClick={onAdd}>
+          <Icon name="plus" size={17} />
+          Add another person
+        </button>
+        <div className={styles.mobileInviteList}>
+          {invites
+            .filter((invite) => invite.email.trim())
+            .map((invite) => {
+              const initials = invite.email
+                .split("@")[0]
+                .split(/[._-]/)
+                .filter(Boolean)
+                .map((part) => part[0])
+                .join("")
+                .slice(0, 2)
+                .toUpperCase();
+              return (
+                <div className={styles.mobileInviteRow} key={`mobile-${invite.id}`}>
+                  <span className={styles.mobileInviteAvatar}>{initials}</span>
+                  <span className={styles.mobileInviteCopy}>
+                    <strong>{invite.email}</strong>
+                    <small>{invite.role || "Select role"}</small>
+                  </span>
+                  <button
+                    className={styles.mobileInviteRemove}
+                    type="button"
+                    aria-label={`Remove ${invite.email}`}
+                    onClick={() => onRemove(invite.id)}
+                  >
+                    <Icon name="x" size={18} />
+                  </button>
+                </div>
+              );
+            })}
+          <div className={styles.mobileInviteComposer}>
+            <label className={styles.field} htmlFor="mobile-invite-email">
+              <span>Email</span>
+              <input
+                id="mobile-invite-email"
+                type="email"
+                value={newInviteEmail}
+                placeholder="name@company.co.uk"
+                onChange={(event) => onNewInviteEmail(event.target.value)}
+              />
+            </label>
+            <div className={styles.mobileRoleOptions} role="group" aria-label="Invite role">
+              {["Admin", "Supervisor", "Operative"].map((role) => (
+                <button
+                  className={newInviteRole === role ? styles.mobileRoleSelected : ""}
+                  key={role}
+                  type="button"
+                  onClick={() => onNewInviteRole(role)}
+                >
+                  {role}
+                </button>
+              ))}
+            </div>
+            <button className={styles.mobileAddInvite} type="button" onClick={onAddMobile}>
+              <Icon name="plus" size={17} />
+              Add to list
+            </button>
           </div>
         </div>
       </div>
-      <Footer action={`Send ${inviteCount} invite${inviteCount === 1 ? "" : "s"}`} secondaryAction="Skip for now" busy={busy} onSecondary={onSkip} />
+      <Footer
+        action={`Send ${inviteCount} invite${inviteCount === 1 ? "" : "s"}`}
+        secondaryAction="Skip for now"
+        busy={busy}
+        onSecondary={onSkip}
+      />
     </>
   );
 }
 
 function RoleCard({ icon, title, copy }: { icon: IconName; title: string; copy: string }) {
-  return <div className={styles.roleCard}><span className={styles.roleIcon}><Icon name={icon} size={18} /></span><strong>{title}</strong><p>{copy}</p></div>;
+  return (
+    <div className={styles.roleCard}>
+      <span className={styles.roleIcon}>
+        <Icon name={icon} size={18} />
+      </span>
+      <strong>{title}</strong>
+      <p>{copy}</p>
+    </div>
+  );
 }
 
-function Footer({ stepLabel, action, busy = false, onBack, secondaryAction, onSecondary }: { stepLabel?: string; action: string; busy?: boolean; onBack?: () => void; secondaryAction?: string; onSecondary?: () => void }) {
-  const secondaryButton = secondaryAction ? <button className={styles.skipButton} type="button" disabled={busy} onClick={onSecondary}>{secondaryAction}</button> : null;
+function Footer({
+  stepLabel,
+  action,
+  busy = false,
+  onBack,
+  secondaryAction,
+  onSecondary,
+}: {
+  stepLabel?: string;
+  action: string;
+  busy?: boolean;
+  onBack?: () => void;
+  secondaryAction?: string;
+  onSecondary?: () => void;
+}) {
+  const secondaryButton = secondaryAction ? (
+    <button className={styles.skipButton} type="button" disabled={busy} onClick={onSecondary}>
+      {secondaryAction}
+    </button>
+  ) : null;
 
-  return <><div className={styles.divider} /><div className={styles.cardFooter}>{stepLabel ? <span>{stepLabel}</span> : secondaryButton}<div className={styles.footerActions}>{onBack ? <button className={styles.backButton} type="button" disabled={busy} onClick={onBack}>Back</button> : null}{stepLabel ? secondaryButton : null}<button className={styles.primaryButton} type="submit" disabled={busy} aria-busy={busy}>{action}{busy ? <span className={styles.buttonSpinner} aria-hidden="true" /> : <Icon name="arrow-right" size={18} />}</button></div></div></>;
+  return (
+    <>
+      <div className={styles.divider} />
+      <div className={styles.cardFooter}>
+        {stepLabel ? <span>{stepLabel}</span> : secondaryButton}
+        <div className={styles.footerActions}>
+          {onBack ? (
+            <button className={styles.backButton} type="button" disabled={busy} onClick={onBack}>
+              Back
+            </button>
+          ) : null}
+          {stepLabel ? secondaryButton : null}
+          <button className={styles.primaryButton} type="submit" disabled={busy} aria-busy={busy}>
+            {action}
+            {busy ? <span className={styles.buttonSpinner} aria-hidden="true" /> : <Icon name="arrow-right" size={18} />}
+          </button>
+        </div>
+      </div>
+    </>
+  );
 }
 
 function ReadyScreen({ company_name, invite_count }: { company_name: string; invite_count: number }) {
-  return <section className={styles.readyScreen} aria-labelledby="ready-title">
-    <div className={styles.readyIcon}><Icon name="check" size={34} strokeWidth={2.2} /></div>
-    <div className={styles.readyHeader}><h1 id="ready-title">{company_name} is ready</h1><p>Three quick steps and your team can start capturing evidence.</p></div>
-    <div className={styles.checklist}>
-      <ReadyItem icon="users" title="Invite your team" copy={invite_count ? `${invite_count} ${invite_count === 1 ? "person" : "people"} invited by email` : "Add people any time from Team & roles"} done={invite_count > 0} />
-      <ReadyItem icon="building" title="Add your first site" mobileTitle="Add your first site" copy="Buildings or locations you clean" mobileCopy="Buildings you clean" />
-      <ReadyItem icon="contract" title="Add a contract and its requirements" mobileTitle="Add a contract" copy="e.g. Daily washroom inspection" mobileCopy="And its requirements" />
-    </div>
-    <Link className={styles.dashboardButton} href="/admin/dashboard">Go to dashboard<Icon name="arrow-right" size={18} /></Link>
-  </section>;
+  return (
+    <section className={styles.readyScreen} aria-labelledby="ready-title">
+      <div className={styles.readyIcon}>
+        <Icon name="check" size={34} strokeWidth={2.2} />
+      </div>
+      <div className={styles.readyHeader}>
+        <h1 id="ready-title">{company_name} is ready</h1>
+        <p>Three quick steps and your team can start capturing evidence.</p>
+      </div>
+      <div className={styles.checklist}>
+        <ReadyItem
+          icon="users"
+          title="Invite your team"
+          copy={
+            invite_count
+              ? `${invite_count} ${invite_count === 1 ? "person" : "people"} invited by email`
+              : "Add people any time from Team & roles"
+          }
+          done={invite_count > 0}
+        />
+        <ReadyItem
+          icon="building"
+          title="Add your first site"
+          mobileTitle="Add your first site"
+          copy="Buildings or locations you clean"
+          mobileCopy="Buildings you clean"
+        />
+        <ReadyItem
+          icon="contract"
+          title="Add a contract and its requirements"
+          mobileTitle="Add a contract"
+          copy="e.g. Daily washroom inspection"
+          mobileCopy="And its requirements"
+        />
+      </div>
+      <Link className={styles.dashboardButton} href="/admin/dashboard">
+        Go to dashboard
+        <Icon name="arrow-right" size={18} />
+      </Link>
+    </section>
+  );
 }
 
 function Celebration() {
-  return <div className={styles.celebration} aria-hidden="true">
-    {Array.from({ length: 24 }, (_, index) => <span className={styles.celebrationPiece} key={index} />)}
-  </div>;
+  return (
+    <div className={styles.celebration} aria-hidden="true">
+      {Array.from({ length: 24 }, (_, index) => (
+        <span className={styles.celebrationPiece} key={index} />
+      ))}
+    </div>
+  );
 }
 
-function ReadyItem({ icon, title, mobileTitle, copy, mobileCopy, done = false }: { icon: IconName; title: string; mobileTitle?: string; copy: string; mobileCopy?: string; done?: boolean }) {
-  return <div className={styles.readyItem}><span className={`${styles.readyItemIcon} ${done ? styles.readyItemDone : ""}`}><Icon name={icon} size={20} /></span><span className={styles.readyItemCopy}><strong className={styles.desktopReadyCopy}>{title}</strong><strong className={styles.mobileReadyCopy}>{mobileTitle ?? title}</strong><small className={styles.desktopReadyCopy}>{copy}</small><small className={styles.mobileReadyCopy}>{mobileCopy ?? copy}</small></span>{done ? <span className={styles.doneBadge}><span />Done</span> : <Icon name="chevron-right" size={20} />}</div>;
+function ReadyItem({
+  icon,
+  title,
+  mobileTitle,
+  copy,
+  mobileCopy,
+  done = false,
+}: {
+  icon: IconName;
+  title: string;
+  mobileTitle?: string;
+  copy: string;
+  mobileCopy?: string;
+  done?: boolean;
+}) {
+  return (
+    <div className={styles.readyItem}>
+      <span className={`${styles.readyItemIcon} ${done ? styles.readyItemDone : ""}`}>
+        <Icon name={icon} size={20} />
+      </span>
+      <span className={styles.readyItemCopy}>
+        <strong className={styles.desktopReadyCopy}>{title}</strong>
+        <strong className={styles.mobileReadyCopy}>{mobileTitle ?? title}</strong>
+        <small className={styles.desktopReadyCopy}>{copy}</small>
+        <small className={styles.mobileReadyCopy}>{mobileCopy ?? copy}</small>
+      </span>
+      {done ? (
+        <span className={styles.doneBadge}>
+          <span />
+          Done
+        </span>
+      ) : (
+        <Icon name="chevron-right" size={20} />
+      )}
+    </div>
+  );
 }

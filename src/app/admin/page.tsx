@@ -3,18 +3,13 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
-import {
-  AdminUnauthorizedError,
-  adminTokenStorageKey,
-  fetchWaitlistSubmissions,
-  loginAdmin,
-  type WaitlistSubmission,
-} from "@/lib/api";
+import { AdminUnauthorizedError, adminTokenStorageKey, fetchWaitlistSubmissions, loginAdmin, type WaitlistSubmission } from "@/lib/api";
 import styles from "./page.module.css";
 import { EmptyBasket } from "@/components/EmptyBasket";
 import { Pagination } from "@/components/Pagination";
 import { usePagination } from "@/lib/use_pagination";
 import { fmt_count } from "@/lib/format";
+import { run_in_background } from "@/lib/background";
 
 type DashboardStatus = "loading" | "ready" | "error" | "unauthorized";
 type AdminSection = "overview" | "waitlist" | "reports";
@@ -161,7 +156,7 @@ export default function AdminPage() {
     }
 
     tokenRef.current = storedToken;
-    const loadTimer = window.setTimeout(() => void loadSubmissions(storedToken), 0);
+    const loadTimer = window.setTimeout(() => run_in_background(loadSubmissions(storedToken)), 0);
 
     return () => window.clearTimeout(loadTimer);
   }, [loadSubmissions]);
@@ -243,7 +238,11 @@ export default function AdminPage() {
       return (
         <tr>
           <td className={styles.emptyCell} colSpan={6}>
-            <EmptyBasket compact title={submissions.length === 0 ? "No applications yet" : "No applications match"} copy={submissions.length === 0 ? "Founding Partner applications will appear here." : "Try a different search."} />
+            <EmptyBasket
+              compact
+              title={submissions.length === 0 ? "No applications yet" : "No applications match"}
+              copy={submissions.length === 0 ? "Founding Partner applications will appear here." : "Try a different search."}
+            />
           </td>
         </tr>
       );
@@ -253,11 +252,7 @@ export default function AdminPage() {
       const expanded = expandedId === row.id;
 
       return [
-        <tr
-          className={expanded ? styles.rowExpanded : undefined}
-          key={row.id}
-          onClick={() => setExpandedId(expanded ? null : row.id)}
-        >
+        <tr className={expanded ? styles.rowExpanded : undefined} key={row.id} onClick={() => setExpandedId(expanded ? null : row.id)}>
           <td className={styles.contactCell}>
             <strong className={styles.contactName}>{row.name}</strong>
             <div className={styles.contactSub}>
@@ -320,7 +315,12 @@ export default function AdminPage() {
   if (status === "unauthorized") {
     return (
       <main className={`${styles.page} ${styles.authPage}`}>
-        <form className={styles.unlockCard} onSubmit={handleLogin}>
+        <form
+          className={styles.unlockCard}
+          onSubmit={(event) => {
+            run_in_background(handleLogin(event));
+          }}
+        >
           <Link className={styles.authLogo} href="/" aria-label="PureHive ESG home">
             <img src="/assets/purehive-logo.svg" alt="PureHive ESG" />
           </Link>
@@ -377,7 +377,9 @@ export default function AdminPage() {
             href="#overview"
             onClick={() => setActiveSection("overview")}
           >
-            <span className={styles.navIcon} aria-hidden="true">⌘</span>
+            <span className={styles.navIcon} aria-hidden="true">
+              ⌘
+            </span>
             Overview
           </a>
           <a
@@ -386,7 +388,9 @@ export default function AdminPage() {
             href="#submissions"
             onClick={() => setActiveSection("waitlist")}
           >
-            <span className={styles.navIcon} aria-hidden="true">◌</span>
+            <span className={styles.navIcon} aria-hidden="true">
+              ◌
+            </span>
             Applications
             <span className={styles.navCount}>{fmt_count(stats.total)}</span>
           </a>
@@ -396,14 +400,18 @@ export default function AdminPage() {
             href="#reports"
             onClick={() => setActiveSection("reports")}
           >
-            <span className={styles.navIcon} aria-hidden="true">↗</span>
+            <span className={styles.navIcon} aria-hidden="true">
+              ↗
+            </span>
             Reports
           </a>
         </nav>
 
         <div className={styles.sidebarFooter}>
           <div className={styles.supportCard}>
-            <span className={styles.supportMark} aria-hidden="true">?</span>
+            <span className={styles.supportMark} aria-hidden="true">
+              ?
+            </span>
             <div>
               <strong>Need a hand?</strong>
               <span>Your workspace is up to date.</span>
@@ -425,15 +433,23 @@ export default function AdminPage() {
           <div className={styles.adminIdentity}>
             <span className={styles.statusDot} aria-hidden="true" />
             <span>System online</span>
-            <span className={styles.avatar} aria-hidden="true">PH</span>
+            <span className={styles.avatar} aria-hidden="true">
+              PH
+            </span>
           </div>
         </header>
 
         <section className={styles.intro} aria-labelledby="dashboard-title" id="overview">
           <div>
             <p className={styles.eyebrow}>Audience intelligence</p>
-            <h1 id="dashboard-title">Your Founding Partner<br />applications.</h1>
-            <p className={styles.introCopy}>A focused view of the people and organisations interested in building better evidence with PureHive.</p>
+            <h1 id="dashboard-title">
+              Your Founding Partner
+              <br />
+              applications.
+            </h1>
+            <p className={styles.introCopy}>
+              A focused view of the people and organisations interested in building better evidence with PureHive.
+            </p>
           </div>
           <div className={styles.introAccent} aria-hidden="true">
             <span />
@@ -446,7 +462,9 @@ export default function AdminPage() {
           <article className={`${styles.statCard} ${styles.primaryStat}`}>
             <div className={styles.statTopline}>
               <p>Total audience</p>
-              <span className={styles.statGlyph} aria-hidden="true">✦</span>
+              <span className={styles.statGlyph} aria-hidden="true">
+                ✦
+              </span>
             </div>
             <strong>{fmt_count(stats.total)}</strong>
             <span className={styles.statNote}>All submissions received</span>
@@ -454,7 +472,9 @@ export default function AdminPage() {
           <article className={styles.statCard}>
             <div className={styles.statTopline}>
               <p>New this week</p>
-              <span className={styles.statGlyph} aria-hidden="true">↗</span>
+              <span className={styles.statGlyph} aria-hidden="true">
+                ↗
+              </span>
             </div>
             <strong>{stats.thisWeek}</strong>
             <span className={styles.statNote}>Past seven days</span>
@@ -462,7 +482,9 @@ export default function AdminPage() {
           <article className={styles.statCard}>
             <div className={styles.statTopline}>
               <p>Public sector</p>
-              <span className={styles.statGlyph} aria-hidden="true">⌂</span>
+              <span className={styles.statGlyph} aria-hidden="true">
+                ⌂
+              </span>
             </div>
             <strong>{stats.publicSector}</strong>
             <span className={styles.statNote}>Active public interest</span>
@@ -470,7 +492,9 @@ export default function AdminPage() {
           <article className={styles.statCard}>
             <div className={styles.statTopline}>
               <p>Pilot interest</p>
-              <span className={styles.statGlyph} aria-hidden="true">◎</span>
+              <span className={styles.statGlyph} aria-hidden="true">
+                ◎
+              </span>
             </div>
             <strong>{stats.pilots}</strong>
             <span className={styles.statNote}>Asked to join a pilot</span>
@@ -483,12 +507,16 @@ export default function AdminPage() {
               <p className={styles.eyebrow}>Live submissions</p>
               <h2 id="submissions-title">People waiting to hear from us.</h2>
             </div>
-            <span className={styles.livePill}><span aria-hidden="true" /> Live data</span>
+            <span className={styles.livePill}>
+              <span aria-hidden="true" /> Live data
+            </span>
           </div>
 
           <section className={styles.toolbar}>
             <label className={styles.search}>
-              <span className={styles.searchIcon} aria-hidden="true">⌕</span>
+              <span className={styles.searchIcon} aria-hidden="true">
+                ⌕
+              </span>
               <span className={styles.srOnly}>Search submissions</span>
               <input
                 onChange={(event) => handleSearch(event.target.value)}
@@ -498,7 +526,7 @@ export default function AdminPage() {
               />
             </label>
             <div className={styles.actions}>
-              <button className={styles.secondaryAction} onClick={() => void loadSubmissions(tokenRef.current)} type="button">
+              <button className={styles.secondaryAction} onClick={() => run_in_background(loadSubmissions(tokenRef.current))} type="button">
                 <span aria-hidden="true">↻</span> Refresh
               </button>
               <button className={styles.exportAction} disabled={filtered.length === 0} onClick={handleExport} type="button">
@@ -519,7 +547,9 @@ export default function AdminPage() {
             <>
               <div className={styles.tableWrap}>
                 <div className={styles.tableMeta}>
-                  <span>{fmt_count(filtered.length)} {filtered.length === 1 ? "contact" : "contacts"}</span>
+                  <span>
+                    {fmt_count(filtered.length)} {filtered.length === 1 ? "contact" : "contacts"}
+                  </span>
                   <span>Click a row to see the full profile</span>
                 </div>
                 <table className={styles.table}>

@@ -76,11 +76,13 @@ export const log_in = createAsyncThunk<LoginOutcome, LoginInput, { rejectValue: 
     try {
       const result = await api_request<LoginResult>("/api/auth/login", { method: "POST", body: input });
       if (result.status === "email_verification_required") {
-        dispatch(email_verification_pending({
-          verification_token: result.verification_token,
-          email: result.email,
-          first_name: result.first_name,
-        }));
+        dispatch(
+          email_verification_pending({
+            verification_token: result.verification_token,
+            email: result.email,
+            first_name: result.first_name,
+          }),
+        );
         return "email_verification_required";
       }
       if (result.status === "authenticator_setup_required") {
@@ -195,7 +197,7 @@ export const confirm_authenticator = createAsyncThunk<AuthUser, string, { state:
   },
 );
 
-export const log_out = createAsyncThunk("auth/log_out", async () => {
+export const log_out = createAsyncThunk("auth/log_out", () => {
   clear_stored_token();
 });
 

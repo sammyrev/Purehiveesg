@@ -8,6 +8,7 @@ import { role_labels } from "@/lib/team_roles";
 import styles from "../signup/page.module.css";
 import invite_styles from "../supervisor/page.module.css";
 import { useInvite } from "./useInvite";
+import { on_submit } from "@/lib/background";
 
 const role_copy = {
   admin: { title: "Join as an admin", copy: "You'll help manage the company, sites, contracts, users and reports." },
@@ -45,7 +46,7 @@ export default function AcceptInvitePage() {
             </div>
           </div>
         ) : state.status === "ready" ? (
-          <form className={styles.form} onSubmit={handleSubmit}>
+          <form className={styles.form} onSubmit={on_submit(handleSubmit)}>
             <section className={invite_styles.inviteCard} aria-label="Workspace invitation">
               <div className={invite_styles.inviteIdentity}>
                 <span className={invite_styles.inviteCopy}>
@@ -76,13 +77,31 @@ export default function AcceptInvitePage() {
 
               <label className={styles.field} htmlFor="invite-password">
                 <span>Create password</span>
-                <input id="invite-password" name="password" type={showPasswords ? "text" : "password"} placeholder="Enter password" minLength={8} autoComplete="new-password" required onChange={() => setFormMessage("")} />
+                <input
+                  id="invite-password"
+                  name="password"
+                  type={showPasswords ? "text" : "password"}
+                  placeholder="Enter password"
+                  minLength={8}
+                  autoComplete="new-password"
+                  required
+                  onChange={() => setFormMessage("")}
+                />
                 <small>At least 8 characters, with a number</small>
               </label>
 
               <label className={styles.field} htmlFor="invite-confirm-password">
                 <span>Confirm password</span>
-                <input id="invite-confirm-password" name="confirmation" type={showPasswords ? "text" : "password"} placeholder="Confirm password" minLength={8} autoComplete="new-password" required onChange={() => setFormMessage("")} />
+                <input
+                  id="invite-confirm-password"
+                  name="confirmation"
+                  type={showPasswords ? "text" : "password"}
+                  placeholder="Confirm password"
+                  minLength={8}
+                  autoComplete="new-password"
+                  required
+                  onChange={() => setFormMessage("")}
+                />
               </label>
 
               <button className={styles.showPasswordsButton} type="button" onClick={() => setShowPasswords((current) => !current)}>
@@ -92,7 +111,16 @@ export default function AcceptInvitePage() {
 
             <label className={styles.termsRow} htmlFor="invite-terms">
               <span className={styles.checkbox}>
-                <input id="invite-terms" name="terms" type="checkbox" checked={agreed} onChange={(event) => { setAgreed(event.target.checked); setFormMessage(""); }} />
+                <input
+                  id="invite-terms"
+                  name="terms"
+                  type="checkbox"
+                  checked={agreed}
+                  onChange={(event) => {
+                    setAgreed(event.target.checked);
+                    setFormMessage("");
+                  }}
+                />
                 <span className={styles.checkboxVisual} aria-hidden="true">
                   <img src="/assets/signup/check.svg" alt="" />
                 </span>
@@ -104,7 +132,11 @@ export default function AcceptInvitePage() {
               {is_submitting ? "Creating account…" : "Secure account"}
             </button>
 
-            {formMessage ? <p className={styles.formMessage} role="alert">{formMessage}</p> : null}
+            {formMessage ? (
+              <p className={styles.formMessage} role="alert">
+                {formMessage}
+              </p>
+            ) : null}
           </form>
         ) : null}
       </main>
