@@ -1,0 +1,56 @@
+.picker { display: flex; flex-direction: column; gap: 14px; }
+.formGroup { display: flex; min-width: 0; flex-direction: column; gap: 6px; }
+.label { color: #120048; font-size: 14px; font-weight: 500; line-height: 18px; }
+.searchWrap { position: relative; }
+.field { width: 100%; height: 44px; padding: 0 14px; border: 1px solid #cfccda; border-radius: 10px; background: #fff; color: #120048; font-family: inherit; font-size: 14px; line-height: 20px; outline: 0; }
+.field:focus { border-color: #407bff; outline: 2px solid rgb(64 123 255 / 18%); }
+.results { position: absolute; z-index: 30; top: calc(100% + 6px); right: 0; left: 0; display: flex; max-height: 280px; flex-direction: column; gap: 2px; overflow-y: auto; padding: 6px; border: 1px solid #cfccda; border-radius: 10px; background: #fff; box-shadow: 0 14px 28px -10px rgb(18 0 71 / 24%); }
+.result { display: flex; align-items: flex-start; gap: 10px; padding: 9px 10px; border: 0; border-radius: 7px; background: transparent; color: #120048; cursor: pointer; font-family: inherit; font-size: 14px; line-height: 20px; text-align: left; }
+.result img { flex: 0 0 auto; margin-top: 2px; }
+.result:hover, .result:focus-visible { background: #eff4ff; outline: 0; }
+.note { margin: 0; padding: 10px; color: #6b6780; font-size: 13px; line-height: 18px; }
+.confirm { display: flex; flex-direction: column; gap: 10px; }
+.mapFrame { position: relative; width: 100%; overflow: hidden; border: 1px solid #cfccda; border-radius: 12px; background: #f1ede8; }
+.mapFrame:fullscreen { border: 0; border-radius: 0; }
+.mapFrameFull { position: fixed; z-index: 2000; inset: 0; border: 0; border-radius: 0; }
+.map { width: 100%; height: 260px; }
+.mapFrame:fullscreen .map, .mapFrameFull .map { height: 100%; }
+.viewSwitch { position: absolute; z-index: 1100; top: 10px; left: 56px; display: inline-flex; overflow: hidden; border-radius: 8px; background: #fff; box-shadow: 0 1px 6px rgb(18 0 71 / 28%); }
+.viewSwitch button { height: 32px; padding: 0 12px; border: 0; background: #fff; color: #120048; cursor: pointer; font-family: inherit; font-size: 13px; font-weight: 500; }
+.viewSwitch button[aria-pressed="true"] { background: #407bff; color: #fff; }
+.fullscreenButton { position: absolute; z-index: 1100; top: 10px; right: 10px; display: grid; min-width: 32px; height: 32px; padding: 0 8px; place-items: center; border: 0; border-radius: 8px; background: #fff; box-shadow: 0 1px 6px rgb(18 0 71 / 28%); color: #120048; cursor: pointer; font-family: inherit; font-size: 16px; font-weight: 600; }
+.mapNotice { position: absolute; z-index: 1100; right: 10px; bottom: 28px; left: 10px; margin: 0; padding: 8px 12px; border-radius: 8px; background: rgb(255 255 255 / 92%); color: #55516a; font-size: 12px; line-height: 16px; text-align: center; }
+.hint { margin: 0; color: #6b6780; font-size: 12px; line-height: 16px; }
+.confirmButton { height: 40px; border: 0; border-radius: 10px; background: #407bff; color: #fff; cursor: pointer; font-family: inherit; font-size: 14px; font-weight: 600; }
+.confirmButton:hover { background: #2f66e8; }
+.confirmed { display: flex; height: 40px; align-items: center; justify-content: space-between; padding: 0 14px; border-radius: 10px; background: #e9f8ef; color: #136c3a; font-size: 14px; }
+.confirmed button { border: 0; background: transparent; color: #2f66e8; cursor: pointer; font-family: inherit; font-size: 13px; font-weight: 600; }
+.pinWrap { background: transparent; border: 0; }
+.locationButton { display: flex; width: 100%; align-items: center; gap: 12px; padding: 10px 14px; border: 1px dashed #b9cdfb; border-radius: 12px; background: #f5f8ff; color: #120048; cursor: pointer; font-family: inherit; text-align: left; transition: background-color 0.15s, border-color 0.15s; }
+.locationButton:hover { border-color: #407bff; background: #eaf1ff; }
+.locationButton:focus-visible { outline: 2px solid #407bff; outline-offset: 2px; }
+.locationButton:disabled { cursor: progress; opacity: 0.7; }
+.locationIcon { display: grid; width: 36px; height: 36px; flex: 0 0 auto; place-items: center; border-radius: 10px; background: #fff; box-shadow: 0 0 0 1px #dbe6fd; }
+.locationIcon img { display: block; }
+.locationCopy { display: flex; min-width: 0; flex-direction: column; gap: 2px; }
+.locationCopy strong { color: #2f66e8; font-size: 14px; font-weight: 600; line-height: 18px; }
+.locationCopy small { color: #6b6780; font-size: 12px; line-height: 16px; }
+.confirmButton:disabled { background: #b9cdfb; cursor: not-allowed; }
+.details { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 16px; margin: 0; padding: 12px 14px; border: 1px solid #e4e2eb; border-radius: 12px; background: #fafafc; }
+.details div { min-width: 0; }
+.details .wide { grid-column: 1 / -1; }
+.details dt { color: #8b879a; font-size: 11px; font-weight: 600; letter-spacing: 0.04em; line-height: 14px; text-transform: uppercase; }
+.details dd { margin: 2px 0 0; overflow-wrap: anywhere; color: #120048; font-size: 13px; line-height: 18px; }
+.warning, .problem, .checking { margin: 0; padding: 10px 12px; border-radius: 10px; font-size: 13px; line-height: 18px; }
+.warning { background: #fff6e5; color: #7a4b00; }
+.problem { background: #fdeceb; color: #9b1c14; }
+.checking { background: #f3f7ff; color: #2f66e8; }
+.retry { border: 0; background: transparent; color: #2f66e8; cursor: pointer; font: inherit; font-weight: 600; text-decoration: underline; }
+.ambiguous { margin: 0; padding: 8px 10px; border-radius: 7px; background: #fff6e5; color: #7a4b00; font-size: 12px; line-height: 16px; }
+.attribution { margin: 0; padding: 6px 10px 2px; color: #8b879a; font-size: 11px; line-height: 14px; }
+.attribution a { color: #2f66e8; }
+.result span { display: flex; min-width: 0; flex: 1; flex-direction: column; }
+.result strong { font-size: 14px; font-weight: 500; line-height: 20px; }
+.result small { color: #6b6780; font-size: 12px; line-height: 16px; }
+.result em { flex: 0 0 auto; padding: 2px 6px; border-radius: 6px; background: #fff6e5; color: #7a4b00; font-size: 11px; font-style: normal; }
+@media (max-width: 560px) { .map { height: 220px; } .details { grid-template-columns: 1fr 1fr; } }

@@ -11,12 +11,15 @@ import {
   type WaitlistSubmission,
 } from "@/lib/api";
 import styles from "./page.module.css";
+import { EmptyBasket } from "@/components/EmptyBasket";
+import { Pagination } from "@/components/Pagination";
+import { usePagination } from "@/lib/use_pagination";
+import { fmt_count } from "@/lib/format";
 
 type DashboardStatus = "loading" | "ready" | "error" | "unauthorized";
 type AdminSection = "overview" | "waitlist" | "reports";
 
 const weekMs = 7 * 24 * 60 * 60 * 1000;
-const pageSize = 8;
 
 const formatDate = (value: string) => {
   const date = new Date(value);
@@ -106,7 +109,6 @@ export default function AdminPage() {
   const [status, setStatus] = useState<DashboardStatus>("unauthorized");
   const [errorMessage, setErrorMessage] = useState("");
   const [query, setQuery] = useState("");
-  const [page, setPage] = useState(1);
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
@@ -169,11 +171,8 @@ export default function AdminPage() {
     return submissions.filter((row) => matchesQuery(row, needle));
   }, [query, submissions]);
 
-  const pageCount = Math.max(1, Math.ceil(filtered.length / pageSize));
-  const currentPage = Math.min(page, pageCount);
-  const paged = filtered.slice((currentPage - 1) * pageSize, currentPage * pageSize);
-  const rangeStart = filtered.length === 0 ? 0 : (currentPage - 1) * pageSize + 1;
-  const rangeEnd = Math.min(currentPage * pageSize, filtered.length);
+  const paging = usePagination(filtered, query);
+  const paged = paging.rows;
 
   const stats = useMemo(() => {
     return {
@@ -220,12 +219,6 @@ export default function AdminPage() {
 
   const handleSearch = (value: string) => {
     setQuery(value);
-    setPage(1);
-    setExpandedId(null);
-  };
-
-  const handlePageChange = (nextPage: number) => {
-    setPage(nextPage);
     setExpandedId(null);
   };
 
@@ -250,7 +243,7 @@ export default function AdminPage() {
       return (
         <tr>
           <td className={styles.emptyCell} colSpan={6}>
-            {submissions.length === 0 ? "No Founding Partner applications yet." : "No applications match this search."}
+            <EmptyBasket compact title={submissions.length === 0 ? "No applications yet" : "No applications match"} copy={submissions.length === 0 ? "Founding Partner applications will appear here." : "Try a different search."} />
           </td>
         </tr>
       );
@@ -395,7 +388,7 @@ export default function AdminPage() {
           >
             <span className={styles.navIcon} aria-hidden="true">◌</span>
             Applications
-            <span className={styles.navCount}>{stats.total}</span>
+            <span className={styles.navCount}>{fmt_count(stats.total)}</span>
           </a>
           <a
             aria-current={activeSection === "reports" ? "page" : undefined}
@@ -455,7 +448,7 @@ export default function AdminPage() {
               <p>Total audience</p>
               <span className={styles.statGlyph} aria-hidden="true">✦</span>
             </div>
-            <strong>{stats.total}</strong>
+            <strong>{fmt_count(stats.total)}</strong>
             <span className={styles.statNote}>All submissions received</span>
           </article>
           <article className={styles.statCard}>
@@ -526,7 +519,7 @@ export default function AdminPage() {
             <>
               <div className={styles.tableWrap}>
                 <div className={styles.tableMeta}>
-                  <span>{filtered.length} {filtered.length === 1 ? "contact" : "contacts"}</span>
+                  <span>{fmt_count(filtered.length)} {filtered.length === 1 ? "contact" : "contacts"}</span>
                   <span>Click a row to see the full profile</span>
                 </div>
                 <table className={styles.table}>
@@ -544,32 +537,7 @@ export default function AdminPage() {
                   <tbody>{renderRows()}</tbody>
                 </table>
               </div>
-              <div className={styles.pagination}>
-                <p>
-                  {filtered.length === 0
-                    ? "No submissions"
-                    : `Showing ${rangeStart}–${rangeEnd} of ${filtered.length}`}
-                </p>
-                <div className={styles.pageButtons}>
-                  <button
-                    disabled={currentPage <= 1}
-                    onClick={() => handlePageChange(currentPage - 1)}
-                    type="button"
-                  >
-                    Previous
-                  </button>
-                  <span>
-                    Page {currentPage} of {pageCount}
-                  </span>
-                  <button
-                    disabled={currentPage >= pageCount}
-                    onClick={() => handlePageChange(currentPage + 1)}
-                    type="button"
-                  >
-                    Next
-                  </button>
-                </div>
-              </div>
+              <Pagination state={paging} noun="submissions" />
             </>
           ) : null}
         </section>

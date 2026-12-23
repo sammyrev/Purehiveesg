@@ -1,0 +1,35 @@
+/* Sizes here are the PDF's point sizes written as pixels, so the preview is the PDF at 1:1, then enlarged with zoom. Keep in step with report_render_service.ts. */
+.paper { width: 595px; box-sizing: border-box; margin: 0 auto; padding: 48px 48px 40px; zoom: 1.2; background: #fff; border: 1px solid #e4e2eb; box-shadow: 0 8px 30px rgb(18 0 72 / 8%); color: #3b3750; font-family: Helvetica, Arial, sans-serif; font-size: 9.5px; line-height: 1.25; }
+.paper * { box-sizing: border-box; }
+.brandStrip { display: flex; align-items: center; gap: 8px; height: 34px; border-bottom: 0.5px solid #e4e2eb; padding-bottom: 14px; }
+.mark { display: inline-flex; width: 20px; height: 20px; align-items: center; justify-content: center; border-radius: 5px; background: #407bff; color: #fff; font-size: 8px; font-weight: 700; }
+.brandStrip strong { color: #120048; font-size: 10px; }
+.kind { margin-left: auto; color: #8b879a; font-size: 9px; }
+.titleBlock { padding-top: 20px; }
+.titleBlock small { display: block; color: #8b879a; font-size: 9px; }
+.titleBlock h2 { margin: 2px 0 0; color: #120048; font-size: 22px; font-weight: 700; line-height: 1.2; }
+.contract { margin: 4px 0 0; color: #3b3750; font-size: 10.5px; }
+.meta { margin: 3px 0 0; color: #8b879a; font-size: 9.5px; }
+.tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 26px; }
+.tiles div { display: flex; height: 58px; flex-direction: column; justify-content: center; gap: 8px; padding: 0 12px; border-radius: 8px; background: #f8f6f4; }
+.tiles strong { color: #120048; font-size: 20px; line-height: 1; }
+.tiles span { color: #8b879a; font-size: 8.5px; }
+.targetLine { margin: 12px 0 0; color: #3b3750; }
+.goodText { color: #05664d; } .badText { color: #b42318; } .neutralText { color: #8b879a; }
+.heading { display: flex; align-items: center; gap: 8px; margin: 26px 0 12px; color: #120048; font-size: 13px; font-weight: 700; line-height: 17px; }
+.heading i { display: block; width: 3px; height: 15px; border-radius: 2px; background: #407bff; }
+.table { width: 499px; }
+.tableHead, .tableRow { display: grid; align-items: start; }
+.tableHead { height: 24px; align-items: center; border-radius: 6px; background: #f1ede8; color: #8b879a; font-size: 8.5px; font-weight: 700; letter-spacing: 0; text-transform: uppercase; }
+.tableRow { border-bottom: 0.5px solid #e4e2eb; }
+.tableHead span { padding: 0 8px; }
+.tableRow span { min-width: 0; padding: 8px; overflow-wrap: anywhere; }
+.first { color: #120048; font-weight: 700; }
+.right { text-align: right; }
+.tag { display: inline-flex; height: 14px; align-items: center; padding: 0 6px; border-radius: 7px; font-size: 8px; font-weight: 700; white-space: nowrap; }
+.tableRow span:has(.tag) { padding-top: 8px; padding-bottom: 8px; }
+.good { background: #d7f6ec; color: #05664d; } .bad { background: #fde5e1; color: #b42318; } .warn { background: #fff1db; color: #985e12; } .neutral { background: #f3f2f6; color: #55516a; }
+.none { margin: 0; padding: 10px 8px; color: #8b879a; }
+.note { margin: -6px 0 10px; color: #8b879a; }
+.footer { display: flex; justify-content: space-between; margin-top: 36px; padding-top: 8px; border-top: 0.5px solid #e4e2eb; color: #8b879a; font-size: 8.5px; }
+@media (max-width: 760px) { .paper { zoom: 0.62; margin: 0; } }

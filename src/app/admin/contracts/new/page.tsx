@@ -1,11 +1,15 @@
 /* eslint-disable @next/next/no-img-element -- The app shell uses local Figma-exported SVG assets. */
 "use client";
 
+import { NotificationBell } from "@/components/NotificationBell";
+import { GlobalSearch } from "@/components/GlobalSearch";
 import Link from "next/link";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useEffect, useRef, useState, type ReactNode } from "react";
 import { AdminSidebar } from "@/components/AdminSidebar";
-import DemoSkeleton from "@/components/DemoSkeleton";
-import { useDemoLoading } from "@/lib/use-demo-loading";
+import { ApiError, new_idempotency_key, upload_private_file } from "@/lib/api";
+import { useAppSelector } from "@/store/hooks";
+import { useAction, useResource } from "@/store/useResource";
 import shell from "../../dashboard/page.module.css";
 import styles from "./page.module.css";
 
@@ -35,28 +39,95 @@ function Icon({ name, size = 18 }: { name: IconName; size?: number }) {
   return <svg aria-hidden="true" className={shell.icon} width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">{iconPaths[name]}</svg>;
 }
 
-const clientOptions = ["Meridian Facilities Ltd", "NHS Property Services", "Lambeth Education", "Riverside Estates"];
-const siteOptions = ["Harbour Medical Centre", "One Riverside", "St Anne's School", "Elm Court Housing"];
-const frequencyOptions = ["Weekly", "Monthly", "Quarterly", "Custom"];
+type ApiContractFull = {
+  contract_id: string; reference: string; name: string; client: { client_id: string; name: string } | null; start_date: string; end_date: string; reporting_cadence: string;
+  contact?: { email: string | null } ; sites: { site_id: string; name: string }[];
+};
+type ApiClient = { client_id: string; name: string };
+type ApiSiteOption = { site_id: string; name: string };
+
+const frequencyOptions = ["Weekly", "Monthly", "Quarterly", "None"];
+const cadence_of = (label: string): string => label.toLowerCase();
+const label_of = (cadence: string): string => (cadence ? cadence[0].toUpperCase() + cadence.slice(1) : "Monthly");
+
+/** Loads the contract being edited (if any), then shows the form. */
+function ContractLoader() {
+  const edit_id = useSearchParams().get("edit");
+  const detail = useResource<{ contract: ApiContractFull }>(`contract:${edit_id}`, edit_id ? `/api/contracts/${edit_id}` : null);
+  if (edit_id && !detail.data) return <p role="status" style={{ padding: 24 }}>Loading contract…</p>;
+  return <ContractForm key={edit_id ?? "new"} editId={edit_id} initial={detail.data?.contract ?? null} />;
+}
 
 export default function NewContractPage() {
-  const loading = useDemoLoading();
-  const [contractName, setContractName] = useState("Office cleaning 2025–27");
-  const [client, setClient] = useState("Meridian Facilities Ltd");
-  const [clientReference, setClientReference] = useState("MF-2025-014");
-  const [startDate, setStartDate] = useState("01 Apr 2025");
-  const [endDate, setEndDate] = useState("31 Mar 2027");
-  const [sites, setSites] = useState(["Canary Wharf Tower", "Kingsway Offices"]);
-  const [frequency, setFrequency] = useState("Monthly");
-  const [contact, setContact] = useState("facilities@meridianfm.co.uk");
+  return <Suspense fallback={null}><ContractLoader /></Suspense>;
+}
+
+function ContractForm({ editId, initial }: { editId: string | null; initial: ApiContractFull | null }) {
+  const router = useRouter();
+  const act = useAction();
+  const token = useAppSelector((state) => state.auth.token);
+  const clients = useResource<{ clients: ApiClient[] }>("clients", "/api/clients");
+  const site_list = useResource<{ sites: ApiSiteOption[] }>("sites:options", "/api/sites?status=active&page_size=100");
+  const [contractName, setContractName] = useState(initial?.name ?? "");
+  const [client, setClient] = useState(initial?.client?.name ?? "");
+  const [newClient, setNewClient] = useState("");
+  const [clientReference, setClientReference] = useState(initial?.reference ?? "");
+  const [startDate, setStartDate] = useState(initial?.start_date ?? "");
+  const [endDate, setEndDate] = useState(initial?.end_date ?? "");
+  const [siteIds, setSiteIds] = useState<string[]>(initial?.sites.map((site) => site.site_id) ?? []);
+  const [frequency, setFrequency] = useState(label_of(initial?.reporting_cadence ?? "monthly"));
+  const [contact, setContact] = useState(initial?.contact?.email ?? "");
   const [openDropdown, setOpenDropdown] = useState<"client" | "site" | null>(null);
-  const [fileName, setFileName] = useState("");
+  const [file, setFile] = useState<File | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const fileName = file?.name ?? "";
   const clientDropdownRef = useRef<HTMLDivElement | null>(null);
   const siteDropdownRef = useRef<HTMLDivElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const mobileClientDropdownRef = useRef<HTMLDivElement | null>(null);
   const mobileSiteDropdownRef = useRef<HTMLDivElement | null>(null);
   const mobileFileInputRef = useRef<HTMLInputElement | null>(null);
+  const clientOptions = (clients.data?.clients ?? []).map((item) => item.name);
+  const all_sites = site_list.data?.sites ?? [];
+  const site_name = (id: string) => all_sites.find((site) => site.site_id === id)?.name ?? initial?.sites.find((site) => site.site_id === id)?.name ?? "Site";
+
+  /** Finds the client's id, creating the client first when the name is new. */
+  const resolve_client = async (name: string): Promise<string> => {
+    const existing = clients.data?.clients.find((item) => item.name.toLowerCase() === name.toLowerCase());
+    if (existing) return existing.client_id;
+    const created = await act<{ client: ApiClient }>({ method: "POST", path: "/api/clients", body: { name }, invalidate: ["clients"] });
+    return created.client.client_id;
+  };
+
+  /** Creates the contract (or saves changes), attaches the chosen document, then opens it. */
+  const save = async () => {
+    if (!contractName.trim() || !clientReference.trim() || !client.trim() || !startDate || !endDate) { setError("Enter the contract name, client, reference and both dates."); return; }
+    setSaving(true);
+    setError(null);
+    try {
+      const body = { name: contractName.trim(), reference: clientReference.trim(), start_date: startDate, end_date: endDate, reporting_cadence: cadence_of(frequency), contact_email: contact.trim() || null };
+      let contract_id = editId ?? "";
+      if (editId) {
+        await act({ method: "PATCH", path: `/api/contracts/${editId}`, body, invalidate: ["contract", "contracts"] });
+        const before = initial?.sites.map((site) => site.site_id) ?? [];
+        for (const id of siteIds.filter((item) => !before.includes(item))) await act({ method: "POST", path: `/api/contracts/${editId}/sites`, body: { site_id: id }, invalidate: ["contract", "contracts"] });
+        for (const id of before.filter((item) => !siteIds.includes(item))) await act({ method: "DELETE", path: `/api/contracts/${editId}/sites/${id}`, invalidate: ["contract", "contracts"] });
+      } else {
+        const client_id = await resolve_client(client.trim());
+        const created = await act<{ contract: { contract_id: string } }>({ method: "POST", path: "/api/contracts", body: { ...body, client_id, site_ids: siteIds }, idempotency_key: new_idempotency_key(), invalidate: ["contracts"] });
+        contract_id = created.contract.contract_id;
+      }
+      if (file) {
+        const file_url = await upload_private_file(file, "contract_document", token);
+        await act({ method: "POST", path: `/api/contracts/${contract_id}/documents`, body: { file_url, title: file.name }, invalidate: ["contract"] });
+      }
+      router.push(`/admin/contracts/${contract_id}`);
+    } catch (failure) {
+      setError(failure instanceof ApiError ? (failure.field_errors[0]?.message ?? failure.message) : "We couldn't save the contract.");
+      setSaving(false);
+    }
+  };
 
   useEffect(() => {
     if (!openDropdown) return;
@@ -70,50 +141,51 @@ export default function NewContractPage() {
     return () => document.removeEventListener("pointerdown", handlePointerDown);
   }, [openDropdown]);
 
-  const availableSites = siteOptions.filter((site) => !sites.includes(site));
+  const availableSites = all_sites.filter((site) => !siteIds.includes(site.site_id));
 
   return <main className={shell.page}>
     <AdminSidebar />
     <section className={`${shell.main} ${styles.contractMain}`}>
-      <header className={shell.topbar}><p className={shell.breadcrumb}>Contracts / New contract</p><label className={shell.search}><img src="/assets/dashboard/topbar-search.svg" alt="" /><input placeholder="Search sites, evidence, issues…" aria-label="Search sites, evidence, issues" /></label><button className={shell.notification} type="button" aria-label="Notifications"><img src="/assets/dashboard/topbar-bell.svg" alt="" /></button></header>
+      <header className={shell.topbar}><p className={shell.breadcrumb}>Contracts / New contract</p><GlobalSearch className={shell.search} icon="/assets/dashboard/topbar-search.svg" /><NotificationBell /></header>
       <div className={styles.content}>
-        {loading ? <DemoSkeleton variant="contractCreate" /> : <>
+        {<>
+          {error ? <p role="alert" style={{ color: "#b42318", margin: "0 0 12px", fontSize: 14 }}>{error}</p> : null}
           <div className={styles.desktopContractCreateView}>
-          <div className={styles.pageHeader}><div className={styles.headingRow}><Link className={styles.backButton} href="/admin/contracts" aria-label="Back to contracts"><img src="/assets/contracts/chevron-left.svg" alt="" /></Link><div><h1>New contract</h1><p>Step 1 of 2 — contract details. You&apos;ll add requirements next.</p></div></div><div className={styles.headerActions}><Link className={styles.cancelButton} href="/admin/contracts">Cancel</Link><Link className={styles.saveButton} href="/admin/contracts/new/requirements">Save &amp; add requirements</Link></div></div>
+          <div className={styles.pageHeader}><div className={styles.headingRow}><Link className={styles.backButton} href="/admin/contracts" aria-label="Back to contracts"><img src="/assets/contracts/chevron-left.svg" alt="" /></Link><div><h1>{editId ? "Edit contract" : "New contract"}</h1><p>{editId ? "Contract details." : "Step 1 of 2 — contract details. You'll add requirements next."}</p></div></div><div className={styles.headerActions}><Link className={styles.cancelButton} href={editId ? `/admin/contracts/${editId}` : "/admin/contracts"}>Cancel</Link><button className={styles.saveButton} type="button" disabled={saving} onClick={() => void save()}>{saving ? "Saving…" : editId ? "Save changes" : "Save & add requirements"}</button></div></div>
           <form className={styles.formLayout} onSubmit={(event) => event.preventDefault()}>
             <section className={styles.formCard}>
               <h2>Contract details</h2>
-              <label className={styles.formGroup}><span>Contract name</span><input className={styles.field} value={contractName} onChange={(event) => setContractName(event.target.value)} /></label>
+              <label className={styles.formGroup}><span>Contract name</span><input className={styles.field} placeholder="e.g. Office cleaning 2026" value={contractName} onChange={(event) => setContractName(event.target.value)} /></label>
               <div className={styles.formRow}>
-                <div className={styles.formGroup}><span>Client</span><div className={styles.dropdownWrap} ref={clientDropdownRef}><button className={styles.fieldButton} type="button" aria-haspopup="listbox" aria-expanded={openDropdown === "client"} onClick={() => setOpenDropdown((current) => current === "client" ? null : "client")}><span>{client}</span><Icon name="chevron-down" size={16} /></button>{openDropdown === "client" ? <div className={styles.dropdownMenu} role="listbox">{clientOptions.map((option) => <button key={option} type="button" role="option" aria-selected={option === client} onClick={() => { setClient(option); setOpenDropdown(null); }}>{option}</button>)}</div> : null}</div></div>
-                <label className={styles.formGroup}><span>Client contract reference</span><input className={styles.field} value={clientReference} onChange={(event) => setClientReference(event.target.value)} /></label>
+                <div className={styles.formGroup}><span>Client</span><div className={styles.dropdownWrap} ref={clientDropdownRef}><button className={styles.fieldButton} type="button" aria-haspopup="listbox" aria-expanded={openDropdown === "client"} onClick={() => setOpenDropdown((current) => current === "client" ? null : "client")}><span>{client || "Choose a client"}</span><Icon name="chevron-down" size={16} /></button>{openDropdown === "client" ? <div className={styles.dropdownMenu} role="listbox">{clientOptions.map((option) => <button key={option} type="button" role="option" aria-selected={option === client} onClick={() => { setClient(option); setOpenDropdown(null); }}>{option}</button>)}{!editId ? <span style={{ display: "flex", gap: 6, padding: 6 }}><input aria-label="New client" placeholder="New client name" value={newClient} onChange={(event) => setNewClient(event.target.value)} style={{ flex: 1, minWidth: 0, height: 32, borderRadius: 6, border: "1px solid #d0d5dd", padding: "0 8px" }} /><button type="button" disabled={!newClient.trim()} onClick={() => { setClient(newClient.trim()); setNewClient(""); setOpenDropdown(null); }}>Use</button></span> : null}</div> : null}</div></div>
+                <label className={styles.formGroup}><span>Client contract reference</span><input className={styles.field} placeholder="Client contract reference" value={clientReference} onChange={(event) => setClientReference(event.target.value)} /></label>
               </div>
-              <div className={styles.formRow}><label className={styles.formGroup}><span>Start date</span><input className={styles.field} value={startDate} onChange={(event) => setStartDate(event.target.value)} /></label><label className={styles.formGroup}><span>End date</span><input className={styles.field} value={endDate} onChange={(event) => setEndDate(event.target.value)} /></label></div>
-              <div className={styles.formGroup}><span>Sites covered</span><div className={styles.chipRow}>{sites.map((site) => <span className={styles.siteChip} key={site}>{site}<button type="button" aria-label={`Remove ${site}`} onClick={() => setSites((current) => current.filter((item) => item !== site))}><Icon name="x" size={14} /></button></span>)}<div className={styles.sitePicker} ref={siteDropdownRef}><button className={styles.addSiteButton} type="button" onClick={() => setOpenDropdown((current) => current === "site" ? null : "site")}><Icon name="plus" size={14} />Add site</button>{openDropdown === "site" ? <div className={styles.dropdownMenu} role="listbox">{availableSites.length > 0 ? availableSites.map((site) => <button key={site} type="button" role="option" aria-selected="false" onClick={() => { setSites((current) => [...current, site]); setOpenDropdown(null); }}>{site}</button>) : <span className={styles.noOptions}>All available sites added</span>}</div> : null}</div></div></div>
+              <div className={styles.formRow}><label className={styles.formGroup}><span>Start date</span><input className={styles.field} type="date" value={startDate} onChange={(event) => setStartDate(event.target.value)} /></label><label className={styles.formGroup}><span>End date</span><input className={styles.field} type="date" value={endDate} onChange={(event) => setEndDate(event.target.value)} /></label></div>
+              <div className={styles.formGroup}><span>Sites covered</span><div className={styles.chipRow}>{siteIds.map((id) => <span className={styles.siteChip} key={id}>{site_name(id)}<button type="button" aria-label={`Remove ${site_name(id)}`} onClick={() => setSiteIds((current) => current.filter((item) => item !== id))}><Icon name="x" size={14} /></button></span>)}<div className={styles.sitePicker} ref={siteDropdownRef}><button className={styles.addSiteButton} type="button" onClick={() => setOpenDropdown((current) => current === "site" ? null : "site")}><Icon name="plus" size={14} />Add site</button>{openDropdown === "site" ? <div className={styles.dropdownMenu} role="listbox">{availableSites.length > 0 ? availableSites.map((site) => <button key={site.site_id} type="button" role="option" aria-selected="false" onClick={() => { setSiteIds((current) => [...current, site.site_id]); setOpenDropdown(null); }}>{site.name}</button>) : <span className={styles.noOptions}>All available sites added</span>}</div> : null}</div></div></div>
               <div className={styles.formGroup}><span>Client reporting frequency</span><div className={styles.frequencyRow}>{frequencyOptions.map((option) => <button className={`${styles.frequencyChip} ${frequency === option ? styles.frequencyActive : ""}`} key={option} type="button" onClick={() => setFrequency(option)}>{option}</button>)}</div></div>
               <label className={styles.formGroup}><span>Client contact for reports</span><input className={styles.field} type="email" value={contact} onChange={(event) => setContact(event.target.value)} /><small>Reports can be shared with this address</small></label>
             </section>
             <aside className={styles.asideStack}>
-              <section className={styles.uploadCard}><span className={styles.uploadIcon}><Icon name="upload" size={24} /></span><h2>Upload the contract or specification</h2><p>PDF or Word, up to 20 MB. Kept with the contract for audits — we don&apos;t read it automatically in the pilot.</p><input ref={fileInputRef} className={styles.fileInput} type="file" accept=".pdf,.doc,.docx" onChange={(event) => setFileName(event.target.files?.[0]?.name ?? "")} />{fileName ? <small className={styles.fileName}>{fileName}</small> : null}<button className={styles.chooseButton} type="button" onClick={() => fileInputRef.current?.click()}>{fileName ? "Replace file" : "Choose file"}</button></section>
+              <section className={styles.uploadCard}><span className={styles.uploadIcon}><Icon name="upload" size={24} /></span><h2>Upload the contract or specification</h2><p>PDF or Word, up to 20 MB. Kept with the contract for audits — we don&apos;t read it automatically in the pilot.</p><input ref={fileInputRef} className={styles.fileInput} type="file" accept=".pdf,.doc,.docx" onChange={(event) => setFile(event.target.files?.[0] ?? null)} />{fileName ? <small className={styles.fileName}>{fileName}</small> : null}<button className={styles.chooseButton} type="button" onClick={() => fileInputRef.current?.click()}>{fileName ? "Replace file" : "Choose file"}</button></section>
               <section className={styles.nextCard}><h2>What happens next?</h2>{["Add requirements from the contract (e.g. “Daily washroom inspection”).", "Choose what evidence proves each one — photo, checklist, log, supervisor sign-off.", "Evidence recorded on site is mapped to them automatically."].map((step, index) => <div className={styles.nextRow} key={step}><span>{index + 1}</span><p>{step}</p></div>)}</section>
             </aside>
           </form>
           </div>
           <div className={styles.mobileContractCreateView}>
-            <header className={styles.mobileContractHeader}><Link className={styles.mobileBackButton} href="/admin/contracts" aria-label="Back to contracts"><img src="/assets/contracts/chevron-left.svg" alt="" /></Link><h1>New contract</h1><span className={styles.mobileHeaderSpacer} /></header>
+            <header className={styles.mobileContractHeader}><Link className={styles.mobileBackButton} href="/admin/contracts" aria-label="Back to contracts"><img src="/assets/contracts/chevron-left.svg" alt="" /></Link><h1>{editId ? "Edit contract" : "New contract"}</h1><span className={styles.mobileHeaderSpacer} /></header>
             <div className={styles.mobileContractBody}>
               <p className={styles.mobileStep}>Step 1 of 2 · Contract details</p>
               <form className={styles.mobileContractForm} onSubmit={(event) => event.preventDefault()}>
-                <label className={styles.formGroup}><span>Contract name</span><input className={styles.field} value={contractName} onChange={(event) => setContractName(event.target.value)} /></label>
-                <div className={styles.formGroup}><span>Client</span><div className={`${styles.dropdownWrap} ${styles.mobileDropdownWrap}`} ref={mobileClientDropdownRef}><button className={styles.fieldButton} type="button" aria-haspopup="listbox" aria-expanded={openDropdown === "client"} onClick={() => setOpenDropdown((current) => current === "client" ? null : "client")}><span>{client}</span><img src="/assets/contracts/chevron-down.svg" alt="" /></button>{openDropdown === "client" ? <div className={styles.dropdownMenu} role="listbox">{clientOptions.map((option) => <button key={option} type="button" role="option" aria-selected={option === client} onClick={() => { setClient(option); setOpenDropdown(null); }}>{option}</button>)}</div> : null}</div></div>
-                <label className={styles.formGroup}><span>Client reference</span><input className={styles.field} value={clientReference} onChange={(event) => setClientReference(event.target.value)} /></label>
-                <div className={`${styles.formRow} ${styles.mobileDateRow}`}><label className={styles.formGroup}><span>Start</span><input className={styles.field} value={startDate} onChange={(event) => setStartDate(event.target.value)} /></label><label className={styles.formGroup}><span>End</span><input className={styles.field} value={endDate} onChange={(event) => setEndDate(event.target.value)} /></label></div>
-                <div className={styles.formGroup}><span>Sites covered</span><div className={`${styles.chipRow} ${styles.mobileSiteChipRow}`}>{sites.map((site) => <span className={styles.siteChip} key={site}>{site}<button type="button" aria-label={`Remove ${site}`} onClick={() => setSites((current) => current.filter((item) => item !== site))}><Icon name="x" size={14} /></button></span>)}<div className={styles.sitePicker} ref={mobileSiteDropdownRef}><button className={styles.addSiteButton} type="button" onClick={() => setOpenDropdown((current) => current === "site" ? null : "site")}><Icon name="plus" size={14} />Add</button>{openDropdown === "site" ? <div className={styles.dropdownMenu} role="listbox">{availableSites.length > 0 ? availableSites.map((site) => <button key={site} type="button" role="option" aria-selected="false" onClick={() => { setSites((current) => [...current, site]); setOpenDropdown(null); }}>{site}</button>) : <span className={styles.noOptions}>All available sites added</span>}</div> : null}</div></div></div>
+                <label className={styles.formGroup}><span>Contract name</span><input className={styles.field} placeholder="e.g. Office cleaning 2026" value={contractName} onChange={(event) => setContractName(event.target.value)} /></label>
+                <div className={styles.formGroup}><span>Client</span><div className={`${styles.dropdownWrap} ${styles.mobileDropdownWrap}`} ref={mobileClientDropdownRef}><button className={styles.fieldButton} type="button" aria-haspopup="listbox" aria-expanded={openDropdown === "client"} onClick={() => setOpenDropdown((current) => current === "client" ? null : "client")}><span>{client || "Choose a client"}</span><img src="/assets/contracts/chevron-down.svg" alt="" /></button>{openDropdown === "client" ? <div className={styles.dropdownMenu} role="listbox">{clientOptions.map((option) => <button key={option} type="button" role="option" aria-selected={option === client} onClick={() => { setClient(option); setOpenDropdown(null); }}>{option}</button>)}{!editId ? <span style={{ display: "flex", gap: 6, padding: 6 }}><input aria-label="New client" placeholder="New client name" value={newClient} onChange={(event) => setNewClient(event.target.value)} style={{ flex: 1, minWidth: 0, height: 32, borderRadius: 6, border: "1px solid #d0d5dd", padding: "0 8px" }} /><button type="button" disabled={!newClient.trim()} onClick={() => { setClient(newClient.trim()); setNewClient(""); setOpenDropdown(null); }}>Use</button></span> : null}</div> : null}</div></div>
+                <label className={styles.formGroup}><span>Client reference</span><input className={styles.field} placeholder="Client contract reference" value={clientReference} onChange={(event) => setClientReference(event.target.value)} /></label>
+                <div className={`${styles.formRow} ${styles.mobileDateRow}`}><label className={styles.formGroup}><span>Start</span><input className={styles.field} type="date" value={startDate} onChange={(event) => setStartDate(event.target.value)} /></label><label className={styles.formGroup}><span>End</span><input className={styles.field} type="date" value={endDate} onChange={(event) => setEndDate(event.target.value)} /></label></div>
+                <div className={styles.formGroup}><span>Sites covered</span><div className={`${styles.chipRow} ${styles.mobileSiteChipRow}`}>{siteIds.map((id) => <span className={styles.siteChip} key={id}>{site_name(id)}<button type="button" aria-label={`Remove ${site_name(id)}`} onClick={() => setSiteIds((current) => current.filter((item) => item !== id))}><Icon name="x" size={14} /></button></span>)}<div className={styles.sitePicker} ref={mobileSiteDropdownRef}><button className={styles.addSiteButton} type="button" onClick={() => setOpenDropdown((current) => current === "site" ? null : "site")}><Icon name="plus" size={14} />Add</button>{openDropdown === "site" ? <div className={styles.dropdownMenu} role="listbox">{availableSites.length > 0 ? availableSites.map((site) => <button key={site.site_id} type="button" role="option" aria-selected="false" onClick={() => { setSiteIds((current) => [...current, site.site_id]); setOpenDropdown(null); }}>{site.name}</button>) : <span className={styles.noOptions}>All available sites added</span>}</div> : null}</div></div></div>
                 <div className={styles.formGroup}><span>Reporting frequency</span><div className={styles.frequencyRow}>{frequencyOptions.slice(0, 3).map((option) => <button className={`${styles.frequencyChip} ${frequency === option ? styles.frequencyActive : ""}`} key={option} type="button" onClick={() => setFrequency(option)}>{option}</button>)}</div></div>
-                <section className={`${styles.uploadCard} ${styles.mobileUploadCard}`}><span className={styles.uploadIcon}><img src="/assets/contracts/upload.svg" alt="" /></span><div><h2>Upload contract (optional)</h2><p>PDF or Word, kept for audits</p></div><input ref={mobileFileInputRef} className={styles.fileInput} type="file" accept=".pdf,.doc,.docx" onChange={(event) => setFileName(event.target.files?.[0]?.name ?? "")} />{fileName ? <small className={styles.fileName}>{fileName}</small> : null}<button className={styles.chooseButton} type="button" onClick={() => mobileFileInputRef.current?.click()}>{fileName ? "Replace file" : "Choose file"}</button></section>
+                <section className={`${styles.uploadCard} ${styles.mobileUploadCard}`}><span className={styles.uploadIcon}><img src="/assets/contracts/upload.svg" alt="" /></span><div><h2>Upload contract (optional)</h2><p>PDF or Word, kept for audits</p></div><input ref={mobileFileInputRef} className={styles.fileInput} type="file" accept=".pdf,.doc,.docx" onChange={(event) => setFile(event.target.files?.[0] ?? null)} />{fileName ? <small className={styles.fileName}>{fileName}</small> : null}<button className={styles.chooseButton} type="button" onClick={() => mobileFileInputRef.current?.click()}>{fileName ? "Replace file" : "Choose file"}</button></section>
               </form>
             </div>
-            <div className={styles.mobileBottomAction}><Link className={styles.mobileSaveButton} href="/admin/contracts/new/requirements">Save &amp; add requirements</Link></div>
+            <div className={styles.mobileBottomAction}><button className={styles.mobileSaveButton} type="button" disabled={saving} onClick={() => void save()}>{saving ? "Saving…" : editId ? "Save changes" : "Save & add requirements"}</button></div>
           </div>
         </>}
       </div>

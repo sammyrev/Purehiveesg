@@ -1,6 +1,9 @@
 "use client";
 
 import { useEffect, useState, type ReactNode } from "react";
+import { usePathname } from "next/navigation";
+import { ApiError, api_request, new_idempotency_key } from "@/lib/api";
+import { useAppSelector } from "@/store/hooks";
 import styles from "./OperatorFeedbackModal.module.css";
 
 type IconName = "alert" | "check-circle" | "clock" | "message" | "pin" | "x";
@@ -27,6 +30,27 @@ const ratings: Array<{ id: "easy" | "ok" | "hard"; label: string; icon: IconName
 export function OperatorFeedbackModal({ onClose }: { onClose: () => void }) {
   const [rating, setRating] = useState<"easy" | "ok" | "hard" | null>(null);
   const [message, setMessage] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
+  const [sent, setSent] = useState(false);
+  const token = useAppSelector((state) => state.auth.token);
+  const screen = (usePathname() ?? "").split("/")[2] ?? "home";
+
+  /** Sends the quick rating and note; "easy / ok / hard" become 5, 3 and 1. */
+  const send = async () => {
+    setBusy(true);
+    setProblem(null);
+    try {
+      const score = { easy: 5, ok: 3, hard: 1 }[rating ?? "ok"];
+      const category = rating === "easy" ? "praise" : rating === "hard" ? "confusing" : "other";
+      await api_request("/api/feedback", { method: "POST", token, headers: { "Idempotency-Key": new_idempotency_key() }, body: { rating: score, category, message: message.trim() || `Rated ${rating}`, screen, device: navigator.userAgent.slice(0, 200) } });
+      setSent(true);
+    } catch (error) {
+      setProblem(error instanceof ApiError ? error.message : "We couldn't send that. Please try again.");
+    } finally {
+      setBusy(false);
+    }
+  };
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -61,9 +85,11 @@ export function OperatorFeedbackModal({ onClose }: { onClose: () => void }) {
 
         <p className={styles.attach}><Icon name="pin" size={13} /><span className={styles.desktopOnly}>We&apos;ll attach: screen, site and device</span><span className={styles.mobileOnly}>We&apos;ll attach: screen, site and phone model</span></p>
 
+        {problem ? <p role="alert">{problem}</p> : null}
+        {sent ? <p role="status">Thanks. We got it.</p> : null}
         <footer className={styles.footer}>
           <button className={styles.cancel} type="button" onClick={onClose}>Cancel</button>
-          <button className={styles.send} type="button" disabled={!canSend} onClick={onClose}><Icon name="message" size={16} />Send</button>
+          <button className={styles.send} type="button" disabled={(!canSend || busy) && !sent} onClick={() => (sent ? onClose() : void send())}><Icon name="message" size={16} />{sent ? "Done" : busy ? "Sending…" : "Send"}</button>
         </footer>
       </section>
     </div>

@@ -1,15 +1,19 @@
 /* eslint-disable @next/next/no-img-element -- The app shell uses local Figma-exported SVG assets. */
 "use client";
 
-import { useState, type ReactNode } from "react";
-import { useRouter } from "next/navigation";
+import { Suspense, type ReactNode, useEffect, useRef, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { AdminSidebar } from "@/components/AdminSidebar";
-import DemoSkeleton from "@/components/DemoSkeleton";
-import { useDemoLoading } from "@/lib/use-demo-loading";
+import { ApiError, api_request, download_file, new_idempotency_key } from "@/lib/api";
+import { useAppSelector } from "@/store/hooks";
+import { useResource } from "@/store/useResource";
+import { to_api_date, type ReportContents } from "./reportParams";
 import shell from "@/app/admin/dashboard/page.module.css";
 import { reportsRoot, type ReportRole } from "./reportRoutes";
 import styles from "./ReportPreview.module.css";
-import { CheckText } from "@/components/CheckText";
+import { EmptyBasket } from "@/components/EmptyBasket";
+import { ReportPaper, type PaperSnapshot } from "./ReportPaper";
+import { fmt_count } from "@/lib/format";
 
 type IconName = "activity" | "alert" | "bell" | "check-circle" | "chevron-down" | "chevron-left" | "chevron-right" | "clipboard" | "contract" | "copy" | "download" | "file" | "grid" | "logout" | "message" | "send" | "settings" | "sites" | "team" | "x";
 
@@ -40,125 +44,164 @@ function Icon({ name, size = 18 }: { name: IconName; size?: number }) {
   return <svg aria-hidden="true" className={shell.icon} width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">{iconPaths[name]}</svg>;
 }
 
-const contractRows = [
-  ["2.1 Daily washroom inspection", "100% of days", "20/20", "Met"],
-  ["2.2 Daily floor cleaning", "100% of days", "20/20", "Met"],
-  ["3.1 Weekly deep clean — kitchens", "4 per month", "3/4", "1 gap"],
-  ["4.1 Issues resolved < 24h", "≥ 95%", "100%", "Met"],
-] as const;
-const photoCaptions = [
-  "2.1 · 4 Nov 08:52 · J. Bello ✓ T. Adeyemi",
-  "2.1 · 11 Nov 09:03 · G. Kowalski ✓ T. Adeyemi",
-  "3.1 · 14 Nov 16:20 · G. Kowalski ✓ T. Adeyemi",
-  "IS-0281 after · 19 Nov · J. Bello ✓",
-];
-const sectionRows = [
-  ["Summary & performance", "p. 1"],
-  ["Operational activities", "p. 2"],
-  ["Photographic evidence", "p. 4"],
-  ["Corrective actions", "p. 9"],
-  ["Supervisor approvals", "p. 11"],
-  ["Missing evidence", "p. 13"],
-  ["Audit appendix", "p. 14"],
-] as const;
+type Snapshot = PaperSnapshot;
+type ApiSite = { site_id: string; name: string };
+type ApiContract = { contract_id: string; name: string };
+type ShareResult = { share_id: string; url: string };
 
-function compactPeriod(from: string, to: string) {
-  const fromParts = from.split(" ");
-  const toParts = to.split(" ");
-  if (fromParts.length === 3 && toParts.length === 3 && fromParts[1] === toParts[1] && fromParts[2] === toParts[2]) return `${fromParts[0]}–${toParts[0]} ${toParts[1]} ${toParts[2]}`;
-  return `${from}–${to}`;
+const default_contents: ReportContents = { summary: true, gaps: true, activities: true, corrective_actions: true, approvals: true, photos: "four" };
+
+/** The period as shown in headings, e.g. "2025-11-01 to 2025-11-30". */
+const compactPeriod = (from: string, to: string): string => `${from} to ${to}`;
+
+const build_steps = ["Collecting verified records", "Checking coverage against each requirement", "Listing gaps and corrective actions", "Laying out your report"];
+
+/** Tells the person their report is being worked on: a spinner, the steps in turn, and a faint page taking shape. */
+function ReportBuilding({ contract }: { contract: string }) {
+  const [step, setStep] = useState(0);
+  useEffect(() => {
+    const timer = window.setInterval(() => setStep((current) => Math.min(current + 1, build_steps.length - 1)), 1800);
+    return () => window.clearInterval(timer);
+  }, []);
+  return <div className={styles.building} role="status" aria-live="polite" aria-busy="true">
+    <section className={styles.buildingCard}>
+      <span className={styles.spinner} aria-hidden="true" />
+      <h2>Preparing your report</h2>
+      <p>{contract ? `We're putting together the evidence report for ${contract}.` : "We're putting together your evidence report."} This usually takes a few seconds, so please keep this page open.</p>
+      <ol className={styles.buildSteps}>
+        {build_steps.map((label, index) => <li key={label} className={index < step ? styles.stepDone : index === step ? styles.stepNow : styles.stepLater}><span aria-hidden="true">{index < step ? "✓" : ""}</span>{label}</li>)}
+      </ol>
+      <div className={styles.buildBar} aria-hidden="true"><i style={{ width: `${((step + 1) / build_steps.length) * 100}%` }} /></div>
+    </section>
+    <div className={styles.ghostPaper} aria-hidden="true"><i /><i /><i /><i /><i /><i /></div>
+  </div>;
 }
 
-function PhotoPlaceholder({ caption }: { caption: string }) {
-  return <div className={styles.reportPhoto}><div className={styles.reportPhotoTile}><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="4" width="18" height="16" rx="2" /><circle cx="8" cy="9" r="1.5" /><path d="m5 17 4-4 3 3 3-4 4 5" /></svg></div><p><CheckText text={caption} /></p></div>;
-}
-
-export function ReportPreview({ role = "admin" }: { role?: ReportRole }) {
+function ReportPreviewInner({ role = "admin" }: { role?: ReportRole }) {
   const reportsPath = reportsRoot(role);
-  const loading = useDemoLoading();
   const router = useRouter();
-  const [page, setPage] = useState(1);
-  const [notice, setNotice] = useState("");
+  const token = useAppSelector((state) => state.auth.token);
+  const sites = useResource<{ sites: ApiSite[] }>("sites:all", "/api/sites?page_size=100");
+  const contracts = useResource<{ contracts: ApiContract[] }>("contracts:list:active", "/api/contracts?status=active&page_size=100");
   const [exportModalOpen, setExportModalOpen] = useState(false);
-  const [clientEmail, setClientEmail] = useState("facilities@meridianfm.co.uk");
-  const [shareLinkEnabled, setShareLinkEnabled] = useState(true);
-  const [selectedSite] = useState(() => typeof window === "undefined" ? "Canary Wharf Tower" : new URLSearchParams(window.location.search).get("site") ?? "Canary Wharf Tower");
-  const [selectedContract] = useState(() => typeof window === "undefined" ? "Office cleaning 2025–27" : new URLSearchParams(window.location.search).get("contract") ?? "Office cleaning 2025–27");
-  const [from] = useState(() => typeof window === "undefined" ? "1 Nov 2025" : new URLSearchParams(window.location.search).get("from") ?? "1 Nov 2025");
-  const [to] = useState(() => typeof window === "undefined" ? "30 Nov 2025" : new URLSearchParams(window.location.search).get("to") ?? "30 Nov 2025");
-  const period = compactPeriod(from, to);
+  const [clientEmail, setClientEmail] = useState("");
+  const [notice, setNotice] = useState("");
+  const [problem, setProblem] = useState<string | null>(null);
+  const [report_id, setReportId] = useState<string | null>(null);
+  const [snapshot, setSnapshot] = useState<Snapshot | null>(null);
+  const [generated, setGenerated] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const started = useRef(false);
+  const search_params = useSearchParams();
+  const selectedSite = search_params.get("site") ?? "";
+  const selectedContract = search_params.get("contract") ?? "";
+  const from = search_params.get("from") ?? "";
+  const to = search_params.get("to") ?? "";
+  const contents_text = search_params.get("contents") ?? "";
+
+  /** Creates the draft once the lists are loaded, then builds its preview. A draft is only a draft until "Generate". */
+  useEffect(() => {
+    if (started.current || !sites.data || !contracts.data) return;
+    const contract = contracts.data.contracts.find((item) => item.name === selectedContract);
+    const period_start = to_api_date(from);
+    const period_end = to_api_date(to);
+    started.current = true;
+    if (!contract || !period_start || !period_end) {
+      void Promise.resolve().then(() => setProblem("Choose a contract and a period first."));
+      return;
+    }
+    const site = sites.data.sites.find((item) => item.name === selectedSite);
+    const contents = contents_text ? (JSON.parse(contents_text) as ReportContents) : default_contents;
+    const body = { contract_id: contract.contract_id, period_start, period_end, contents, ...(site ? { site_ids: [site.site_id] } : { all_sites: true }) };
+    api_request<{ report: { report_id: string } }>("/api/reports", { method: "POST", token, body, headers: { "Idempotency-Key": new_idempotency_key() } })
+      .then((created) => { setReportId(created.report.report_id); return api_request<{ snapshot: Snapshot }>(`/api/reports/${created.report.report_id}/preview`, { token }); })
+      .then((preview) => setSnapshot(preview.snapshot))
+      .catch((error) => setProblem(error instanceof ApiError ? error.message : "We couldn't build the preview."));
+  }, [sites.data, contracts.data, selectedContract, selectedSite, from, to, contents_text, token]);
 
   const editOptions = () => router.push(`${reportsPath}/new/contents?site=${encodeURIComponent(selectedSite)}&contract=${encodeURIComponent(selectedContract)}&from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`);
-  const copyShareLink = async () => {
-    if (navigator.clipboard) await navigator.clipboard.writeText(window.location.href);
-    setNotice("Secure share link copied.");
+
+  /** Freezes the report (once) and then saves the file. A generated report cannot be changed, so this is the point of no return. */
+  const generate_and_download = async () => {
+    if (!report_id) return;
+    setBusy(true);
+    setProblem(null);
+    try {
+      if (!generated) {
+        await api_request(`/api/reports/${report_id}/generate`, { method: "POST", token, headers: { "Idempotency-Key": new_idempotency_key() } });
+        setGenerated(true);
+      }
+      await download_file(`/api/reports/${report_id}/download?format=pdf`, token, "report.pdf");
+      setExportModalOpen(true);
+    } catch (error) {
+      setProblem(error instanceof ApiError ? error.message : "We couldn't generate the report. Your draft is kept; please try again.");
+    } finally {
+      setBusy(false);
+    }
   };
-  const openExportModal = () => {
-    setNotice("");
-    setExportModalOpen(true);
+
+  /** Creates the client link (and emails it only when an address is entered). */
+  const share = async (send_email: boolean) => {
+    if (!report_id) return;
+    setBusy(true);
+    setProblem(null);
+    try {
+      const result = await api_request<ShareResult>(`/api/reports/${report_id}/shares`, { method: "POST", token, body: { expires_in_days: 30, ...(send_email ? { send_email: true, recipient_email: clientEmail } : {}) }, headers: { "Idempotency-Key": new_idempotency_key() } });
+      const link = result.url;
+      if (link && !send_email && navigator.clipboard) await navigator.clipboard.writeText(link);
+      setNotice(send_email ? `Report sent to ${clientEmail}.` : "Secure share link copied. It expires in 30 days.");
+    } catch (error) {
+      setProblem(error instanceof ApiError ? error.message : "We couldn't create the link.");
+    } finally {
+      setBusy(false);
+    }
   };
-  const sendToClient = () => setNotice(`Report sent to ${clientEmail}.`);
+
+  const period = snapshot ? compactPeriod(snapshot.period.from, snapshot.period.to) : "";
+  const title = snapshot ? `${snapshot.contract.name} — ${period}` : problem ? "Report" : "Preparing your report…";
 
   return <main className={shell.page}>
     <AdminSidebar role={role} />
     <section className={shell.main}>
-      <header className={shell.topbar}><p className={shell.breadcrumb}>Reports / Preview report</p><label className={shell.search}><img src="/assets/dashboard/topbar-search.svg" alt="" /><input placeholder="Search sites, evidence, issues…" aria-label="Search sites, evidence, issues" /></label><button className={shell.notification} type="button" aria-label="Notifications"><img src="/assets/dashboard/topbar-bell.svg" alt="" /></button></header>
+      <header className={shell.topbar}><p className={shell.breadcrumb}>Reports / Preview report</p></header>
       <div className={styles.content}>
-        {loading ? <DemoSkeleton variant="reportPreview" /> : <>
-          <header className={styles.mobilePreviewHeader}><button type="button" aria-label="Back to report contents" onClick={editOptions}><Icon name="chevron-left" size={18} /></button><h1>Preview</h1><button type="button" aria-label="More preview options">…</button></header>
-          <div className={styles.pageHeader}><div className={styles.pageHeaderCopy}><h1>Preview: Monthly evidence report — November 2025</h1><p>{selectedSite} · {selectedContract} · {period}</p></div><button className={styles.editButton} type="button" onClick={editOptions}><img src="/assets/site-detail/edit.svg" alt="" />Edit options</button></div>
-          <div className={styles.previewLayout}>
-            <div className={styles.previewStage}>
-              <article className={styles.reportPaper} aria-label="Evidence report preview">
-                <div className={styles.reportPaperHeader}><span className={styles.reportBrandMark}>BC</span><span className={styles.reportBrandCopy}><strong>Brightway Cleaning Ltd</strong><small>Evidence report</small></span><span className={styles.reportPrepared}><small>Prepared for</small><strong>Meridian Facilities Ltd</strong></span></div>
-                <div className={styles.reportPaperIntro}><h2>Monthly Evidence Report — November 2025</h2><p>Contract MF-2025-014 · {selectedSite} · {period} · Generated 2 Dec 2025, 09:14 by Adaeze Okafor · ID RPT-2511-014</p></div>
-                <div className={styles.reportStats}><div className={styles.reportStat}><strong>96%</strong><span>Evidence coverage</span></div><div className={styles.reportStat}><strong>412</strong><span>Records verified</span></div><div className={styles.reportStat}><strong>9 / 9</strong><span>Actions closed</span></div><div className={styles.reportStat}><strong>5h 40m</strong><span>Avg. time to fix</span></div></div>
-                <h3 className={styles.reportSectionTitle}>1. Contract performance</h3>
-                <div className={styles.reportTable}><div className={styles.reportTableHeader}><span>Requirement</span><span>Target</span><span>Achieved</span><span /></div>{contractRows.map(([requirement, target, achieved, status]) => <div className={styles.reportTableRow} key={requirement}><span>{requirement}</span><span>{target}</span><span>{achieved}</span><span className={`${styles.statusPill} ${status === "1 gap" ? styles.statusGap : styles.statusMet}`}>{status}</span></div>)}</div>
-                <h3 className={styles.reportSectionTitle}>2. Photographic evidence (sample)</h3>
-                <div className={styles.reportPhotos}>{photoCaptions.map((caption) => <PhotoPlaceholder caption={caption} key={caption} />)}</div>
-                <div className={styles.reportWarning}><Icon name="alert" size={14} /><span>3.1 week of 24 Nov not evidenced — kitchen closed for refurbishment (agreed with client, 21 Nov).</span></div>
-                <div className={styles.reportPaperFooter}><span>Page {page} of 14 · Records are time-stamped and verified in PureHive ESG</span><span className={styles.paperBrand}><img src="/assets/signup/logo-mark.svg" alt="" />PureHive</span></div>
-              </article>
-              <div className={styles.previewPager}><button className={styles.pagerButton} type="button" aria-label="Previous page" disabled={page === 1} onClick={() => setPage((current) => Math.max(1, current - 1))}><Icon name="chevron-left" size={16} /></button><span>Page {page} of 14</span><button className={styles.pagerButton} type="button" aria-label="Next page" disabled={page === 14} onClick={() => setPage((current) => Math.min(14, current + 1))}><Icon name="chevron-right" size={16} /></button></div>
-            </div>
-            <aside className={styles.exportPanel}>
-              <section className={styles.exportCard}><h2>Export</h2><button className={`${styles.exportAction} ${styles.exportPrimary}`} type="button" onClick={openExportModal}><Icon name="download" size={20} />Download PDF</button><button className={`${styles.exportAction} ${styles.exportSecondary}`} type="button" onClick={openExportModal}><Icon name="file" size={20} />Export to Excel (.xlsx)</button><button className={styles.shareButton} type="button" onClick={copyShareLink}><Icon name="copy" size={18} />Copy secure share link</button></section>
-              <section className={styles.exportCard}><h2>Report checks</h2><div className={styles.checkList}><div className={`${styles.checkRow} ${styles.checkSuccess}`}><Icon name="check-circle" size={18} /><span>All 412 records are supervisor-verified</span></div><div className={`${styles.checkRow} ${styles.checkSuccess}`}><Icon name="check-circle" size={18} /><span>Photos include time, site and user stamps</span></div><div className={`${styles.checkRow} ${styles.checkWarning}`}><Icon name="alert" size={18} /><span>1 gap explained (3.1, w/c 24 Nov)</span></div><div className={`${styles.checkRow} ${styles.checkSuccess}`}><Icon name="check-circle" size={18} /><span>No open issues in this period</span></div></div></section>
-              <section className={`${styles.exportCard} ${styles.sectionsCard}`}><h2>Sections</h2>{sectionRows.map(([label, pageLabel]) => <div className={styles.sectionRow} key={label}><span>{label}</span><span>{pageLabel}</span></div>)}</section>
-              {notice ? <p className={styles.notice} role="status">{notice}</p> : null}
-            </aside>
+        <header className={styles.mobilePreviewHeader}><button type="button" aria-label="Back to report contents" onClick={editOptions}><Icon name="chevron-left" size={18} /></button><h1>Preview</h1><span aria-hidden="true" /></header>
+        <div className={styles.pageHeader}><div className={styles.pageHeaderCopy}><h1>Preview: {title}</h1><p>{snapshot ? `${snapshot.sites.map((site) => site.name).join(", ")} · ${snapshot.contract.reference}` : selectedContract}</p></div><button className={styles.editButton} type="button" onClick={editOptions}><img src="/assets/site-detail/edit.svg" alt="" />Edit options</button></div>
+        {problem && snapshot ? <p className={styles.notice} role="alert">{problem}</p> : null}
+        {problem && !snapshot ? <EmptyBasket title="We couldn't build this report" copy={problem} action={<button className={styles.editButton} type="button" onClick={editOptions}>Edit options</button>} /> : null}
+        {!snapshot && !problem ? <ReportBuilding contract={selectedContract} /> : null}
+        {snapshot ? <div className={styles.previewLayout}>
+          <div className={styles.previewStage}>
+            <ReportPaper snapshot={snapshot} />
           </div>
-          <div className={styles.mobilePreviewBody}>
-            <article className={styles.mobileReportCard} aria-label="Evidence report preview">
-              <div className={styles.mobileReportCardHeader}><span className={styles.mobileReportBrandMark}>BC</span><span><strong>Brightway Cleaning Ltd</strong><small>Evidence report</small></span><small>For Meridian</small></div>
-              <h2>Monthly Evidence Report — Nov 2025</h2>
-              <div className={styles.mobileReportStats}><div><strong>96%</strong><span>Coverage</span></div><div><strong>412</strong><span>Verified</span></div><div><strong>9/9</strong><span>Actions</span></div></div>
-              <div className={styles.mobileReportPhotos}>{photoCaptions.map((caption) => <div className={styles.mobileReportPhoto} key={`mobile-${caption}`}><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="4" width="18" height="16" rx="2" /><circle cx="8" cy="9" r="1.5" /><path d="m5 17 4-4 3 3 3-4 4 5" /></svg></div>)}</div>
-              <div className={styles.mobileReportWarning}>3.1 w/c 24 Nov not evidenced — kitchen closed (agreed)</div>
-            </article>
-            <p className={styles.mobilePageHint}>Page 1 of 14 · swipe for more</p>
-            <div className={styles.mobilePreviewChecks}><p><Icon name="check-circle" size={14} />All 412 records supervisor-verified</p><p><Icon name="alert" size={14} />1 gap explained</p></div>
-          </div>
-          <div className={styles.mobilePreviewActions}><button className={styles.mobileDownloadPrimary} type="button" onClick={openExportModal}><Icon name="download" size={15} />Download PDF</button><button className={styles.mobileDownloadSecondary} type="button" onClick={openExportModal}><Icon name="file" size={15} />Export to Excel (.xlsx)</button></div>
-        </>}
+          <aside className={styles.exportPanel}>
+            <section className={styles.exportCard}><h2>Export</h2><button className={`${styles.exportAction} ${styles.exportPrimary}`} type="button" disabled={busy} onClick={() => void generate_and_download()}><Icon name="download" size={20} />{generated ? "Download PDF" : "Generate & download PDF"}</button></section>
+            <section className={styles.exportCard}><h2>Report checks</h2><div className={styles.checkList}><div className={`${styles.checkRow} ${styles.checkSuccess}`}><Icon name="check-circle" size={18} /><span>Only supervisor-verified records are counted</span></div><div className={`${styles.checkRow} ${(snapshot.gaps?.length ?? 0) > 0 ? styles.checkWarning : styles.checkSuccess}`}><Icon name={(snapshot.gaps?.length ?? 0) > 0 ? "alert" : "check-circle"} size={18} /><span>{fmt_count(snapshot.gaps?.length ?? 0)} gap{(snapshot.gaps?.length ?? 0) === 1 ? "" : "s"} shown in this report</span></div></div></section>
+            <section className={`${styles.exportCard} ${styles.sectionsCard}`}><h2>Sections</h2>{[["Contract performance", true], ["Photographic evidence", Boolean(snapshot.photos)], ["Corrective actions", Boolean(snapshot.corrective_actions)], ["Missing evidence", Boolean(snapshot.gaps)]].filter((row) => row[1]).map((row) => <div className={styles.sectionRow} key={String(row[0])}><span>{String(row[0])}</span><span>Included</span></div>)}</section>
+            {notice ? <p className={styles.notice} role="status">{notice}</p> : null}
+          </aside>
+        </div> : null}
       </div>
     </section>
     {exportModalOpen ? <div className={styles.modalScrim} role="presentation" onMouseDown={() => setExportModalOpen(false)}>
       <section className={styles.exportModal} role="dialog" aria-modal="true" aria-labelledby="report-ready-title" onMouseDown={(event) => event.stopPropagation()}>
         <header className={styles.modalHeader}>
-          <div className={styles.modalHeaderCopy}><h2 id="report-ready-title">Report ready</h2><p>Saved to Reports. The PDF is locked — any later change creates a new version.</p></div>
-          <button className={styles.modalClose} type="button" aria-label="Close export dialog" onClick={() => setExportModalOpen(false)}><span className={styles.desktopCloseIcon}><Icon name="x" size={18} /></span><span className={styles.mobileCloseIcon}><Icon name="chevron-left" size={18} /></span></button>
+          <div className={styles.modalHeaderCopy}><h2 id="report-ready-title">Report ready</h2><p>Saved to Reports. The report is locked: it keeps showing exactly what was generated.</p></div>
+          <button className={styles.modalClose} type="button" aria-label="Close export dialog" onClick={() => setExportModalOpen(false)}><Icon name="x" size={18} /></button>
         </header>
         <div className={styles.modalBody}>
-          <div className={styles.successRow}><Icon name="check-circle" size={20} /><span className={styles.desktopCopy}>RPT-2511-014 generated · 14 pages · 2 Dec 2025, 09:14</span><span className={styles.mobileCopy}>RPT-2511-014 · 14 pages · locked PDF</span></div>
-          <div className={styles.downloadRow}><span className={styles.downloadTile}><Icon name="file" size={20} /></span><span className={styles.downloadCopy}><strong><span className={styles.desktopCopy}>Brightway_Meridian_CanaryWharf_Nov-2025.pdf</span><span className={styles.mobileCopy}>Brightway_Meridian_Nov-2025.pdf</span></strong><small>PDF · 4.2 MB</small></span><button className={styles.downloadButton} type="button" onClick={() => setNotice("PDF download started.")}><Icon name="download" size={16} /><span className={styles.downloadButtonText}>Download</span></button></div>
-          <div className={styles.downloadRow}><span className={styles.downloadTile}><Icon name="grid" size={20} /></span><span className={styles.downloadCopy}><strong><span className={styles.desktopCopy}>Brightway_Meridian_CanaryWharf_Nov-2025.xlsx</span><span className={styles.mobileCopy}>Brightway_Meridian_Nov-2025.xlsx</span></strong><small><span className={styles.desktopCopy}>Excel · 6 sheets · 180 KB</span><span className={styles.mobileCopy}>Excel · 6 sheets</span></small></span><button className={styles.downloadButton} type="button" onClick={() => setNotice("Excel download started.")}><Icon name="download" size={16} /><span className={styles.downloadButtonText}>Download</span></button></div>
-          <div className={styles.shareStack}><strong>Send to client</strong><div className={styles.shareRow}><label className={styles.emailField}><span>Client email</span><input value={clientEmail} onChange={(event) => setClientEmail(event.target.value)} /></label><button className={styles.sendButton} type="button" onClick={sendToClient}><Icon name="send" size={18} /><span className={styles.desktopCopy}>Send</span><span className={styles.mobileCopy}>Send report</span></button></div></div>
-          <label className={styles.toggleRow}><button className={`${styles.toggle} ${shareLinkEnabled ? styles.toggleOn : ""}`} type="button" role="switch" aria-checked={shareLinkEnabled} aria-label="Share link expiry" onClick={() => setShareLinkEnabled((current) => !current)}><span /></button><span>Share link expires in 30 days and logs every view</span></label>
+          <div className={styles.successRow}><Icon name="check-circle" size={20} /><span>Your file was saved. You can send the client a secure link below.</span></div>
+          <div className={styles.shareStack}><strong>Send to client</strong><div className={styles.shareRow}><label className={styles.emailField}><span>Client email</span><input type="email" value={clientEmail} onChange={(event) => setClientEmail(event.target.value)} placeholder="client@example.com" /></label><button className={styles.sendButton} type="button" disabled={busy || !clientEmail.includes("@")} onClick={() => void share(true)}><Icon name="send" size={18} /><span>Send</span></button></div></div>
+          {notice ? <p role="status">{notice}</p> : null}
+          {problem ? <p role="alert">{problem}</p> : null}
         </div>
-        <footer className={styles.modalFooter}><span className={styles.modalFooterSpacer} /> <button className={styles.doneButton} type="button" onClick={() => setExportModalOpen(false)}>Done</button></footer>
+        <footer className={styles.modalFooter}><span className={styles.modalFooterSpacer} /> <button className={styles.doneButton} type="button" onClick={() => router.push(reportsPath)}>Done</button></footer>
       </section>
     </div> : null}
   </main>;
+}
+
+/** Reads the report options from the address, which needs a Suspense boundary so the server and browser render the same first paint. */
+export function ReportPreview({ role = "admin" }: { role?: ReportRole }) {
+  return <Suspense fallback={null}><ReportPreviewInner role={role} /></Suspense>;
 }

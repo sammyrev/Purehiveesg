@@ -1,0 +1,26 @@
+.layer { position: fixed; z-index: 60; inset: 0; display: flex; align-items: center; justify-content: center; padding: 20px; font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; }
+.scrim { position: absolute; inset: 0; border: 0; background: rgb(18 0 72 / 38%); cursor: default; }
+.panel { position: relative; display: flex; width: min(560px, 100%); max-height: calc(100dvh - 40px); flex-direction: column; gap: 16px; padding: 28px; overflow-y: auto; border-radius: 20px; background: #fff; box-shadow: 0 24px 64px rgb(18 0 72 / 24%); color: #120048; }
+.panel h2 { margin: 0; font-family: "Bricolage Grotesque", "Helvetica Neue", Helvetica, Arial, sans-serif; font-size: 22px; font-weight: 600; line-height: 28px; }
+.panel p { margin: 4px 0 0; color: #55516a; font-size: 14px; line-height: 20px; }
+.row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.field { display: flex; min-width: 0; flex-direction: column; gap: 6px; }
+.field > span { color: #120048; font-size: 13px; font-weight: 500; line-height: 16px; }
+.field em { color: #8b879a; font-style: normal; font-weight: 400; }
+.field input, .field select, .field textarea { min-width: 0; padding: 0 14px; border: 1px solid #cfccda; border-radius: 10px; background: #fff; color: #120048; font: 400 14px/20px "Helvetica Neue", Helvetica, Arial, sans-serif; }
+.field input, .field select { height: 44px; }
+.field textarea { padding: 10px 14px; resize: vertical; }
+.field input::placeholder, .field textarea::placeholder { color: #9b97ad; }
+.field input:focus-visible, .field select:focus-visible, .field textarea:focus-visible { border-color: #407bff; outline: 3px solid rgb(64 123 255 / 22%); }
+.error { margin: 0; color: #b42318; font-size: 13px; line-height: 18px; }
+.footer { display: flex; justify-content: flex-end; gap: 10px; padding-top: 4px; }
+.cancel, .submit { height: 40px; padding: 0 20px; border-radius: 999px; cursor: pointer; font: 500 14px/18px "Helvetica Neue", Helvetica, Arial, sans-serif; }
+.cancel { border: 1px solid #cfccda; background: #fff; color: #120048; }
+.submit { border: 0; background: #407bff; color: #fff; }
+.submit:hover:not(:disabled) { background: #2f66e8; }
+.cancel:disabled, .submit:disabled { cursor: not-allowed; opacity: 0.6; }
+@media (max-width: 640px) {
+  .layer { align-items: flex-end; padding: 0; }
+  .panel { width: 100%; max-height: 92dvh; padding: 24px 20px 28px; border-radius: 20px 20px 0 0; }
+  .row { grid-template-columns: 1fr; }
+}

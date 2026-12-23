@@ -1,6 +1,7 @@
 /* eslint-disable @next/next/no-img-element -- Figma-provided SVG exports are local app assets. */
 "use client";
 
+import { NotificationBell } from "@/components/NotificationBell";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
@@ -21,6 +22,10 @@ import {
 } from "@/store/team_slice";
 import shell from "../dashboard/page.module.css";
 import styles from "./page.module.css";
+import { EmptyBasket } from "@/components/EmptyBasket";
+import { Pagination } from "@/components/Pagination";
+import { usePagination } from "@/lib/use_pagination";
+import { fmt_count } from "@/lib/format";
 
 type IconName = "activity" | "alert" | "contract" | "file" | "grid" | "home" | "logout" | "mail" | "message" | "more" | "search" | "settings" | "sites" | "team" | "clipboard";
 
@@ -155,7 +160,7 @@ export default function TeamPage() {
       return;
     }
     if (current_role && current_role !== "admin") {
-      router.replace(current_role === "supervisor" ? "/supervisor/dashboard" : "/operator/dashboard");
+      router.replace(current_role === "supervisor" ? "/supervisor/dashboard" : "/operative/dashboard");
       return;
     }
     if (authenticator_enabled === false) {
@@ -187,6 +192,7 @@ export default function TeamPage() {
     return source.filter(matches);
   }, [members, invites, query, activeTab]);
 
+  const paging = usePagination(rows, `${activeTab}|${query}`);
   const member_count = members.length + invites.filter((invite) => invite.status === "pending").length;
   const sheet_row = rows.find((row) => row.key === mobileMember);
 
@@ -278,7 +284,7 @@ export default function TeamPage() {
     setInviting(false);
     const failed = sent.filter((invite) => invite.email_sent === false);
     if (failed.length === 0) {
-      setNotice({ tone: "success", text: sent.length === 1 ? `Invite emailed to ${sent[0].email}.` : `${sent.length} invites emailed.` });
+      setNotice({ tone: "success", text: sent.length === 1 ? `Invite emailed to ${sent[0].email}.` : `${fmt_count(sent.length)} invites emailed.` });
     } else {
       setNotice({ tone: "error", text: `Saved, but we couldn't email ${failed.map((invite) => invite.email).join(", ")}. Use Resend invite to try again.` });
     }
@@ -316,14 +322,14 @@ export default function TeamPage() {
         <h1>Team &amp; roles</h1>
         <button type="button" aria-label="More options"><Icon name="more" size={20} /></button>
       </header>
-      <header className={shell.topbar}><p className={shell.breadcrumb}>Workspace / Team &amp; roles</p><label className={shell.search}><img src="/assets/dashboard/topbar-search.svg" alt="" /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search sites, evidence, issues…" aria-label="Search sites, evidence, issues" /></label><button className={shell.notification} type="button" aria-label="Notifications"><img src="/assets/dashboard/topbar-bell.svg" alt="" /></button></header>
+      <header className={shell.topbar}><p className={shell.breadcrumb}>Workspace / Team &amp; roles</p><label className={shell.search}><img src="/assets/dashboard/topbar-search.svg" alt="" /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search sites, evidence, issues…" aria-label="Search sites, evidence, issues" /></label><NotificationBell /></header>
       <div className={styles.content}>
         {loading ? <DemoSkeleton variant="team" /> : status === "error" ? <div className={styles.loadError} role="alert"><p>{error ?? "Could not load your team."}</p><button type="button" onClick={() => void dispatch(load_team())}>Try again</button></div> : <>
         <div className={styles.pageHeader}><div><h1>Team &amp; roles</h1><p>Invite people and control what each role can see and do.</p></div><button className={styles.inviteButton} type="button" onClick={open_invite}><img src="/assets/team/invite.svg" alt="" />Invite people</button></div>
         {notice ? <p className={`${styles.notice} ${notice.tone === "error" ? styles.noticeError : ""}`} role={notice.tone === "error" ? "alert" : "status"}>{notice.text}<button type="button" aria-label="Dismiss message" onClick={() => setNotice(null)}>×</button></p> : null}
         <div className={styles.tabs} role="tablist" aria-label="Team sections">
-          <button className={activeTab === "members" ? styles.tabActive : styles.tab} type="button" role="tab" aria-selected={activeTab === "members"} onClick={() => setActiveTab("members")}><span className={styles.desktopTabLabel}>Members ({member_count})</span><span className={styles.mobileTabLabel}>Members {member_count}</span></button>
-          <button className={activeTab === "pending" ? styles.tabActive : styles.tab} type="button" role="tab" aria-selected={activeTab === "pending"} onClick={() => setActiveTab("pending")}><span className={styles.desktopTabLabel}>Pending invites ({invites.length})</span><span className={styles.mobileTabLabel}>Invites {invites.length}</span></button>
+          <button className={activeTab === "members" ? styles.tabActive : styles.tab} type="button" role="tab" aria-selected={activeTab === "members"} onClick={() => setActiveTab("members")}><span className={styles.desktopTabLabel}>Members · {fmt_count(member_count)}</span><span className={styles.mobileTabLabel}>Members · {fmt_count(member_count)}</span></button>
+          <button className={activeTab === "pending" ? styles.tabActive : styles.tab} type="button" role="tab" aria-selected={activeTab === "pending"} onClick={() => setActiveTab("pending")}><span className={styles.desktopTabLabel}>Pending invites · {fmt_count(invites.length)}</span><span className={styles.mobileTabLabel}>Invites · {fmt_count(invites.length)}</span></button>
           <button className={activeTab === "roles" ? styles.tabActive : styles.tab} type="button" role="tab" aria-selected={activeTab === "roles"} onClick={() => setActiveTab("roles")}><span className={styles.desktopTabLabel}>Roles &amp; permissions</span><span className={styles.mobileTabLabel}>Roles</span></button>
         </div>
         {activeTab === "members" ? <label className={styles.mobileSearch}>
@@ -339,16 +345,16 @@ export default function TeamPage() {
           </section>
         ) : activeTab === "pending" ? (
           <section className={styles.mobileInvitesCard} aria-label="Pending invites">
-            {rows.map((row) => <article className={styles.mobileInviteCard} key={row.key}>
+            {paging.rows.map((row) => <article className={styles.mobileInviteCard} key={row.key}>
               <div className={styles.mobileInviteTop}><span className={styles.mobileInviteEmail}><span className={styles.mobileInviteIcon}><Icon name="mail" size={18} /></span><strong>{row.email}</strong></span><span className={`${styles.statusBadge} ${status_class(row.status)}`}><i />{row.status}</span></div>
               <small>{role_labels[row.role]} · {row.subline}</small>
               <div className={styles.mobileInviteActions}><button type="button" disabled={saving} onClick={() => void resend(row)}>Resend</button><button type="button" disabled={saving} onClick={() => ask_to_confirm("revoke", row)}>Revoke</button></div>
             </article>)}
-            {rows.length === 0 ? <div className={styles.emptyState}>{query ? "No invites match your search." : "No pending invites."}</div> : null}
+            {rows.length === 0 ? <EmptyBasket title={query ? "No invites match" : "No pending invites"} copy={query ? "Try a different search." : "Invites you send will appear here."} /> : null}
           </section>
         ) : (
           <section className={styles.mobileMembersCard} aria-label="Team members">
-            {rows.map((row) => <div className={styles.mobileMemberRow} key={`mobile-${row.key}`}>
+            {paging.rows.map((row) => <div className={styles.mobileMemberRow} key={`mobile-${row.key}`}>
               <span className={`${styles.avatar} ${styles.mobileMemberAvatar}`}>{row.initials}</span>
               <span className={styles.mobileMemberIdentity}>
                 <strong>{row.name}</strong>
@@ -357,12 +363,12 @@ export default function TeamPage() {
               </span>
               <button className={styles.mobileMemberMore} type="button" aria-label={`Options for ${row.name}`} aria-haspopup="dialog" onClick={() => { setMobileChangingRole(false); setMobileMember(row.key); }}><Icon name="more" size={22} /></button>
             </div>)}
-            {rows.length === 0 ? <div className={styles.emptyState}>No team members match your search.</div> : null}
+            {rows.length === 0 ? <EmptyBasket title="No team members match" copy="Try a different search." /> : null}
           </section>
         )}
         <section className={styles.membersCard} aria-label="Team members">
-          <div className={styles.memberHeader}><span>Name</span><span>Role</span><span>Sites</span><span>Last active</span><span>Status</span><span /></div>
-          {rows.map((row) => {
+          {rows.length > 0 ? <div className={styles.memberHeader}><span>Name</span><span>Role</span><span>Sites</span><span>Last active</span><span>Status</span><span /></div> : null}
+          {paging.rows.map((row) => {
             const actions = menu_actions(row);
             return <div className={styles.memberRow} key={row.key}>
             <div className={styles.memberIdentity}><span className={styles.avatar}>{row.initials}</span><span><strong>{row.name}</strong><small>{row.subline}</small></span></div>
@@ -377,8 +383,9 @@ export default function TeamPage() {
             </div>
           </div>;
           })}
-          {rows.length === 0 ? <div className={styles.emptyState}>{activeTab === "pending" && !query ? "No pending invites." : "No team members match your search."}</div> : null}
+          {rows.length === 0 ? <EmptyBasket title={activeTab === "pending" && !query ? "No pending invites" : "No team members match"} copy={activeTab === "pending" && !query ? "Invites you send will appear here." : "Try a different search."} /> : null}
         </section>
+        {activeTab !== "roles" && rows.length > 0 ? <Pagination state={paging} noun="people" /> : null}
         <section className={styles.rolesCard} aria-label="Roles and permissions">
           <div className={styles.rolesHeader}><span className={styles.shieldTile}><img src="/assets/team/shield.svg" alt="" /></span><div><h2>Roles &amp; permissions</h2><p>Fixed roles for the pilot. Supervisors only see sites they are assigned to.</p></div></div>
           <div className={styles.permissionTable}>

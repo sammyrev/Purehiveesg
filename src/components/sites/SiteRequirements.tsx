@@ -1,16 +1,25 @@
 /* eslint-disable @next/next/no-img-element -- Site detail icons are local SVG exports. */
 "use client";
 
+import { NotificationBell } from "@/components/NotificationBell";
+import { GlobalSearch } from "@/components/GlobalSearch";
 import Link from "next/link";
 import { type ReactNode } from "react";
 import { AdminSidebar } from "@/components/AdminSidebar";
 import DemoSkeleton from "@/components/DemoSkeleton";
 import { MobileFooter } from "@/components/MobileFooter";
-import { useDemoLoading } from "@/lib/use-demo-loading";
 import { SiteTabs } from "./SiteTabs";
-import { siteRoutes, type SiteRole } from "./siteRoutes";
+import { useResource } from "@/store/useResource";
+import { useSiteRoutes, type SiteRole } from "./siteRoutes";
+import type { ApiRequirementRow } from "./siteTypes";
+import { useContractCoverage, type ContractCoverage } from "./useContractCoverage";
+import { useSiteInfo } from "./useSiteInfo";
 import baseStyles from "./SiteOverview.module.css";
 import styles from "./SiteRequirements.module.css";
+import { EmptyBasket } from "@/components/EmptyBasket";
+import { Pagination } from "@/components/Pagination";
+import { usePagination } from "@/lib/use_pagination";
+import { fmt_count } from "@/lib/format";
 
 type IconName = "activity" | "alert" | "camera" | "chevron-down" | "chevron-left" | "clipboard" | "contract" | "document" | "file" | "grid" | "log" | "logout" | "message" | "settings" | "shield" | "sites" | "team";
 
@@ -38,79 +47,100 @@ function Icon({ name, size = 18 }: { name: IconName; size?: number }) {
   return <svg aria-hidden="true" className={baseStyles.icon} width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">{iconPaths[name]}</svg>;
 }
 
-const requirements = [
-  { ref: "2.1", title: "Daily washroom inspection", mobileTitle: "Daily washroom inspection", category: "Hygiene", frequency: "Daily", evidence: [{ label: "Photo", icon: "camera" as IconName }, { label: "Checklist", icon: "clipboard" as IconName }, { label: "Sign-off", icon: "shield" as IconName }], appliesTo: "2 sites", target: "100% of days", progress: "72%", tone: "partial", mobileMeta: "Daily · Photo, Checklist, Sign-off", mobileHidden: false },
-  { ref: "2.2", title: "Daily floor cleaning — all levels", mobileTitle: "Daily floor cleaning", category: "Cleaning", frequency: "Daily", evidence: [{ label: "Checklist", icon: "clipboard" as IconName }], appliesTo: "2 sites", target: "100% of days", progress: "100%", tone: "covered", mobileMeta: "Daily · Checklist", mobileHidden: false },
-  { ref: "2.3", title: "Daily waste removal", mobileTitle: "Daily waste removal", category: "Waste", frequency: "Daily", evidence: [{ label: "Log", icon: "log" as IconName }], appliesTo: "2 sites", target: "100% of days", progress: "100%", tone: "covered", mobileMeta: "Daily · Log", mobileHidden: true },
-  { ref: "2.4", title: "Kitchen wipe-down", mobileTitle: "Kitchen wipe-down", category: "Hygiene", frequency: "Daily", evidence: [{ label: "Photo", icon: "camera" as IconName }], appliesTo: "Canary Wharf", target: "100% of days", progress: "94%", tone: "covered", mobileMeta: "Daily · Photo", mobileHidden: false },
-  { ref: "3.1", title: "Weekly deep clean — kitchens", mobileTitle: "Weekly deep clean — kitchens", category: "Deep clean", frequency: "Weekly", evidence: [{ label: "Photo", icon: "camera" as IconName }, { label: "Sign-off", icon: "shield" as IconName }], appliesTo: "Canary Wharf", target: "4 per month", progress: "50%", tone: "missing", mobileMeta: "Weekly · Photo, Sign-off", mobileHidden: false },
-  { ref: "3.2", title: "Monthly window cleaning (internal)", mobileTitle: "Monthly window cleaning", category: "Periodic", frequency: "Monthly", evidence: [{ label: "Photo", icon: "camera" as IconName }], appliesTo: "2 sites", target: "1 per month", progress: "100%", tone: "covered", mobileMeta: "Monthly · Photo", mobileHidden: false },
-  { ref: "4.1", title: "Issues resolved within 24 h", mobileTitle: "Issues resolved within 24 h", category: "KPI", frequency: "Per issue", evidence: [{ label: "Sign-off", icon: "shield" as IconName }], appliesTo: "2 sites", target: "≥ 95%", progress: "93%", tone: "covered", mobileMeta: "Per issue · Sign-off", mobileHidden: false },
-  { ref: "5.1", title: "Monthly client report", mobileTitle: "Monthly client report", category: "Reporting", frequency: "Monthly", evidence: [{ label: "Document", icon: "document" as IconName }], appliesTo: "Contract", target: "By 5th of month", progress: "100%", tone: "covered", mobileMeta: "Monthly · Document", mobileHidden: false },
-] as const;
+type Tone = "partial" | "covered" | "missing";
+const proof_tag: Record<string, { label: string; icon: IconName }> = { photo: { label: "Photo", icon: "camera" }, checklist: { label: "Checklist", icon: "clipboard" }, note: { label: "Note", icon: "log" } };
+const cap = (text: string): string => { const spaced = text.replace(/_/g, " "); return spaced[0].toUpperCase() + spaced.slice(1); };
 
 function EvidenceTag({ label, icon }: { label: string; icon: IconName }) {
   return <span className={styles.evidenceTag}><Icon name={icon} size={12} />{label}</span>;
 }
 
+/** The requirement table for one contract at this site, with this month's coverage per requirement. */
+function ContractRequirements({ row, site_id, routes }: { row: ContractCoverage; site_id: string | null; routes: ReturnType<typeof useSiteRoutes>["routes"] }) {
+  const list = useResource<{ requirements: ApiRequirementRow[] }>(`contract:${row.contract.contract_id}:requirements`, `/api/contracts/${row.contract.contract_id}/requirements`);
+  const requirements = (list.data?.requirements ?? []).filter((item) => item.current && (!item.current.applicable_site_ids || item.current.applicable_site_ids.length === 0 || !site_id || item.current.applicable_site_ids.includes(site_id))).map((item) => {
+    const current = item.current!;
+    const totals = row.coverage.by_requirement?.[item.requirement_id];
+    const required = totals?.required ?? 0;
+    const percent = required ? Math.round(((totals?.verified ?? 0) / required) * 100) : null;
+    const tone: Tone = percent === null || percent >= current.target_percent ? "covered" : percent === 0 ? "missing" : "partial";
+    const evidence = current.proof_types.map((type) => proof_tag[type]).filter(Boolean);
+    return {
+      id: item.requirement_id, ref: item.reference, title: current.wording, category: current.category ? cap(current.category) : "", frequency: cap(current.cadence), evidence,
+      appliesTo: current.applicable_site_ids ? `${current.applicable_site_ids.length} site${current.applicable_site_ids.length === 1 ? "" : "s"}` : "All sites", target: `${current.target_percent}%`,
+      progress: percent === null ? "—" : `${percent}%`, tone, mobileMeta: `${cap(current.cadence)} · ${evidence.map((tag) => tag.label).join(", ")}`,
+    };
+  });
+  const paging = usePagination(requirements, row.contract.contract_id);
+  return <>
+    <section className={styles.contractHeading}>
+      <div className={styles.contractTitleRow}><h2>{row.contract.name}</h2><span className={styles.activePill}><i />{cap(row.contract.status)}</span></div>
+      <p>{row.contract.reference} · What this contract asks you to prove, and the evidence that proves it.</p>
+    </section>
+
+    <section className={styles.requirementTable} aria-label="Contract requirements">
+      <div className={styles.requirementTableHeader}><span>REF</span><span>Requirement</span><span>Frequency</span><span>Evidence required</span><span>Applies to</span><span>Target</span><span>This month</span><span aria-hidden="true" /></div>
+      {requirements.length === 0 ? <EmptyBasket compact title="No requirements for this site" copy="This contract has no requirements that apply here yet." /> : null}
+      {paging.rows.map((requirement) => <Link prefetch={false} className={styles.requirementTableRow} href={`${routes.siteRequirements}/${requirement.id}`} key={requirement.id}>
+        <span className={styles.requirementRef}>{requirement.ref}</span>
+        <span className={styles.requirementName}><strong>{requirement.title}</strong><small>{requirement.category}</small></span>
+        <span>{requirement.frequency}</span>
+        <span className={styles.evidenceTags}>{requirement.evidence.map((tag) => <EvidenceTag key={tag.label} {...tag} />)}</span>
+        <span>{requirement.appliesTo}</span>
+        <span>{requirement.target}</span>
+        <span className={`${styles.progressCell} ${styles[`progress${requirement.tone[0].toUpperCase()}${requirement.tone.slice(1)}`]}`}><i /><strong>{requirement.progress}</strong></span>
+        <span className={styles.rowMenu} aria-hidden="true">›</span>
+      </Link>)}
+      {requirements.length > 0 ? <Pagination state={paging} noun="requirements" /> : null}
+    </section>
+
+    <section className={styles.mobileRequirements} aria-label="Contract requirements">
+      {requirements.length === 0 ? <EmptyBasket compact title="No requirements for this site" /> : null}
+      {paging.rows.map((requirement) => <Link prefetch={false} className={styles.mobileRequirementCard} href={`${routes.siteRequirements}/${requirement.id}`} key={requirement.id}>
+        <div className={styles.mobileRequirementTop}><span className={styles.requirementRef}>{requirement.ref}</span><h3>{requirement.title}</h3><span className={`${styles.mobileStatus} ${styles[`mobileStatus${requirement.tone[0].toUpperCase()}${requirement.tone.slice(1)}`]}`}>{requirement.tone === "partial" ? "Partial" : requirement.tone === "missing" ? "Missing" : "Covered"}</span></div>
+        <p>{requirement.mobileMeta}</p>
+        <strong className={`${styles.mobileProgress} ${styles[`mobileProgress${requirement.tone[0].toUpperCase()}${requirement.tone.slice(1)}`]}`}>{requirement.progress} this month</strong>
+      </Link>)}
+    </section>
+  </>;
+}
+
 export function SiteRequirements({ role = "admin" }: { role?: SiteRole }) {
-  const routes = siteRoutes(role);
-  const loading = useDemoLoading();
+  const { site_id, routes } = useSiteRoutes(role);
+  const info = useSiteInfo(site_id);
+  const cover = useContractCoverage(site_id);
+  const loading = info.loading || !cover.ready;
 
   return <main className={baseStyles.page}>
     <AdminSidebar role={role} />
 
     <section className={baseStyles.main}>
-      <header className={baseStyles.topbar}><p className={baseStyles.breadcrumb}>{routes.sitesLabel} / Canary Wharf Tower / Contract Requirements</p><label className={baseStyles.globalSearch}><img src="/assets/site-detail/search.svg" alt="" /><input placeholder="Search sites, evidence, issues…" aria-label="Search sites, evidence, issues" /></label><button className={baseStyles.notification} type="button" aria-label="Notifications"><img src="/assets/site-detail/bell.svg" alt="" /></button></header>
+      <header className={baseStyles.topbar}><p className={baseStyles.breadcrumb}>{routes.sitesLabel} / {info.name} / Contract Requirements</p><GlobalSearch className={baseStyles.globalSearch} icon="/assets/site-detail/search.svg" /><NotificationBell /></header>
 
       <div className={baseStyles.content}>
         {loading ? <DemoSkeleton variant="site" /> : <>
           <header className={baseStyles.mobileSiteTop}>
             <Link className={baseStyles.mobileBack} href={routes.sites} aria-label="Back to sites"><Icon name="chevron-left" size={20} /></Link>
-            <h1 className={baseStyles.mobileSiteTitle}>Canary Wharf Tower</h1>
+            <h1 className={baseStyles.mobileSiteTitle}>{info.name}</h1>
             <div className={baseStyles.mobileMoreWrap}><button className={baseStyles.mobileMore} type="button" aria-label="More site options"><span aria-hidden="true">•••</span></button></div>
           </header>
 
-          <div className={baseStyles.breadcrumbRow}><Link href={routes.sites}>{routes.sitesLabel}</Link><img src="/assets/site-detail/chevron-right.svg" alt="" /><Link href={routes.site}>Canary Wharf Tower</Link><img src="/assets/site-detail/chevron-right.svg" alt="" /><span>Contract Requirements</span></div>
+          <div className={baseStyles.breadcrumbRow}><Link href={routes.sites}>{routes.sitesLabel}</Link><img src="/assets/site-detail/chevron-right.svg" alt="" /><Link href={routes.site}>{info.name}</Link><img src="/assets/site-detail/chevron-right.svg" alt="" /><span>Contract Requirements</span></div>
 
           <div className={baseStyles.siteHeader}>
             <Link className={baseStyles.backButton} href={routes.site} aria-label="Back to site"><Icon name="chevron-left" size={20} /></Link>
             <div className={baseStyles.siteIconTile}><img src="/assets/site-detail/building.svg" alt="" /></div>
             <div className={baseStyles.siteHeaderCopy}>
-              <div className={baseStyles.siteTitleRow}><h1 className={baseStyles.desktopSiteTitle}>Canary Wharf Tower</h1><div className={baseStyles.siteBadgeRow}><span className={baseStyles.activeBadge}><img src="/assets/site-detail/dot-active.svg" alt="" />Active</span><span className={baseStyles.contractsBadge}><img src="/assets/site-detail/neutral-dot.svg" alt="" />2 contracts</span></div></div>
-              <div className={baseStyles.siteMetaRow}><span className={baseStyles.desktopMeta}><img src="/assets/site-detail/pin.svg" alt="" />25 Canada Square, London E14 5LQ</span><span className={baseStyles.desktopMeta}><img src="/assets/site-detail/contract.svg" alt="" />Meridian Facilities · 2 contracts</span><span className={baseStyles.mobileMeta}><img src="/assets/site-detail/pin.svg" alt="" />25 Canada Square, E14 · Meridian Facilities</span></div>
+              <div className={baseStyles.siteTitleRow}><h1 className={baseStyles.desktopSiteTitle}>{info.name}</h1><div className={baseStyles.siteBadgeRow}><span className={baseStyles.activeBadge}><img src="/assets/site-detail/dot-active.svg" alt="" />{info.active ? "Active" : "Archived"}</span><span className={baseStyles.contractsBadge}><img src="/assets/site-detail/neutral-dot.svg" alt="" />{fmt_count(cover.contracts.length)} contract{cover.contracts.length === 1 ? "" : "s"}</span></div></div>
+              <div className={baseStyles.siteMetaRow}><span className={baseStyles.desktopMeta}><img src="/assets/site-detail/pin.svg" alt="" />{info.address}</span><span className={baseStyles.desktopMeta}><img src="/assets/site-detail/contract.svg" alt="" />{info.client_name}</span><span className={baseStyles.mobileMeta}><img src="/assets/site-detail/pin.svg" alt="" />{info.address} · {info.client_name}</span></div>
             </div>
-            <div className={baseStyles.siteActions}><button className={baseStyles.secondaryButton} type="button"><img src="/assets/site-detail/edit.svg" alt="" />Edit site</button><button className={baseStyles.primaryButton} type="button"><img src="/assets/site-detail/report.svg" alt="" />Generate report</button></div>
+            <div className={baseStyles.siteActions}>{role === "admin" ? <Link className={baseStyles.secondaryButton} href={routes.site}><img src="/assets/site-detail/edit.svg" alt="" />Edit site</Link> : null}<Link className={baseStyles.primaryButton} href={`/${role}/reports/new`}><img src="/assets/site-detail/report.svg" alt="" />Generate report</Link></div>
           </div>
 
           <SiteTabs current="requirements" role={role} />
 
-          <section className={styles.contractHeading}>
-            <div className={styles.contractTitleRow}><h2>Office cleaning 2025–27</h2><span className={styles.activePill}><i />Active</span></div>
-            <p>What this contract asks you to prove, and the evidence that proves it.</p>
-          </section>
-
-          <section className={styles.requirementTable} aria-label="Contract requirements">
-            <div className={styles.requirementTableHeader}><span>REF</span><span>Requirement</span><span>Frequency</span><span>Evidence required</span><span>Applies to</span><span>Target</span><span>This month</span><span aria-hidden="true" /></div>
-            {requirements.map((requirement) => <Link className={styles.requirementTableRow} href={`${routes.siteRequirements}/${requirement.ref.replace(".", "-")}`} key={requirement.ref}>
-              <span className={styles.requirementRef}>{requirement.ref}</span>
-              <span className={styles.requirementName}><strong>{requirement.title}</strong><small>{requirement.category}</small></span>
-              <span>{requirement.frequency}</span>
-              <span className={styles.evidenceTags}>{requirement.evidence.map((tag) => <EvidenceTag key={tag.label} {...tag} />)}</span>
-              <span>{requirement.appliesTo}</span>
-              <span>{requirement.target}</span>
-              <span className={`${styles.progressCell} ${styles[`progress${requirement.tone[0].toUpperCase()}${requirement.tone.slice(1)}`]}`}><i /><strong>{requirement.progress}</strong></span>
-              <span className={styles.rowMenu} aria-hidden="true">•••</span>
-            </Link>)}
-          </section>
-
-          <section className={styles.mobileRequirements} aria-label="Contract requirements">
-            {requirements.map((requirement) => <Link className={`${styles.mobileRequirementCard} ${requirement.mobileHidden ? styles.mobileHidden : ""}`} href={`${routes.siteRequirements}/${requirement.ref.replace(".", "-")}`} key={requirement.ref}>
-              <div className={styles.mobileRequirementTop}><span className={styles.requirementRef}>{requirement.ref}</span><h3>{requirement.mobileTitle}</h3><span className={`${styles.mobileStatus} ${styles[`mobileStatus${requirement.tone[0].toUpperCase()}${requirement.tone.slice(1)}`]}`}>{requirement.tone === "partial" ? "Partial" : requirement.tone === "missing" ? "Missing" : "Covered"}</span></div>
-              <p>{requirement.mobileMeta}</p>
-              <strong className={`${styles.mobileProgress} ${styles[`mobileProgress${requirement.tone[0].toUpperCase()}${requirement.tone.slice(1)}`]}`}>{requirement.progress} this month</strong>
-            </Link>)}
-          </section>
+          {cover.rows.map((row) => <ContractRequirements key={row.contract.contract_id} row={row} site_id={site_id} routes={routes} />)}
+          {cover.rows.length === 0 ? <EmptyBasket title="No requirements yet" copy="No active contract covers this site." /> : null}
         </>}
       </div>
     </section>

@@ -6,6 +6,8 @@ import { usePathname, useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import type { AuthUser } from "@/lib/api_types";
 import { log_out } from "@/store/auth_slice";
+import { clear_resources } from "@/store/resource_slice";
+import { workspace_selected } from "@/store/workspace_slice";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { FeedbackModal } from "./FeedbackModal";
 import { OperatorFeedbackModal } from "./OperatorFeedbackModal";
@@ -37,8 +39,8 @@ type NavEntry = { label: string; icon: IconName; href?: string; count?: string }
 const primaryNav: NavEntry[] = [
   { label: "Dashboard", icon: "grid", href: "/admin/dashboard" },
   { label: "Sites", icon: "sites", href: "/admin/sites" },
-  { label: "Evidence", icon: "clipboard", count: "12", href: "/admin/evidence" },
-  { label: "Issues", icon: "alert", count: "5", href: "/admin/issues" },
+  { label: "Evidence", icon: "clipboard", href: "/admin/evidence" },
+  { label: "Issues", icon: "alert", href: "/admin/issues" },
   { label: "Contracts", icon: "contract", href: "/admin/contracts" },
   { label: "Reports", icon: "file", href: "/admin/reports" },
 ];
@@ -46,31 +48,32 @@ const primaryNav: NavEntry[] = [
 const workspaceNav: NavEntry[] = [
   { label: "Audit history", icon: "activity", href: "/admin/audit-history" },
   { label: "Team & roles", icon: "team", href: "/admin/team" },
-  { label: "Settings", icon: "settings" },
+  { label: "Settings", icon: "settings", href: "/admin/settings" },
 ];
 
 const supervisorPrimaryNav: NavEntry[] = [
   { label: "Dashboard", icon: "grid", href: "/supervisor/dashboard" },
   { label: "My sites", icon: "sites", href: "/supervisor/sites" },
-  { label: "Verify evidence", icon: "clipboard", count: "18", href: "/supervisor/evidence" },
-  { label: "Issues", icon: "alert", count: "5", href: "/supervisor/issues" },
+  { label: "Verify evidence", icon: "clipboard", href: "/supervisor/evidence" },
+  { label: "Issues", icon: "alert", href: "/supervisor/issues" },
   { label: "Evidence mapping", icon: "link", href: "/supervisor/evidence-mapping" },
   { label: "Reports", icon: "file", href: "/supervisor/reports" },
 ];
 
 const supervisorWorkspaceNav: NavEntry[] = [
   { label: "Audit history", icon: "activity", href: "/supervisor/audit-history" },
+  { label: "Settings", icon: "settings", href: "/supervisor/settings" },
 ];
 
 const operatorPrimaryNav: NavEntry[] = [
-  { label: "Home", icon: "home", href: "/operator/dashboard" },
-  { label: "Record work", icon: "camera", href: "/operator/record" },
-  { label: "My records", icon: "file", href: "/operator/records" },
-  { label: "My issues", icon: "alert", count: "1", href: "/operator/issues" },
+  { label: "Home", icon: "home", href: "/operative/dashboard" },
+  { label: "Record work", icon: "camera", href: "/operative/record" },
+  { label: "My records", icon: "file", href: "/operative/records" },
+  { label: "My issues", icon: "alert", href: "/operative/issues" },
 ];
 
 const operatorWorkspaceNav: NavEntry[] = [
-  { label: "Profile", icon: "profile" },
+  { label: "Settings", icon: "settings", href: "/operative/settings" },
 ];
 
 function Icon({ name, size = 18 }: { name: IconName; size?: number }) {
@@ -97,12 +100,15 @@ export function AdminSidebar({ className = "", role = "admin" }: { className?: s
   const router = useRouter();
   const dispatch = useAppDispatch();
   const auth_user = useAppSelector((state) => state.auth.user);
+  const workspaces = useAppSelector((state) => state.workspace.list);
+  const active_workspace = useAppSelector((state) => state.workspace.active_id);
+  const workspace_name = workspaces.find((workspace) => workspace.workspace_id === active_workspace)?.company_name ?? "Your workspace";
   const user = {
     initials: auth_user ? get_initials(auth_user.full_name) : "",
     name: auth_user?.full_name ?? "",
     role: role_labels[auth_user?.role ?? role],
   };
-  const login_path = role === "operator" ? "/operator/login" : role === "supervisor" ? "/supervisor/login" : "/login";
+  const login_path = role === "operator" ? "/operative/login" : role === "supervisor" ? "/supervisor/login" : "/login";
 
   const handle_log_out = async () => {
     await dispatch(log_out());
@@ -112,11 +118,12 @@ export function AdminSidebar({ className = "", role = "admin" }: { className?: s
   return <>
   <aside className={`${styles.sidebar} ${role === "supervisor" ? styles.supervisorSidebar : ""} ${className}`}>
     <Link className={styles.brand} href="/" aria-label="PureHive ESG home"><img src="/assets/signup/logo-mark.svg" alt="" /><span>PureHive ESG</span></Link>
-    <button className={styles.workspaceSwitcher} type="button"><span className={styles.workspaceAvatar}>BC</span><span className={styles.workspaceCopy}><strong>Brightway Cleaning</strong><small>{role === "operator" ? "Operative" : "Company workspace"}</small></span><Icon name="chevron-down" size={16} /></button>
+    <div className={styles.workspaceSwitcher}><span className={styles.workspaceAvatar}>{get_initials(workspace_name)}</span><span className={styles.workspaceCopy}><strong>{workspace_name}</strong><small>{role === "operator" ? "Operative" : "Company workspace"}</small></span></div>
     <nav className={styles.navGroup} aria-label="Workflow"><span className={styles.navLabel}>Workflow</span>{primaryItems.map((item) => <NavItem key={item.label} {...item} active={isActive(item.href)} />)}</nav>
     <nav className={styles.navGroup} aria-label="Workspace"><span className={styles.navLabel}>Workspace</span>{workspaceItems.map((item) => <NavItem key={item.label} {...item} active={isActive(item.href)} />)}</nav>
     <div className={styles.sidebarSpacer} />
     <div className={styles.feedback}><strong>Pilot programme</strong><p>Something not working? Tell us in under a minute.</p><button type="button" onClick={() => setFeedbackOpen(true)}><Icon name="message" size={16} />Give feedback</button></div>
+    {workspaces.length > 1 ? <select aria-label="Workspace" value={active_workspace ?? ""} onChange={(event) => { dispatch(workspace_selected(event.target.value)); dispatch(clear_resources()); router.refresh(); }} style={{ width: "100%", margin: "0 0 8px", padding: "8px 10px", borderRadius: 8, border: "1px solid #e4e2eb", font: "inherit", fontSize: 13 }}>{workspaces.map((workspace) => <option key={workspace.workspace_id} value={workspace.workspace_id}>{workspace.workspace_name} · {role_labels[workspace.role]}</option>)}</select> : null}
     <div className={styles.userRow}><span className={styles.userAvatar}>{user.initials}</span><span className={styles.userCopy}><strong title={auth_user?.email}>{user.name}</strong><small>{user.role}</small></span><button className={styles.logout} type="button" onClick={() => void handle_log_out()} aria-label="Log out"><Icon name="logout" size={18} /></button></div>
   </aside>
   {feedbackOpen ? (role === "operator" ? <OperatorFeedbackModal onClose={() => setFeedbackOpen(false)} /> : <FeedbackModal onClose={() => setFeedbackOpen(false)} />) : null}

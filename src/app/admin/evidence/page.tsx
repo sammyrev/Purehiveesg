@@ -1,13 +1,23 @@
 /* eslint-disable @next/next/no-img-element -- local dashboard assets are used for evidence thumbnails and icons. */
 "use client";
 
+import { NotificationBell } from "@/components/NotificationBell";
+import { GlobalSearch } from "@/components/GlobalSearch";
 import Link from "next/link";
-import { useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { AdminSidebar } from "@/components/AdminSidebar";
 import DemoSkeleton from "@/components/DemoSkeleton";
 import { MobileFooter } from "@/components/MobileFooter";
-import { useDemoLoading } from "@/lib/use-demo-loading";
+import { FileImg } from "@/components/FilePhoto";
+import { download_file } from "@/lib/api";
+import { useDebounced, useKeepPrevious, useServerPagination } from "@/lib/use_pagination";
+import { Pagination } from "@/components/Pagination";
+import { when_label, type ApiPagination, type ApiRecord } from "@/lib/work_types";
+import { useAppSelector } from "@/store/hooks";
+import { query_string, useResource } from "@/store/useResource";
 import styles from "./page.module.css";
+import { EmptyBasket } from "@/components/EmptyBasket";
+import { fmt_count } from "@/lib/format";
 
 type IconName = "activity" | "alert" | "chevron-down" | "clipboard" | "contract" | "file" | "filter" | "grid" | "logout" | "message" | "more" | "settings" | "sites" | "team";
 type EvidenceStatus = "pending" | "verified" | "rejected";
@@ -34,21 +44,96 @@ function Icon({ name, size = 18 }: { name: IconName; size?: number }) {
   return <svg aria-hidden="true" className={styles.icon} width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">{iconPaths[name]}</svg>;
 }
 
-const evidenceRows = [
-  { id: "ev-20481", title: "Washroom inspection — L2", site: "Canary Wharf Tower", location: "Today 08:42", person: "Joseph Bello", initials: "JB", submitted: "Today 08:42", mapped: "Daily washroom inspection", status: "pending" as EvidenceStatus, photoSrc: "/assets/dashboard/review-washroom.png" },
-  { id: "ev-20482", title: "Spill cleared — lobby", site: "One Riverside", location: "Today 07:15", person: "Grace Kowalski", initials: "GK", submitted: "Today 07:15", mapped: "Reactive cleaning", status: "pending" as EvidenceStatus, photoSrc: "/assets/dashboard/review-lobby.png" },
-  { id: "ev-20483", title: "Kitchen deep clean — L6", site: "Canary Wharf Tower", location: "Fri 16:20", person: "Grace Kowalski", initials: "GK", submitted: "Fri 16:20", mapped: "Not mapped", status: "pending" as EvidenceStatus, photoSrc: "/assets/dashboard/review-lobby.png" },
-  { id: "ev-20484", title: "Bins emptied — Block C", site: "Elm Court Housing", location: "Fri 15:02", person: "Marcus Reid", initials: "MR", submitted: "Fri 15:02", mapped: "Daily waste removal", status: "verified" as EvidenceStatus, photoSrc: "/assets/dashboard/review-waste-station.png" },
-  { id: "ev-20485", title: "Glass partitions polished", site: "Kingsway Offices", location: "Thu 11:30", person: "Grace Kowalski", initials: "GK", submitted: "Thu 11:30", mapped: "Not mapped", status: "verified" as EvidenceStatus, photoSrc: "/assets/dashboard/review-lobby.png" },
-  { id: "ev-20486", title: "Floor cleaning — L1–4", site: "Canary Wharf Tower", location: "Today 07:30", person: "Grace Kowalski", initials: "GK", submitted: "Today 07:30", mapped: "Daily floor cleaning", status: "verified" as EvidenceStatus, photoSrc: "/assets/dashboard/review-lobby.png" },
+type Option = { value: string; label: string };
+type DateRange = "any" | "today" | "week" | "30d";
+
+const dateOptions: Array<{ value: DateRange; label: string }> = [
+  { value: "any", label: "Any time" },
+  { value: "today", label: "Today" },
+  { value: "week", label: "This week" },
+  { value: "30d", label: "Last 30 days" },
 ];
 
-const scopeFilters = ["All sites", "All contracts", "All operatives", "This week"];
+/** Earliest submitted time a range accepts; weeks start on Monday. */
+const range_start = (range: DateRange): number => {
+  const start = new Date();
+  start.setHours(0, 0, 0, 0);
+  if (range === "any") return -Infinity;
+  if (range === "week") start.setDate(start.getDate() - ((start.getDay() + 6) % 7));
+  if (range === "30d") start.setDate(start.getDate() - 29);
+  return start.getTime();
+};
+
+/** A filter chip that opens a list of options. The menu is fixed-positioned so the scrolling chip row doesn't clip it. */
+function ScopeDropdown({ allLabel, value, options, onChange }: { allLabel: string; value: string; options: Option[]; onChange: (value: string) => void }) {
+  const [anchor, setAnchor] = useState<DOMRect | null>(null);
+  const wrapRef = useRef<HTMLDivElement>(null);
+  const selected = options.find((option) => option.value === value);
+
+  useEffect(() => {
+    if (!anchor) return;
+    const close = (event?: Event) => {
+      if (event && wrapRef.current?.contains(event.target as Node)) return;
+      setAnchor(null);
+    };
+    const handlePointerDown = (event: MouseEvent | TouchEvent) => close(event);
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") close();
+    };
+    document.addEventListener("mousedown", handlePointerDown);
+    document.addEventListener("touchstart", handlePointerDown);
+    document.addEventListener("keydown", handleKeyDown);
+    const handleResize = () => close();
+    window.addEventListener("resize", handleResize);
+    window.addEventListener("scroll", close, true);
+    return () => {
+      document.removeEventListener("mousedown", handlePointerDown);
+      document.removeEventListener("touchstart", handlePointerDown);
+      document.removeEventListener("keydown", handleKeyDown);
+      window.removeEventListener("resize", handleResize);
+      window.removeEventListener("scroll", close, true);
+    };
+  }, [anchor]);
+
+  const choose = (next: string) => {
+    onChange(next);
+    setAnchor(null);
+  };
+
+  return <div ref={wrapRef}>
+    <button className={`${styles.scopeFilter} ${value ? styles.scopeFilterActive : ""}`} type="button" aria-haspopup="listbox" aria-expanded={Boolean(anchor)} onClick={(event) => { const rect = event.currentTarget.getBoundingClientRect(); setAnchor((current) => current ? null : rect); }}>{selected?.label ?? allLabel}<Icon name="chevron-down" size={14} /></button>
+    {anchor ? <div className={styles.scopeMenu} role="listbox" style={{ top: anchor.bottom + 6, left: anchor.left }}>
+      <button type="button" role="option" aria-selected={!value} onClick={() => choose("")}>{allLabel}</button>
+      {options.map((option) => <button key={option.value} type="button" role="option" aria-selected={option.value === value} onClick={() => choose(option.value)}>{option.label}</button>)}
+      {options.length === 0 ? <span className={styles.scopeMenuEmpty}>Nothing to filter by yet</span> : null}
+    </div> : null}
+  </div>;
+}
+
 const statusFilters: Array<{ key: EvidenceFilter; label: string }> = [
-  { key: "pending", label: "Pending · 18" },
-  { key: "rejected", label: "Rejected · 2" },
-  { key: "not-mapped", label: "Not mapped · 3" },
+  { key: "all", label: "All" },
+  { key: "pending", label: "Pending" },
+  { key: "rejected", label: "Rejected" },
+  { key: "not-mapped", label: "Not mapped" },
 ];
+
+/** What the table needs from a server record. */
+const to_row = (record: ApiRecord) => ({
+  id: record.record_id,
+  site_id: record.site_id,
+  contract_id: record.contract_id,
+  submitter_id: record.submitter_user_id,
+  submitted_ms: record.submitted_at ? new Date(record.submitted_at).getTime() : null,
+  title: record.activity_name ?? "Inspection",
+  site: record.site_name ?? "",
+  location: when_label(record.submitted_at),
+  person: record.submitter_name ?? "Operative",
+  initials: (record.submitter_name ?? "O").split(" ").map((part) => part[0]).join("").slice(0, 2).toUpperCase(),
+  submitted: when_label(record.submitted_at),
+  mapped: record.mapped ? record.contract_reference ?? "Mapped" : "Not mapped",
+  status: (record.state === "verified" ? "verified" : record.state === "rejected" ? "rejected" : "pending") as EvidenceStatus,
+  photo_url: record.first_file_url,
+});
 
 function EvidenceBadge({ type, children }: { type: "mapped" | EvidenceStatus | "not-mapped"; children: ReactNode }) {
   const icon = type === "mapped" ? "evidence-tag-dot.svg" : type === "verified" ? "dot-active.svg" : type === "pending" ? "pending-dot.svg" : type === "rejected" ? "rejected-dot.svg" : "neutral-dot.svg";
@@ -57,43 +142,76 @@ function EvidenceBadge({ type, children }: { type: "mapped" | EvidenceStatus | "
 }
 
 export default function EvidencePage() {
-  const loading = useDemoLoading();
+  const token = useAppSelector((state) => state.auth.token);
   const [activeFilter, setActiveFilter] = useState<EvidenceFilter>("all");
-  const [scopeFilter, setScopeFilter] = useState("All sites");
+  const [siteFilter, setSiteFilter] = useState("");
+  const [contractFilter, setContractFilter] = useState("");
+  const [operativeFilter, setOperativeFilter] = useState("");
+  const [dateFilter, setDateFilter] = useState<DateRange>("any");
   const [query, setQuery] = useState("");
 
-  const visibleRows = useMemo(() => {
-    const normalizedQuery = query.trim().toLowerCase();
-    return evidenceRows.filter((row) => {
-      const matchesFilter = activeFilter === "all" || row.status === activeFilter || (activeFilter === "not-mapped" && row.mapped === "Not mapped");
-      const matchesQuery = !normalizedQuery || [row.title, row.site, row.location, row.person, row.mapped].some((value) => value.toLowerCase().includes(normalizedQuery));
-      return matchesFilter && matchesQuery;
-    });
-  }, [activeFilter, query]);
-  const mobileRows = visibleRows.slice(0, 5);
+  const server_state = activeFilter === "pending" || activeFilter === "rejected" ? activeFilter : null;
+  const search = useDebounced(query.trim());
+  const since_ms = range_start(dateFilter);
+  const since = Number.isFinite(since_ms) ? new Date(since_ms - new Date(since_ms).getTimezoneOffset() * 60_000).toISOString().slice(0, 10) : null;
+  const reset_key = [activeFilter, siteFilter, contractFilter, operativeFilter, dateFilter, search].join("|");
+  const [total_rows, set_total_rows] = useState(0);
+  const paging = useServerPagination(total_rows, reset_key);
+  const path = `/api/evidence${query_string({ state: server_state, site_id: siteFilter, contract_id: contractFilter, submitter_id: operativeFilter, from: since, q: search, mapped: activeFilter === "not-mapped" ? false : null, with_counts: true, page: paging.page, page_size: paging.page_size })}`;
+  const list = useResource<{ records: ApiRecord[]; pagination: ApiPagination; counts?: Record<string, number> }>(`evidence:list:${path}`, path);
+  const sites_res = useResource<{ sites: { site_id: string; name: string }[] }>("sites:all", "/api/sites?page_size=100");
+  const contracts_res = useResource<{ contracts: { contract_id: string; reference: string }[] }>("contracts:list:active", "/api/contracts?status=active&page_size=100");
+  const team_res = useResource<{ members: { user_id: string; full_name: string; role: string }[] }>("team:members", "/api/team");
+  const loading = list.loading && !list.data && total_rows === 0;
+  const fresh_total = list.data?.pagination?.total;
+  if (fresh_total !== undefined && fresh_total !== total_rows) set_total_rows(fresh_total);
+  const shown_counts = useKeepPrevious(list.data)?.counts;
+  const statusTotals: Partial<Record<EvidenceFilter, number>> = {
+    all: shown_counts?.all,
+    pending: shown_counts?.pending,
+    rejected: shown_counts?.rejected,
+    "not-mapped": shown_counts?.unmapped,
+  };
+  const statusLabel = (filter: { key: EvidenceFilter; label: string }) => {
+    const total = statusTotals[filter.key];
+    return total === undefined ? filter.label : `${filter.label} · ${fmt_count(total)}`;
+  };
+  const shown = useKeepPrevious(list.data);
+  const records = useMemo(() => shown?.records ?? [], [shown]);
+  const visibleRows = useMemo(() => records.map(to_row), [records]);
+  const siteOptions = useMemo(() => (sites_res.data?.sites ?? []).map((site) => ({ value: site.site_id, label: site.name })).sort((a, b) => a.label.localeCompare(b.label)), [sites_res.data]);
+  const contractOptions = useMemo(() => (contracts_res.data?.contracts ?? []).map((contract) => ({ value: contract.contract_id, label: contract.reference })).sort((a, b) => a.label.localeCompare(b.label)), [contracts_res.data]);
+  const operativeOptions = useMemo(() => (team_res.data?.members ?? []).filter((member) => member.role === "operator").map((member) => ({ value: member.user_id, label: member.full_name })).sort((a, b) => a.label.localeCompare(b.label)), [team_res.data]);
+  const mobileRows = visibleRows;
 
   return <main className={styles.page}>
     <AdminSidebar />
 
     <section className={styles.main}>
-      <header className={styles.topbar}><p className={styles.breadcrumb}>Evidence</p><label className={styles.globalSearch}><img src="/assets/site-detail/search.svg" alt="" /><input placeholder="Search sites, evidence, issues…" aria-label="Search sites, evidence, issues" /></label><button className={styles.notification} type="button" aria-label="Notifications"><img src="/assets/site-detail/bell.svg" alt="" /></button></header>
+      <header className={styles.topbar}><p className={styles.breadcrumb}>Evidence</p><GlobalSearch className={styles.globalSearch} icon="/assets/site-detail/search.svg" /><NotificationBell /></header>
       <div className={styles.content}>
         {loading ? <DemoSkeleton variant="evidence" /> : <>
           <header className={styles.mobileEvidenceHeader}><h1>Evidence</h1><button type="button" aria-label="More evidence options"><Icon name="more" size={20} /></button></header>
-          <div className={styles.pageHeader}><div><h1>Evidence</h1><p>Every record across all 12 sites.</p></div><button className={styles.exportButton} type="button"><img src="/assets/site-detail/export.svg" alt="" />Export CSV</button></div>
+          <div className={styles.pageHeader}><div><h1>Evidence</h1><p>Every record across your sites.</p></div><button className={styles.exportButton} type="button" onClick={() => void download_file("/api/exports/evidence?format=csv", token, "evidence.csv")}><img src="/assets/site-detail/export.svg" alt="" />Export CSV</button></div>
 
           <div className={styles.mobileSearch}><label><img src="/assets/site-detail/search.svg" alt="" /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search records" aria-label="Search records" /><button type="button" aria-label="Filter evidence"><Icon name="filter" size={18} /></button></label></div>
 
           <div className={styles.filterToolbar}>
-            <div className={styles.scopeFilters}>{scopeFilters.map((filter) => <button className={`${styles.scopeFilter} ${scopeFilter === filter ? styles.scopeFilterActive : ""}`} key={filter} type="button" onClick={() => setScopeFilter(filter)}>{filter}<Icon name="chevron-down" size={14} /></button>)}</div>
-            <div className={styles.statusFilters}>{statusFilters.map((filter) => <button className={`${styles.statusFilter} ${activeFilter === filter.key ? styles.statusFilterActive : ""}`} key={filter.key} type="button" onClick={() => setActiveFilter(filter.key)}>{filter.label}</button>)}</div>
+            <div className={styles.scopeFilters}>
+              <ScopeDropdown allLabel="All sites" value={siteFilter} options={siteOptions} onChange={setSiteFilter} />
+              <ScopeDropdown allLabel="All contracts" value={contractFilter} options={contractOptions} onChange={setContractFilter} />
+              <ScopeDropdown allLabel="All operatives" value={operativeFilter} options={operativeOptions} onChange={setOperativeFilter} />
+              <ScopeDropdown allLabel="Any time" value={dateFilter === "any" ? "" : dateFilter} options={dateOptions.filter((option) => option.value !== "any")} onChange={(next) => setDateFilter((next || "any") as DateRange)} />
+            </div>
+            <div className={styles.statusFilters}>{statusFilters.map((filter) => <button className={`${styles.statusFilter} ${activeFilter === filter.key ? styles.statusFilterActive : ""}`} key={filter.key} type="button" onClick={() => setActiveFilter(filter.key)}>{statusLabel(filter)}</button>)}</div>
           </div>
 
-          <div className={styles.mobileFilterChips}><button className={`${styles.mobileFilterChip} ${activeFilter === "all" ? styles.mobileFilterChipActive : ""}`} type="button" onClick={() => setActiveFilter("all")}>All</button>{statusFilters.map((filter) => <button className={`${styles.mobileFilterChip} ${activeFilter === filter.key ? styles.mobileFilterChipActive : ""}`} key={filter.key} type="button" onClick={() => setActiveFilter(filter.key)}>{filter.key === "pending" ? "Pending 18" : filter.key === "rejected" ? "Rejected 2" : "Not mapped 3"}</button>)}</div>
+          <div className={styles.mobileFilterChips}>{statusFilters.map((filter) => <button className={`${styles.mobileFilterChip} ${activeFilter === filter.key ? styles.mobileFilterChipActive : ""}`} key={filter.key} type="button" onClick={() => setActiveFilter(filter.key)}>{statusLabel(filter)}</button>)}</div>
 
-          <section className={styles.tableCard}><div className={styles.tableHeader}><span>Record</span><span>Operative</span><span>Submitted</span><span>Mapped to</span><span>Status</span></div>{visibleRows.map((row) => <Link className={styles.tableRow} href={`/admin/evidence/${row.id}`} key={row.id}><span className={styles.recordCell}><span className={styles.photoPlaceholder}><img src={row.photoSrc} alt={`${row.title} evidence`} /></span><span><strong>{row.title}</strong><small>{row.site} · {row.location}</small></span></span><span className={styles.personCell}><span className={styles.avatar}>{row.initials}</span>{row.person}</span><span className={styles.submittedCell}>{row.submitted}</span><span className={styles.mappedCell}><EvidenceBadge type={row.mapped === "Not mapped" ? "not-mapped" : "mapped"}>{row.mapped}</EvidenceBadge></span><span className={styles.statusCell}><EvidenceBadge type={row.status}>{row.status[0].toUpperCase() + row.status.slice(1)}</EvidenceBadge></span></Link>)}{visibleRows.length === 0 ? <div className={styles.emptyState}>No evidence matches your filters.</div> : null}</section>
+          <section className={styles.tableCard}>{visibleRows.length > 0 ? <div className={styles.tableHeader}><span>Record</span><span>Operative</span><span>Submitted</span><span>Mapped to</span><span>Status</span></div> : null}{visibleRows.map((row) => <Link prefetch={false} className={styles.tableRow} href={`/admin/evidence/${row.id}`} key={row.id}><span className={styles.recordCell}><span className={styles.photoPlaceholder}><FileImg src={row.photo_url} alt={`${row.title} evidence`} /></span><span><strong>{row.title}</strong><small>{row.site} · {row.location}</small></span></span><span className={styles.personCell}><span className={styles.avatar}>{row.initials}</span>{row.person}</span><span className={styles.submittedCell}>{row.submitted}</span><span className={styles.mappedCell}><EvidenceBadge type={row.mapped === "Not mapped" ? "not-mapped" : "mapped"}>{row.mapped}</EvidenceBadge></span><span className={styles.statusCell}><EvidenceBadge type={row.status}>{row.status[0].toUpperCase() + row.status.slice(1)}</EvidenceBadge></span></Link>)}{visibleRows.length === 0 ? <EmptyBasket title={paging.total === 0 && !search && !siteFilter && !contractFilter && !operativeFilter && dateFilter === "any" && activeFilter === "all" ? "No evidence yet" : "No evidence matches"} copy={paging.total === 0 && !search && !siteFilter && !contractFilter && !operativeFilter && dateFilter === "any" && activeFilter === "all" ? "Records your operatives submit will appear here." : "Try different filters."} /> : null}</section>
 
-          <div className={styles.mobileEvidenceList}>{mobileRows.map((row) => <Link className={styles.mobileEvidenceCard} href={`/admin/evidence/${row.id}`} key={`mobile-${row.id}`}><span className={styles.mobilePhoto}><img src={row.photoSrc} alt={`${row.title} evidence`} /></span><span className={styles.mobileEvidenceCopy}><strong>{row.title}</strong><small>{row.site} · {row.location}</small></span><EvidenceBadge type={row.status}>{row.status === "verified" ? "Verified" : row.status === "rejected" ? "Rejected" : "Pending"}</EvidenceBadge></Link>)}{mobileRows.length === 0 ? <div className={styles.emptyState}>No evidence matches your filters.</div> : null}</div>
+          <div className={styles.mobileEvidenceList}>{mobileRows.map((row) => <Link prefetch={false} className={styles.mobileEvidenceCard} href={`/admin/evidence/${row.id}`} key={`mobile-${row.id}`}><span className={styles.mobilePhoto}><FileImg src={row.photo_url} alt={`${row.title} evidence`} /></span><span className={styles.mobileEvidenceCopy}><strong>{row.title}</strong><small>{row.site} · {row.location}</small></span><EvidenceBadge type={row.status}>{row.status === "verified" ? "Verified" : row.status === "rejected" ? "Rejected" : "Pending"}</EvidenceBadge></Link>)}{mobileRows.length === 0 ? <EmptyBasket title={paging.total === 0 && !search && !siteFilter && !contractFilter && !operativeFilter && dateFilter === "any" && activeFilter === "all" ? "No evidence yet" : "No evidence matches"} copy={paging.total === 0 && !search && !siteFilter && !contractFilter && !operativeFilter && dateFilter === "any" && activeFilter === "all" ? "Records your operatives submit will appear here." : "Try different filters."} /> : null}</div>
+          {visibleRows.length > 0 || paging.total > 0 ? <Pagination state={paging} noun="records" /> : null}
         </>}
       </div>
     </section>

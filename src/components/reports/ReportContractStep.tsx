@@ -1,14 +1,17 @@
-/* eslint-disable @next/next/no-img-element -- The app shell uses local Figma-exported SVG assets. */
+ 
 "use client";
 
-import { useState, type ReactNode } from "react";
-import { useRouter } from "next/navigation";
+import { NotificationBell } from "@/components/NotificationBell";
+import { GlobalSearch } from "@/components/GlobalSearch";
+import { Suspense, type ReactNode, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { AdminSidebar } from "@/components/AdminSidebar";
 import DemoSkeleton from "@/components/DemoSkeleton";
-import { useDemoLoading } from "@/lib/use-demo-loading";
+import { useResource } from "@/store/useResource";
 import shell from "@/app/admin/dashboard/page.module.css";
 import { reportsRoot, type ReportRole } from "./reportRoutes";
 import styles from "./ReportGenerator.module.css";
+import { fmt_count } from "@/lib/format";
 
 type IconName = "activity" | "alert" | "bell" | "check" | "chevron-down" | "chevron-left" | "clipboard" | "contract" | "file" | "grid" | "logout" | "message" | "settings" | "sites" | "team";
 
@@ -34,21 +37,22 @@ function Icon({ name, size = 18 }: { name: IconName; size?: number }) {
   return <svg aria-hidden="true" className={shell.icon} width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">{iconPaths[name]}</svg>;
 }
 
-const contractOptions = [
-  { name: "Office cleaning 2025–27", detail: "Meridian Facilities · MF-2025-014 · 8 requirements · monthly reports" },
-  { name: "Periodic & deep cleaning add-on", detail: "Meridian Facilities · MF-2025-022 · 3 requirements" },
-];
+type ApiContract = { contract_id: string; reference: string; name: string; client: { name: string } | null; requirement_count: number; reporting_cadence: string };
 
 function SummaryRow({ label, value, complete }: { label: string; value: string; complete?: boolean }) {
   return <div className={styles.summaryRow}><span className={`${styles.summaryMark} ${complete ? styles.summaryMarkComplete : ""}`}>{complete ? <Icon name="check" size={12} /> : null}</span><span className={styles.summaryCopy}><small>{label}</small><strong className={!complete ? styles.summaryMuted : ""}>{value}</strong></span></div>;
 }
 
-export function ReportContractStep({ role = "admin" }: { role?: ReportRole }) {
+function ReportContractStepInner({ role = "admin" }: { role?: ReportRole }) {
   const reportsPath = reportsRoot(role);
-  const loading = useDemoLoading();
+  const contract_list = useResource<{ contracts: ApiContract[] }>("contracts:list:active", "/api/contracts?status=active&page_size=100");
+  const loading = contract_list.loading && !contract_list.data;
+  const contractOptions = (contract_list.data?.contracts ?? []).map((contract) => ({ name: contract.name, detail: `${contract.client?.name ?? ""} · ${contract.reference} · ${fmt_count(contract.requirement_count)} requirements · ${contract.reporting_cadence} reports` }));
   const router = useRouter();
-  const [selectedSite] = useState(() => typeof window === "undefined" ? "Canary Wharf Tower" : new URLSearchParams(window.location.search).get("site") ?? "Canary Wharf Tower");
-  const [selectedContract, setSelectedContract] = useState("Office cleaning 2025–27");
+  const search_params = useSearchParams();
+  const selectedSite = search_params.get("site") ?? "All sites on a contract";
+  const [chosen_contract, setSelectedContract] = useState<string | null>(null);
+  const selectedContract = chosen_contract ?? contractOptions[0]?.name ?? "";
   const [notice, setNotice] = useState("");
 
   const continueToNextStep = () => {
@@ -58,7 +62,7 @@ export function ReportContractStep({ role = "admin" }: { role?: ReportRole }) {
   return <main className={shell.page}>
     <AdminSidebar role={role} />
     <section className={shell.main}>
-      <header className={shell.topbar}><p className={shell.breadcrumb}>Reports / Generate report</p><label className={shell.search}><img src="/assets/dashboard/topbar-search.svg" alt="" /><input placeholder="Search sites, evidence, issues…" aria-label="Search sites, evidence, issues" /></label><button className={shell.notification} type="button" aria-label="Notifications"><img src="/assets/dashboard/topbar-bell.svg" alt="" /></button></header>
+      <header className={shell.topbar}><p className={shell.breadcrumb}>Reports / Generate report</p><GlobalSearch className={shell.search} icon="/assets/dashboard/topbar-search.svg" /><NotificationBell /></header>
       <div className={styles.content}>
         {loading ? <DemoSkeleton variant="reportSelectContract" /> : <>
           <header className={styles.mobileReportHeader}><button type="button" aria-label="Back to site selection" onClick={() => router.push(`${reportsPath}/new?site=${encodeURIComponent(selectedSite)}`)}><Icon name="chevron-left" size={18} /></button><h1>Generate report</h1><span aria-hidden="true" /></header>
@@ -86,4 +90,9 @@ export function ReportContractStep({ role = "admin" }: { role?: ReportRole }) {
       </div>
     </section>
   </main>;
+}
+
+/** Reads the report options from the address, which needs a Suspense boundary so the server and browser render the same first paint. */
+export function ReportContractStep({ role = "admin" }: { role?: ReportRole }) {
+  return <Suspense fallback={null}><ReportContractStepInner role={role} /></Suspense>;
 }

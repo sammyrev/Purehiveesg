@@ -1,13 +1,20 @@
-/* eslint-disable @next/next/no-img-element -- The app shell uses local Figma-exported SVG assets. */
+ 
 "use client";
 
+import { summary_text } from "@/lib/event_summary";
+import { NotificationBell } from "@/components/NotificationBell";
+import { GlobalSearch } from "@/components/GlobalSearch";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { AdminSidebar } from "@/components/AdminSidebar";
 import DemoSkeleton from "@/components/DemoSkeleton";
 import { MobileFooter } from "@/components/MobileFooter";
-import { useDemoLoading } from "@/lib/use-demo-loading";
+import { day_label, short_ref, time_label } from "@/lib/work_types";
+import { query_string, useResource } from "@/store/useResource";
 import shell from "../dashboard/page.module.css";
 import styles from "./page.module.css";
+import { EmptyBasket } from "@/components/EmptyBasket";
+import { Pagination } from "@/components/Pagination";
+import { useKeepPrevious, useServerPagination } from "@/lib/use_pagination";
 
 type IconName = "activity" | "alert" | "bell" | "camera" | "check" | "chevron-down" | "chevron-left" | "clipboard" | "contract" | "download" | "file" | "grid" | "logout" | "message" | "search" | "settings" | "shield" | "sites" | "team" | "users" | "link" | "refresh";
 
@@ -44,16 +51,27 @@ type AuditIcon = "file" | "check" | "users" | "camera" | "alert" | "link" | "ref
 type AuditTone = "neutral" | "success" | "brand" | "danger" | "accent" | "warning";
 type AuditRow = { day: string; time: string; initials: string; user: string; action: string; record: string; details: string; mobileMeta: string; source: string; icon: AuditIcon; tone: AuditTone };
 
-const auditRows: AuditRow[] = [
-  { day: "Today", time: "09:14", initials: "AO", user: "Adaeze Okafor", action: "Generated report", record: "RPT-2511-014", details: "Monthly · Meridian · Canary Wharf", mobileMeta: "RPT-2511-014 · 09:14", source: "Web", icon: "file", tone: "neutral" },
-  { day: "Today", time: "08:58", initials: "TA", user: "Tunde Adeyemi", action: "Verified evidence", record: "EV-20431", details: "Status: Pending → Verified", mobileMeta: "EV-20431 · Pending → Verified · 08:58", source: "Web", icon: "check", tone: "success" },
-  { day: "Today", time: "08:51", initials: "TA", user: "Tunde Adeyemi", action: "Assigned issue", record: "IS-0317", details: "Assignee: — → Joseph Bello · due 14:00", mobileMeta: "IS-0317 → Joseph B. · 08:51", source: "Mobile", icon: "users", tone: "brand" },
-  { day: "Today", time: "08:42", initials: "JB", user: "Joseph Bello", action: "Submitted evidence", record: "EV-20481", details: "Washroom inspection · 4 photos · GPS ✓", mobileMeta: "EV-20481 · 4 photos · GPS ✓ · 08:42", source: "Mobile", icon: "camera", tone: "brand" },
-  { day: "Today", time: "08:40", initials: "JB", user: "Joseph Bello", action: "Reported issue", record: "IS-0317", details: "Damaged washroom tap · High", mobileMeta: "IS-0317 · High · 08:40", source: "Mobile", icon: "alert", tone: "danger" },
-  { day: "Yesterday", time: "17:22", initials: "AO", user: "Adaeze Okafor", action: "Mapped evidence", record: "EV-20402 → 2.2", details: "Manual link to Daily floor cleaning", mobileMeta: "EV-20402 → 2.2 · 17:22", source: "Web", icon: "link", tone: "accent" },
-  { day: "Yesterday", time: "16:05", initials: "SM", user: "Sarah Mensah", action: "Rejected evidence", record: "EV-20376", details: "Reason: Photo too dark", mobileMeta: "EV-20376 · Photo too dark · 16:05", source: "Web", icon: "refresh", tone: "warning" },
-  { day: "5 Dec", time: "13:40", initials: "AO", user: "Adaeze Okafor", action: "Changed role", record: "Marcus Reid", details: "Role: Operative → Operative (+ St Anne's)", mobileMeta: "Marcus Reid · Role changed · 13:40", source: "Web", icon: "shield", tone: "neutral" },
-];
+type AuditEvent = { event_id: string; event_type: string; entity_type: string; entity_id: string; summary: unknown; at: string; source: string; actor: { user_id: string; name: string | null; role: string | null } | null };
+
+const icon_for = (type: string): { icon: AuditIcon; tone: AuditTone } => {
+  if (type.startsWith("evidence")) return { icon: type.includes("reject") ? "refresh" : type.includes("verif") || type.includes("approv") ? "check" : "camera", tone: type.includes("reject") ? "warning" : "brand" };
+  if (type.startsWith("issue")) return { icon: type.includes("assign") ? "users" : "alert", tone: type.includes("assign") ? "brand" : "danger" };
+  if (type.startsWith("report")) return { icon: "file", tone: "neutral" };
+  if (type.startsWith("coverage") || type.includes("map")) return { icon: "link", tone: "accent" };
+  return { icon: "shield", tone: "neutral" };
+};
+
+const record_href = (event: AuditEvent): string => (event.entity_type === "issue" ? `/admin/issues/${event.entity_id}` : event.entity_type === "report" ? "/admin/reports" : event.entity_type === "evidence" ? `/admin/evidence/${event.entity_id}` : "#");
+
+/** One audit line in the shape the table draws. */
+const to_row = (event: AuditEvent): AuditRow & { href: string; id: string } => {
+  const name = event.actor?.name ?? "System";
+  const action = event.event_type.replace(/[._]/g, " ").replace(/^./, (c) => c.toUpperCase());
+  const record = short_ref(event.entity_type.slice(0, 2).toUpperCase(), event.entity_id);
+  return { id: event.event_id, href: record_href(event), day: day_label(event.at), time: time_label(event.at), initials: name.split(" ").map((part) => part[0]).join("").slice(0, 2).toUpperCase(), user: name, action, record, details: summary_text(event.summary) ?? "", mobileMeta: `${record} · ${time_label(event.at)}`, source: event.source === "system" ? "System" : "Web", ...icon_for(event.event_type) };
+};
+
+const period_days: Record<string, number> = { "Last 7 days": 7, "Last 30 days": 30, "This quarter": 90 };
 
 function FilterDropdown({ label, value, options, open, onToggle, onSelect }: { label: string; value: string; options: string[]; open: boolean; onToggle: () => void; onSelect: (option: string) => void }) {
   return <div className={styles.filterWrap}>
@@ -68,11 +86,10 @@ function AuditIconBadge({ icon, tone }: { icon: AuditIcon; tone: AuditTone }) {
 }
 
 export default function AuditHistoryPage() {
-  const loading = useDemoLoading();
   const [openFilter, setOpenFilter] = useState<string | null>(null);
   const [userFilter, setUserFilter] = useState("All users");
   const [actionFilter, setActionFilter] = useState("All actions");
-  const [siteFilter, setSiteFilter] = useState("All sites");
+  const [opened_at] = useState(() => Date.now());
   const [periodFilter, setPeriodFilter] = useState("Last 7 days");
   const [mobileCategory, setMobileCategory] = useState("All");
   const [query, setQuery] = useState("");
@@ -89,19 +106,47 @@ export default function AuditHistoryPage() {
     return () => document.removeEventListener("pointerdown", closeOnOutsideClick);
   }, [openFilter]);
 
-  const filteredRows = useMemo(() => auditRows.filter((row) => {
+  const from = new Date(opened_at - (period_days[periodFilter] ?? 7) * 86_400_000).toISOString().slice(0, 10);
+  const team_res = useResource<{ members: { user_id: string; full_name: string }[] }>("team:members", "/api/team");
+  const actor_id = (team_res.data?.members ?? []).find((member) => member.full_name === userFilter)?.user_id ?? null;
+  const category_prefix = ({ Evidence: "evidence", Issues: "issue", Reports: "report" } as Record<string, string>)[mobileCategory] ?? null;
+  const reset_key = [from, actor_id, category_prefix].join("|");
+  const [total_rows, set_total_rows] = useState(0);
+  const paging = useServerPagination(total_rows, reset_key);
+  const path = `/api/audit${query_string({ from, actor_user_id: actor_id, event_type: category_prefix, page: paging.page, page_size: paging.page_size })}`;
+  const list = useResource<{ events: AuditEvent[]; pagination: { total: number } }>(`audit:${path}`, path);
+  const shown = useKeepPrevious(list.data);
+  const loading = list.loading && !shown;
+  const fresh_total = list.data?.pagination?.total;
+  if (fresh_total !== undefined && fresh_total !== total_rows) set_total_rows(fresh_total);
+  const all_rows = useMemo(() => (shown?.events ?? []).map(to_row), [shown]);
+  const users = ["All users", ...(team_res.data?.members ?? []).map((member) => member.full_name).sort((a, b) => a.localeCompare(b))];
+  const actions = ["All actions", ...new Set(all_rows.map((row) => row.action))];
+
+  const filteredRows = useMemo(() => all_rows.filter((row) => {
     const search = query.trim().toLowerCase();
-    const matchesUser = userFilter === "All users" || row.user === userFilter;
+    const matchesUser = true;
     const matchesAction = actionFilter === "All actions" || row.action === actionFilter;
     const matchesSearch = !search || [row.day, row.time, row.user, row.action, row.record, row.details, row.source].some((value) => value.toLowerCase().includes(search));
-    const matchesCategory = mobileCategory === "All" || (mobileCategory === "Evidence" && row.action.toLowerCase().includes("evidence")) || (mobileCategory === "Issues" && row.action.toLowerCase().includes("issue")) || (mobileCategory === "Reports" && row.action.toLowerCase().includes("report")) || (mobileCategory === "Users" && row.action === "Changed role");
-    return matchesUser && matchesAction && matchesSearch && matchesCategory && (siteFilter === "All sites" || row.details.includes(siteFilter));
-  }), [actionFilter, mobileCategory, query, siteFilter, userFilter]);
+    const matchesCategory = true;
+    return matchesUser && matchesAction && matchesSearch && matchesCategory;
+  }), [actionFilter, all_rows, query]);
+
+  /** Saves the rows on screen as a CSV file for an auditor (no server round trip needed: it is the same data). */
+  const export_rows = () => {
+    const cell = (value: string) => `"${(/^[=+\-@\t\r]/.test(value) ? `'${value}` : value).replace(/"/g, '""')}"`;
+    const lines = [["When", "User", "Action", "Record", "Details", "Source"], ...filteredRows.map((row) => [`${row.day} ${row.time}`, row.user, row.action, row.record, row.details, row.source])].map((line) => line.map(cell).join(","));
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(new Blob([lines.join("\n")], { type: "text/csv" }));
+    link.download = "audit-history.csv";
+    link.click();
+    URL.revokeObjectURL(link.href);
+    setNotice("Audit history saved.");
+  };
 
   const selectFilter = (filter: string, value: string) => {
     if (filter === "user") setUserFilter(value);
     if (filter === "action") setActionFilter(value);
-    if (filter === "site") setSiteFilter(value);
     if (filter === "period") setPeriodFilter(value);
     setOpenFilter(null);
   };
@@ -109,33 +154,33 @@ export default function AuditHistoryPage() {
   return <main className={shell.page}>
     <AdminSidebar />
     <section className={shell.main}>
-      <header className={shell.topbar}><p className={shell.breadcrumb}>Workspace / Audit history</p><label className={shell.search}><img src="/assets/dashboard/topbar-search.svg" alt="" /><input placeholder="Search sites, evidence, issues…" aria-label="Search sites, evidence, issues" /></label><button className={shell.notification} type="button" aria-label="Notifications"><img src="/assets/dashboard/topbar-bell.svg" alt="" /></button></header>
+      <header className={shell.topbar}><p className={shell.breadcrumb}>Workspace / Audit history</p><GlobalSearch className={shell.search} icon="/assets/dashboard/topbar-search.svg" /><NotificationBell /></header>
       <div className={styles.content}>
         {loading ? <DemoSkeleton variant="auditHistory" /> : <>
           <header className={styles.mobileAuditHeader}><button type="button" aria-label="Back to dashboard" onClick={() => window.history.back()}><Icon name="chevron-left" size={18} /></button><h1>Audit history</h1><button type="button" aria-label="More audit history options">…</button></header>
-          <div className={styles.pageHeader}><div><h1>Audit history</h1><p>Every action in Brightway Cleaning&apos;s workspace, in order.</p></div><button className={styles.exportButton} type="button" onClick={() => setNotice("Auditor export started.")}><Icon name="download" size={18} />Export for auditor</button></div>
+          <div className={styles.pageHeader}><div><h1>Audit history</h1><p>Every action in your workspace, in order.</p></div><button className={styles.exportButton} type="button" onClick={export_rows}><Icon name="download" size={18} />Export for auditor</button></div>
           <div className={styles.infoAlert}><Icon name="shield" size={20} /><div><strong><span className={styles.desktopCopy}>Tamper-evident log</span><span className={styles.mobileCopy}>Tamper-evident — entries can&apos;t be edited or deleted.</span></strong><p>Entries can&apos;t be edited or deleted — not even by admins. Evidence, issues, reports and permission changes are all recorded.</p></div></div>
           <div className={styles.mobileAuditFilters}>{["All", "Evidence", "Issues", "Reports", "Users"].map((category) => <button className={mobileCategory === category ? styles.mobileAuditFilterActive : ""} type="button" key={category} onClick={() => setMobileCategory(category)}>{category}</button>)}</div>
           <div className={styles.toolbar} ref={filterRootRef}>
-            <FilterDropdown label="Users" value={userFilter} options={["All users", "Adaeze Okafor", "Tunde Adeyemi", "Joseph Bello", "Sarah Mensah"]} open={openFilter === "user"} onToggle={() => setOpenFilter(openFilter === "user" ? null : "user")} onSelect={(value) => selectFilter("user", value)} />
-            <FilterDropdown label="Actions" value={actionFilter} options={["All actions", "Generated report", "Verified evidence", "Assigned issue", "Submitted evidence", "Reported issue", "Mapped evidence", "Rejected evidence", "Changed role"]} open={openFilter === "action"} onToggle={() => setOpenFilter(openFilter === "action" ? null : "action")} onSelect={(value) => selectFilter("action", value)} />
-            <FilterDropdown label="Sites" value={siteFilter} options={["All sites", "Canary Wharf", "Meridian", "St Anne's"]} open={openFilter === "site"} onToggle={() => setOpenFilter(openFilter === "site" ? null : "site")} onSelect={(value) => selectFilter("site", value)} />
+            <FilterDropdown label="Users" value={userFilter} options={users} open={openFilter === "user"} onToggle={() => setOpenFilter(openFilter === "user" ? null : "user")} onSelect={(value) => selectFilter("user", value)} />
+            <FilterDropdown label="Actions" value={actionFilter} options={actions} open={openFilter === "action"} onToggle={() => setOpenFilter(openFilter === "action" ? null : "action")} onSelect={(value) => selectFilter("action", value)} />
             <FilterDropdown label="Period" value={periodFilter} options={["Last 7 days", "Last 30 days", "This quarter"]} open={openFilter === "period"} onToggle={() => setOpenFilter(openFilter === "period" ? null : "period")} onSelect={(value) => selectFilter("period", value)} />
             <label className={styles.auditSearch}><Icon name="search" size={16} /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search record ID or keyword" aria-label="Search record ID or keyword" /></label>
           </div>
           <section className={styles.auditTable} aria-label="Audit records">
-            <div className={styles.auditHeader} role="row"><span>When</span><span>User</span><span>Action</span><span>Record</span><span>Details</span><span>Source</span></div>
-            {filteredRows.map((row) => <div className={styles.auditRow} role="row" key={`${row.time}-${row.record}`}>
+            {filteredRows.length > 0 ? <div className={styles.auditHeader} role="row"><span>When</span><span>User</span><span>Action</span><span>Record</span><span>Details</span><span>Source</span></div> : null}
+            {filteredRows.map((row) => <div className={styles.auditRow} role="row" key={row.id}>
               <span className={styles.whenCell}><strong>{row.day}</strong><small>{row.time}</small></span>
               <span className={styles.userCell}><span className={styles.avatar}>{row.initials}</span>{row.user}</span>
               <span className={styles.actionCell}><AuditIconBadge icon={row.icon} tone={row.tone} /><strong>{row.action}</strong></span>
-              <a className={styles.recordCell} href={row.record.startsWith("IS-") ? `/admin/issues/${row.record}` : row.record.startsWith("RPT-") ? "/admin/reports" : "/admin/sites/canary-wharf-tower/evidence"}>{row.record}</a>
+              <a className={styles.recordCell} href={row.href}>{row.record}</a>
               <span className={styles.detailsCell}>{row.details}</span>
               <span className={styles.sourceCell}>{row.source}</span>
             </div>)}
-            {filteredRows.length === 0 ? <p className={styles.emptyState}>No audit records match your filters.</p> : null}
+            {filteredRows.length === 0 ? <EmptyBasket title={all_rows.length === 0 ? "No audit records yet" : "No audit records match"} copy={all_rows.length === 0 ? "Actions in your workspace will be logged here." : "Try different filters."} /> : null}
           </section>
-          <div className={styles.mobileAuditFeed} aria-label="Recent audit records"><span className={styles.mobileAuditGroup}>Today</span>{filteredRows.slice(0, 5).map((row) => <article className={styles.mobileAuditCard} key={`mobile-${row.time}-${row.record}`}><span className={styles.avatar}>{row.initials}</span><span><strong>{row.user.split(" ")[0]} {row.user.split(" ")[1]?.[0]}. {row.action.toLowerCase()}</strong><small>{row.mobileMeta}</small></span></article>)}{filteredRows.length === 0 ? <p className={styles.emptyState}>No audit records match your filters.</p> : null}</div>
+          <div className={styles.mobileAuditFeed} aria-label="Recent audit records"><span className={styles.mobileAuditGroup}>Today</span>{filteredRows.map((row) => <article className={styles.mobileAuditCard} key={`mobile-${row.id}`}><span className={styles.avatar}>{row.initials}</span><span><strong>{row.user.split(" ")[0]} {row.user.split(" ")[1]?.[0]}. {row.action.toLowerCase()}</strong><small>{row.mobileMeta}</small></span></article>)}{filteredRows.length === 0 ? <EmptyBasket title={all_rows.length === 0 ? "No audit records yet" : "No audit records match"} copy={all_rows.length === 0 ? "Actions in your workspace will be logged here." : "Try different filters."} /> : null}</div>
+          <Pagination state={paging} noun="audit records" />
           {notice ? <p className={styles.notice} role="status">{notice}</p> : null}
         </>}
       </div>

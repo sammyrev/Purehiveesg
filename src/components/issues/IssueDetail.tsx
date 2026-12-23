@@ -1,15 +1,25 @@
 /* eslint-disable @next/next/no-img-element -- Figma-style interface icons and demo evidence use local assets. */
 "use client";
 
+import { EmptyBasket } from "@/components/EmptyBasket";
+import { summary_text } from "@/lib/event_summary";
+import { NotificationBell } from "@/components/NotificationBell";
+import { GlobalSearch } from "@/components/GlobalSearch";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { Fragment, useCallback, useEffect, useState, type ReactNode } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { AdminSidebar } from "@/components/AdminSidebar";
-import DemoSkeleton from "@/components/DemoSkeleton";
-import { useDemoLoading } from "@/lib/use-demo-loading";
+import { FileImg } from "@/components/FilePhoto";
+import { ApiError, new_idempotency_key } from "@/lib/api";
+import { short_ref, when_label } from "@/lib/work_types";
+import { useAction, useResource } from "@/store/useResource";
 import shell from "@/app/admin/dashboard/page.module.css";
 import { issueRoutes, type IssueRole } from "./issueRoutes";
 import styles from "./IssueDetail.module.css";
+import { Pagination } from "@/components/Pagination";
+import { usePagination } from "@/lib/use_pagination";
+import DemoSkeleton from "@/components/DemoSkeleton";
+import { fmt_count } from "@/lib/format";
 
 type IconName = "activity" | "alert" | "bell" | "camera" | "check" | "chevron-down" | "chevron-left" | "chevron-right" | "clipboard" | "close" | "contract" | "edit" | "file" | "grid" | "image" | "logout" | "message" | "more" | "refresh" | "settings" | "sites" | "team" | "users";
 
@@ -43,71 +53,29 @@ function Icon({ name, size = 18 }: { name: IconName; size?: number }) {
   return <svg aria-hidden="true" className={shell.icon} width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">{iconPaths[name]}</svg>;
 }
 
-const issueDetails: Record<string, {
-  title: string;
-  subtitle: string;
-  mobileLocation: string;
-  status: string;
-  priority: string;
-  location: string;
-  area: string;
-  assignee: string;
-  initials: string;
-  due: string;
-  category: string;
-  quote: string;
-  resolutionNote: string;
-}> = {
-  "IS-0317": {
-    title: "Damaged washroom tap",
-    subtitle: "IS-0317 · Canary Wharf Tower · Level 2 washrooms, sink 3",
-    mobileLocation: "Canary Wharf · L2 washrooms, sink 3",
-    status: "Awaiting verification",
-    priority: "High",
-    location: "Canary Wharf Tower",
-    area: "Level 2 washrooms · sink 3",
-    assignee: "Joseph Bello",
-    initials: "JB",
-    due: "Today, 14:00",
-    category: "Damage / repair",
-    quote: "“Tap on sink 3 is loose and leaking. Water pooling on floor. Put out-of-order sign up.”",
-    resolutionNote: "Replaced washer and tightened tap. Tested 5 minutes — no leak.",
-  },
+type Photo = { file_id: string; url: string | null };
+type Attempt = { attempt_number: number; notes: string | null; decision: string | null; decision_reason: string | null; created_at: string; before_files: Photo[]; after_files: Photo[] };
+type IssueFull = {
+  issue_id: string; title: string; description: string | null; instructions: string | null; category: string; priority: string; state: string; site_name: string | null;
+  assignee_user_id: string | null; assignee_name: string | null; reporter_name: string | null; reported_at: string; due_at: string; overdue: boolean; record_id: string | null;
+  files: Photo[]; attempts: Attempt[]; next_actions: string[]; timeline: { event_type: string; summary: unknown; actor_role: string | null; at: string }[];
 };
+type Member = { user_id: string; full_name: string; role: string };
 
-type EvidenceItem = {
-  src: string;
-  alt: string;
-  title: string;
-  context: string;
-};
+type EvidenceItem = { file_id: string; src: string | null; alt: string; title: string; context: string };
 
-const issueEvidence: EvidenceItem[] = [
-  { src: "/assets/dashboard/review-washroom.png", alt: "Washroom inspection evidence", title: "Washroom inspection — Level 2", context: "Original report" },
-  { src: "/assets/dashboard/review-lobby.png", alt: "Washroom inspection detail", title: "Washroom inspection — Level 2", context: "Original report" },
-  { src: "/assets/dashboard/review-washroom.png", alt: "Before resolution evidence", title: "Washroom inspection — Level 2", context: "Resolution submitted · Before" },
-  { src: "/assets/dashboard/review-lobby.png", alt: "After resolution evidence", title: "Washroom inspection — Level 2", context: "Resolution submitted · After" },
-  { src: "/assets/dashboard/review-waste-station.png", alt: "Close-up resolution evidence", title: "Washroom inspection — Level 2", context: "Resolution submitted · After · close-up" },
-];
-
-const correctiveAssignees = [
-  { name: "Grace Kowalski", initials: "GK", detail: "Operative · on site now", onSite: true },
-  { name: "Marcus Reid", initials: "MR", detail: "Operative · 2 open tasks" },
-  { name: "Tunde Adeyemi", initials: "TA", detail: "Supervisor" },
-];
+const state_text: Record<string, string> = { open: "Open", assigned: "Assigned", in_progress: "In progress", awaiting_verification: "Awaiting verification", reopened: "Reopened", resolved: "Resolved" };
+const steps_order = ["open", "assigned", "in_progress", "awaiting_verification", "resolved"];
+const initials_of = (name: string | null): string => (name ?? "").split(" ").map((part) => part[0]).join("").slice(0, 2).toUpperCase();
 
 function Badge({ children, tone }: { children: ReactNode; tone: "warning" | "danger" | "neutral" | "contract" }) {
   return <span className={`${styles.badge} ${styles[`badge${tone[0].toUpperCase()}${tone.slice(1)}`]}`}><i />{children}</span>;
 }
 
-function StatusTrack() {
-  const steps = [
-    { label: "Open", time: "08:40", state: "done" },
-    { label: "Assigned", time: "08:51", state: "done" },
-    { label: "In progress", time: "11:05", state: "done" },
-    { label: "Awaiting verification", time: "13:32", state: "current" },
-    { label: "Resolved", time: "—", state: "future" },
-  ] as const;
+/** The five-step track, highlighting where the issue is now. */
+function StatusTrack({ state }: { state: string }) {
+  const current = Math.max(0, steps_order.indexOf(state === "reopened" ? "assigned" : state));
+  const steps = steps_order.map((key, index) => ({ label: state_text[key], state: index < current ? "done" : index === current ? "current" : "future" }));
 
   return (
     <section className={styles.statusTrack} aria-label="Issue status history">
@@ -119,11 +87,10 @@ function StatusTrack() {
             </div>
             <div className={`${styles.trackCopy} ${step.state === "future" ? styles.trackFuture : ""}`}>
               <strong>{step.label}</strong>
-              <small>{step.time}</small>
             </div>
           </div>
           {index < steps.length - 1 ? (
-            <span className={`${styles.trackLine} ${index >= 3 ? styles.trackLineFuture : ""}`} aria-hidden="true" />
+            <span className={`${styles.trackLine} ${index >= current ? styles.trackLineFuture : ""}`} aria-hidden="true" />
           ) : null}
         </Fragment>
       ))}
@@ -131,54 +98,81 @@ function StatusTrack() {
   );
 }
 
-function MobileProgress() {
+/** The thin mobile progress bar for the same five steps. */
+function MobileProgress({ state }: { state: string }) {
+  const current = Math.max(0, steps_order.indexOf(state === "reopened" ? "assigned" : state));
   return (
     <div className={styles.mobileProgress} aria-label="Issue progress">
       <div className={styles.mobileProgressTrack}>
-        <i className={styles.mobileProgressDone} />
-        <i className={styles.mobileProgressDone} />
-        <i className={styles.mobileProgressDone} />
-        <i className={styles.mobileProgressCurrent} />
-        <i className={styles.mobileProgressFuture} />
+        {steps_order.map((key, index) => <i key={key} className={index < current ? styles.mobileProgressDone : index === current ? styles.mobileProgressCurrent : styles.mobileProgressFuture} />)}
       </div>
-      <small>Step 4 of 5 · fix submitted 13:32</small>
+      <small>Step {current + 1} of 5 · {state_text[state]}</small>
     </div>
   );
 }
 
-function EvidenceImage({ src, alt, label, size = "original", onClick }: { src: string; alt: string; label?: string; size?: "original" | "resolution"; onClick: () => void }) {
-  return <div className={`${styles.evidenceImageWrap} ${size === "resolution" ? styles.resolutionImageWrap : ""}`}><button className={styles.evidenceImageButton} type="button" aria-label={`View ${alt} in full size`} onClick={onClick}><img className={`${styles.evidenceImage} ${size === "resolution" ? styles.resolutionImage : ""}`} src={src} alt={alt} /></button>{label ? <span>{label}</span> : null}</div>;
+/** One photo; clicking opens it in the lightbox. */
+function EvidenceImage({ src, alt, label, size = "original", onClick }: { src: string | null; alt: string; label?: string; size?: "original" | "resolution"; onClick: () => void }) {
+  return <div className={`${styles.evidenceImageWrap} ${size === "resolution" ? styles.resolutionImageWrap : ""}`}><button className={styles.evidenceImageButton} type="button" aria-label={`View ${alt} in full size`} onClick={onClick}><FileImg className={`${styles.evidenceImage} ${size === "resolution" ? styles.resolutionImage : ""}`} src={src} alt={alt} /></button>{label ? <span>{label}</span> : null}</div>;
 }
 
 export function IssueDetail({ role = "admin" }: { role?: IssueRole }) {
   const routes = issueRoutes(role);
-  const loading = useDemoLoading();
   const params = useParams<{ issueId?: string }>();
-  const issueId = params?.issueId ?? "IS-0317";
-  const issue = issueDetails[issueId] ?? {
-    ...issueDetails["IS-0317"],
-    title: "Issue details",
-    subtitle: `${issueId} · Brightway Cleaning`,
-    mobileLocation: `${issueId} · Brightway Cleaning`,
-  };
+  const issueId = params?.issueId ?? "";
+  const act = useAction();
+  const detail = useResource<{ issue: IssueFull }>(`issues:detail:${issueId}`, issueId ? `/api/issues/${issueId}` : null);
+  const issue = detail.data?.issue ?? null;
+  const loading = detail.loading && !detail.data;
   const [comment, setComment] = useState("");
-  const [reviewAction, setReviewAction] = useState<"reject" | "approve" | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
   const [rejectModalOpen, setRejectModalOpen] = useState(false);
   const [rejectReason, setRejectReason] = useState("Not fully fixed");
-  const [rejectComment, setRejectComment] = useState("Tap still drips slightly in the after video. Please replace the full cartridge — spare in store B1.");
+  const [rejectComment, setRejectComment] = useState("");
   const [assignModalOpen, setAssignModalOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
-  const [selectedAssignee, setSelectedAssignee] = useState("Grace Kowalski");
-  const [assignDueDate, setAssignDueDate] = useState("Today");
-  const [assignDueTime, setAssignDueTime] = useState("12:30");
-  const [assignInstructions, setAssignInstructions] = useState("Use wet-floor signs. Spill kit is in the lobby cupboard.");
-  const [requirePhotos, setRequirePhotos] = useState(true);
+  const team = useResource<{ members: Member[] }>("team:members", assignModalOpen ? "/api/team" : null);
+  const assignees = (team.data?.members ?? []).filter((member) => member.role !== "admin");
+  const [chosen_assignee, setSelectedAssignee] = useState<string | null>(null);
+  const selectedAssignee = chosen_assignee ?? assignees[0]?.user_id ?? "";
+  const [assignDueDate, setAssignDueDate] = useState("");
+  const [assignDueTime, setAssignDueTime] = useState("17:00");
+  const [assignInstructions, setAssignInstructions] = useState("");
   const [selectedEvidence, setSelectedEvidence] = useState<EvidenceItem | null>(null);
-  const selectedEvidenceIndex = selectedEvidence ? issueEvidence.indexOf(selectedEvidence) : -1;
+  const timeline_paging = usePagination(issue?.timeline ?? [], issue?.issue_id ?? "");
+  const last_attempt = issue?.attempts[issue.attempts.length - 1] ?? null;
+  const issueEvidence = useMemo<EvidenceItem[]>(() => issue ? [
+    ...issue.files.map((file, index) => ({ file_id: file.file_id, src: file.url, alt: `Original report photo ${index + 1}`, title: issue.title, context: "Original report" })),
+    ...(last_attempt?.before_files ?? []).map((file, index) => ({ file_id: file.file_id, src: file.url, alt: `Before photo ${index + 1}`, title: issue.title, context: "Resolution submitted · Before" })),
+    ...(last_attempt?.after_files ?? []).map((file, index) => ({ file_id: file.file_id, src: file.url, alt: `After photo ${index + 1}`, title: issue.title, context: "Resolution submitted · After" })),
+  ] : [], [issue, last_attempt]);
+  const selectedEvidenceIndex = selectedEvidence ? issueEvidence.findIndex((item) => item.file_id === selectedEvidence.file_id) : -1;
   const moveEvidence = useCallback((direction: -1 | 1) => {
     const nextIndex = selectedEvidenceIndex + direction;
     if (nextIndex >= 0 && nextIndex < issueEvidence.length) setSelectedEvidence(issueEvidence[nextIndex]);
-  }, [selectedEvidenceIndex]);
+  }, [selectedEvidenceIndex, issueEvidence]);
+
+  /** Sends a reviewer action on this issue and shows the server's answer. */
+  const run = async (path: string, body: unknown): Promise<boolean> => {
+    setBusy(true);
+    setProblem(null);
+    try {
+      await act({ method: "POST", path: `/api/issues/${issueId}/${path}`, body, idempotency_key: new_idempotency_key(), invalidate: ["issues", "dashboard", "evidence"] });
+      return true;
+    } catch (error) {
+      setProblem(error instanceof ApiError ? error.message : "That didn't go through. Please try again.");
+      return false;
+    } finally {
+      setBusy(false);
+    }
+  };
+  const approve = async () => { await run("decision", { decision: "accept", reason: comment.trim() || null }); };
+  const reject = async () => { if (await run("decision", { decision: "reject", reason: `${rejectReason}: ${rejectComment.trim()}` })) setRejectModalOpen(false); };
+  const assign = async () => {
+    const due_at = assignDueDate ? new Date(`${assignDueDate}T${assignDueTime || "17:00"}`).toISOString() : null;
+    if (await run("assign", { assignee_user_id: selectedAssignee, instructions: assignInstructions.trim() || null, due_at })) setAssignModalOpen(false);
+  };
 
   useEffect(() => {
     if (!selectedEvidence) return;
@@ -205,14 +199,14 @@ export function IssueDetail({ role = "admin" }: { role?: IssueRole }) {
   return <main className={shell.page}>
     <AdminSidebar role={role} />
     <section className={shell.main}>
-      <header className={shell.topbar}><p className={shell.breadcrumb}>Issues / {issueId}</p><label className={shell.search}><img src="/assets/dashboard/topbar-search.svg" alt="" /><input placeholder="Search sites, evidence, issues…" aria-label="Search sites, evidence, issues" /></label><button className={shell.notification} type="button" aria-label="Notifications"><img src="/assets/dashboard/topbar-bell.svg" alt="" /></button></header>
+      <header className={shell.topbar}><p className={shell.breadcrumb}>Issues / {short_ref("IS", issueId)}</p><GlobalSearch className={shell.search} icon="/assets/dashboard/topbar-search.svg" /><NotificationBell /></header>
       <div className={styles.content}>
-        {loading ? <DemoSkeleton variant="issueDetail" /> : <>
+        {!issue ? (loading ? <DemoSkeleton variant="issueDetail" /> : <p role="alert">{detail.error ?? "Issue not found."}</p>) : <>
           <header className={styles.mobileIssueTop}>
             <Link className={styles.mobileBack} href={routes.issues} aria-label="Back to issues">
               <Icon name="chevron-left" size={20} />
             </Link>
-            <h1>{issueId}</h1>
+            <h1>{short_ref("IS", issueId)}</h1>
             <div className={styles.mobileMoreWrap}>
               <button
                 className={styles.mobileMore}
@@ -242,63 +236,61 @@ export function IssueDetail({ role = "admin" }: { role?: IssueRole }) {
           </header>
           {menuOpen ? <button className={styles.mobileMoreScrim} type="button" aria-label="Close menu" onClick={() => setMenuOpen(false)} /> : null}
 
-          <div className={styles.breadcrumbRow}><Link href={routes.issues}>Issues</Link><Icon name="chevron-right" size={14} /><span>{issueId}</span></div>
+          <div className={styles.breadcrumbRow}><Link href={routes.issues}>Issues</Link><Icon name="chevron-right" size={14} /><span>{short_ref("IS", issueId)}</span></div>
           <div className={styles.issueHeader}>
             <div className={styles.issueHeading}>
             <Link className={styles.backButton} href={routes.issues} aria-label="Back to issues"><Icon name="chevron-left" size={20} /></Link>
             <div className={styles.issueHeaderCopy}>
               <h1 className={styles.issueTitle}>{issue.title}</h1>
               <div className={styles.issueBadgeRow}>
-                <Badge tone="warning">{issue.status}</Badge>
+                <Badge tone="warning">{state_text[issue.state]}</Badge>
                 <Badge tone="danger">{issue.priority}</Badge>
               </div>
-              <p className={styles.issueSubtitleDesktop}>{issue.subtitle}</p>
-              <p className={styles.issueSubtitleMobile}>{issueId} · Brightway Cleaning</p>
+              <p className={styles.issueSubtitleDesktop}>{short_ref("IS", issueId)} · {issue.site_name}</p>
+              <p className={styles.issueSubtitleMobile}>{short_ref("IS", issueId)} · {issue.site_name}</p>
             </div>
             </div>
             <div className={styles.issueActions}>
-              <button className={styles.secondaryButton} type="button" onClick={() => setAssignModalOpen(true)}><Icon name="edit" size={18} />Reassign</button>
+              {issue.next_actions.some((action) => action === "assign" || action === "reassign") ? <button className={styles.secondaryButton} type="button" onClick={() => setAssignModalOpen(true)}><Icon name="edit" size={18} />{issue.next_actions.includes("assign") ? "Assign" : "Reassign"}</button> : null}
               <button className={styles.moreButton} type="button" aria-label="More issue actions"><img src="/assets/team/more.svg" alt="" /></button>
             </div>
           </div>
-          <StatusTrack />
-          <MobileProgress />
+          <StatusTrack state={issue.state} />
+          <MobileProgress state={issue.state} />
           <div className={styles.columns}>
             <section className={`${styles.card} ${styles.detailsCard}`}>
               <div className={styles.cardHeader}><div><h2>Details</h2></div></div>
               <dl className={styles.detailsList}>
-                <div><dt>Site</dt><dd>{issue.location}</dd></div>
-                <div><dt>Area</dt><dd>{issue.area}</dd></div>
+                <div><dt>Site</dt><dd>{issue.site_name}</dd></div>
+                <div><dt>Category</dt><dd>{issue.category}</dd></div>
                 <div><dt>Priority</dt><dd><Badge tone="danger">{issue.priority}</Badge></dd></div>
-                <div><dt>Assigned to</dt><dd><span className={styles.person}><span className={styles.avatar}>{issue.initials}</span>{issue.assignee}</span></dd></div>
-                <div><dt>Due</dt><dd>{issue.due}</dd></div>
-                <div><dt>Linked to</dt><dd><Badge tone="contract">Daily washroom inspection</Badge></dd></div>
+                <div><dt>Assigned to</dt><dd><span className={styles.person}><span className={styles.avatar}>{initials_of(issue.assignee_name)}</span>{issue.assignee_name ?? "Unassigned"}</span></dd></div>
+                <div><dt>Due</dt><dd>{issue.overdue ? "Overdue · " : ""}{when_label(issue.due_at)}</dd></div>
+                {issue.record_id ? <div><dt>Linked to</dt><dd><Link href={`/${role}/evidence/${issue.record_id}`}><Badge tone="contract">{short_ref("EV", issue.record_id)}</Badge></Link></dd></div> : null}
               </dl>
             </section>
             <div className={styles.leftColumn}>
-              <section className={styles.card}><div className={styles.cardHeader}><div><h2>Original report</h2><p>Reported by Joseph Bello · 08:40 · from inspection EV-20481</p></div><Badge tone="neutral">{issue.category}</Badge></div><div className={`${styles.photoRow} ${styles.originalPhotoRow}`}><EvidenceImage src={issueEvidence[0].src} alt={issueEvidence[0].alt} onClick={() => setSelectedEvidence(issueEvidence[0])} /><EvidenceImage src={issueEvidence[1].src} alt={issueEvidence[1].alt} onClick={() => setSelectedEvidence(issueEvidence[1])} /></div><p className={styles.quote}>{issue.quote}</p></section>
-              <section className={styles.card}><div className={styles.cardHeader}><div><h2>Resolution submitted</h2><p>Joseph Bello · 13:32 today · 4h 52m after report</p></div></div><div className={`${styles.photoRow} ${styles.resolutionPhotoRow}`}><EvidenceImage size="resolution" src={issueEvidence[2].src} alt={issueEvidence[2].alt} label="BEFORE" onClick={() => setSelectedEvidence(issueEvidence[2])} /><EvidenceImage size="resolution" src={issueEvidence[3].src} alt={issueEvidence[3].alt} label="AFTER" onClick={() => setSelectedEvidence(issueEvidence[3])} /><EvidenceImage size="resolution" src={issueEvidence[4].src} alt={issueEvidence[4].alt} label="AFTER · close-up" onClick={() => setSelectedEvidence(issueEvidence[4])} /></div><p className={styles.quote}>“Replaced washer and tightened tap. Tested for 5 minutes — no leak. Floor dried and sign removed.”</p></section>
-              <section className={`${styles.card} ${styles.reviewCard}`}><div className={styles.cardHeader}><div><h2>Your review</h2><p>Approving closes the issue and adds it to the evidence record.</p></div></div><label className={styles.commentField}><span>Comment <small>(required if rejecting)</small></span><textarea value={comment} onChange={(event) => setComment(event.target.value)} placeholder="Type a note for Joseph…" /></label><div className={styles.reviewActions}><button className={styles.rejectButton} type="button" onClick={() => setRejectModalOpen(true)}><Icon name="close" size={18} />Reject &amp; reopen</button><button className={styles.approveButton} type="button" onClick={() => setReviewAction("approve")}><Icon name="check" size={18} />Approve &amp; close issue</button></div>{reviewAction ? <p className={styles.reviewFeedback}>{reviewAction === "approve" ? "Issue marked ready to close." : "Issue will be reopened for more work."}</p> : null}</section>
+              <section className={styles.card}><div className={styles.cardHeader}><div><h2>Original report</h2><p>Reported by {issue.reporter_name ?? "an operative"} · {when_label(issue.reported_at)}{issue.record_id ? ` · from inspection ${short_ref("EV", issue.record_id)}` : ""}</p></div><Badge tone="neutral">{issue.category}</Badge></div><div className={`${styles.photoRow} ${styles.originalPhotoRow}`}>{issue.files.map((file, index) => <EvidenceImage key={file.file_id} src={file.url} alt={`Original report photo ${index + 1}`} onClick={() => setSelectedEvidence(issueEvidence[index])} />)}</div>{issue.description ? <p className={styles.quote}>“{issue.description}”</p> : null}</section>
+              {last_attempt ? <section className={styles.card}><div className={styles.cardHeader}><div><h2>{issue.attempts.length > 1 ? `Resolution submitted (attempt ${last_attempt.attempt_number})` : "Resolution submitted"}</h2><p>{issue.assignee_name} · {when_label(last_attempt.created_at)}</p></div></div><div className={`${styles.photoRow} ${styles.resolutionPhotoRow}`}>{last_attempt.before_files.map((file, index) => <EvidenceImage size="resolution" key={file.file_id} src={file.url} alt={`Before photo ${index + 1}`} label="BEFORE" onClick={() => setSelectedEvidence(issueEvidence.find((item) => item.file_id === file.file_id) ?? null)} />)}{last_attempt.after_files.map((file, index) => <EvidenceImage size="resolution" key={file.file_id} src={file.url} alt={`After photo ${index + 1}`} label="AFTER" onClick={() => setSelectedEvidence(issueEvidence.find((item) => item.file_id === file.file_id) ?? null)} />)}</div>{last_attempt.notes ? <p className={styles.quote}>“{last_attempt.notes}”</p> : null}</section> : null}
+              {issue.next_actions.includes("accept") ? <section className={`${styles.card} ${styles.reviewCard}`}><div className={styles.cardHeader}><div><h2>Your review</h2><p>Approving closes the issue.</p></div></div><label className={styles.commentField}><span>Comment <small>(optional when approving)</small></span><textarea value={comment} onChange={(event) => setComment(event.target.value)} placeholder="Type a note…" /></label><div className={styles.reviewActions}><button className={styles.rejectButton} type="button" disabled={busy} onClick={() => setRejectModalOpen(true)}><Icon name="close" size={18} />Reject &amp; reopen</button><button className={styles.approveButton} type="button" disabled={busy} onClick={() => void approve()}><Icon name="check" size={18} />Approve &amp; close issue</button></div>{problem ? <p className={styles.reviewFeedback} role="alert">{problem}</p> : null}</section> : null}
             </div>
             <section className={`${styles.card} ${styles.activityCard}`}>
               <div className={styles.cardHeader}><div><h2>Activity</h2><p>Full audit trail</p></div></div>
               <div className={styles.activityList}>
-                <div className={styles.activityItem}><span className={`${styles.activityIcon} ${styles.activityAlert}`}><Icon name="alert" size={14} /></span><span><strong>Reported by Joseph Bello</strong><small>08:40 · during washroom inspection</small></span></div>
-                <div className={styles.activityItem}><span className={`${styles.activityIcon} ${styles.activityUsers}`}><Icon name="users" size={14} /></span><span><strong>Assigned to Joseph Bello by Tunde A.</strong><small>08:51 · due 14:00 · “Washer kit in store B1”</small></span></div>
-                <div className={styles.activityItem}><span className={`${styles.activityIcon} ${styles.activityRefresh}`}><Icon name="refresh" size={14} /></span><span><strong>Status → In progress</strong><small>11:05 · Joseph Bello</small></span></div>
-                <div className={styles.activityItem}><span className={`${styles.activityIcon} ${styles.activityCamera}`}><Icon name="camera" size={14} /></span><span><strong>Resolution submitted with 3 photos</strong><small>13:32 · Joseph Bello</small></span></div>
+                {issue.timeline.length === 0 ? <EmptyBasket compact title="No activity yet" /> : null}{timeline_paging.rows.map((event, index) => <div className={styles.activityItem} key={`${event.at}-${index}`}><span className={`${styles.activityIcon} ${styles.activityRefresh}`}><Icon name="refresh" size={14} /></span><span><strong>{summary_text(event.summary) ?? event.event_type.replace(/[._]/g, " ")}</strong><small>{when_label(event.at)}</small></span></div>)}
+                {issue.timeline.length > 0 ? <Pagination state={timeline_paging} noun="events" /> : null}
               </div>
             </section>
           </div>
         </>}
       </div>
-      <div className={styles.mobileActionBar}>
-        <button className={styles.mobileReject} type="button" onClick={() => setRejectModalOpen(true)}>Reject &amp; reopen</button>
-        <button className={styles.mobileApprove} type="button" onClick={() => setReviewAction("approve")}><Icon name="check" size={18} />Approve &amp; close</button>
-      </div>
+      {issue?.next_actions.includes("accept") ? <div className={styles.mobileActionBar}>
+        <button className={styles.mobileReject} type="button" disabled={busy} onClick={() => setRejectModalOpen(true)}>Reject &amp; reopen</button>
+        <button className={styles.mobileApprove} type="button" disabled={busy} onClick={() => void approve()}><Icon name="check" size={18} />Approve &amp; close</button>
+      </div> : null}
     </section>
-    {selectedEvidence ? <div className={styles.lightbox} role="dialog" aria-modal="true" aria-labelledby="evidence-preview-title"><button className={styles.lightboxScrim} type="button" aria-label="Close image preview" onClick={() => setSelectedEvidence(null)} /><div className={styles.lightboxPanel}><header className={styles.lightboxHeader}><div><h2 id="evidence-preview-title">{selectedEvidence.title}</h2><p>{selectedEvidence.context} · {selectedEvidenceIndex + 1} of {issueEvidence.length}</p></div><button className={styles.lightboxClose} type="button" aria-label="Close image preview" onClick={() => setSelectedEvidence(null)}>×</button></header><div className={styles.lightboxImageWrap}><button className={`${styles.lightboxNav} ${styles.lightboxPrevious}`} type="button" aria-label="Previous image" onClick={() => moveEvidence(-1)} disabled={selectedEvidenceIndex === 0}><img src="/assets/site-detail/evidence-chevron-right.svg" alt="" /></button><img src={selectedEvidence.src} alt={selectedEvidence.alt} /><button className={`${styles.lightboxNav} ${styles.lightboxNext}`} type="button" aria-label="Next image" onClick={() => moveEvidence(1)} disabled={selectedEvidenceIndex === issueEvidence.length - 1}><img src="/assets/site-detail/evidence-chevron-right.svg" alt="" /></button></div></div></div> : null}
-    {assignModalOpen ? <div className={styles.assignModalLayer}><button className={styles.assignModalScrim} type="button" aria-label="Close assignment dialog" onClick={() => setAssignModalOpen(false)} /><div className={styles.assignModal} role="dialog" aria-modal="true" aria-labelledby="assign-action-title"><header className={styles.assignModalHeader}><div><h2 id="assign-action-title">Assign corrective action</h2><p>Choose who will fix this and by when. They&apos;ll get a notification on their phone.</p></div><button className={styles.assignModalClose} type="button" aria-label="Close assignment dialog" onClick={() => setAssignModalOpen(false)}><Icon name="close" size={18} /></button></header><div className={styles.assignModalBody}><div className={styles.assignIssueSummary}><span className={styles.assignIssueIcon}><Icon name="image" size={24} /></span><span className={styles.assignIssueCopy}><strong>IS-0318 · Spill in main lobby</strong><small>One Riverside · Lobby · reported by Grace K. 1h ago</small></span><span className={styles.assignMediumBadge}><i />Medium</span></div><div className={styles.assignFieldGroup}><strong>Assign to</strong><div className={styles.assignAssigneeList}>{correctiveAssignees.map((assignee) => <button className={`${styles.assignAssignee} ${selectedAssignee === assignee.name ? styles.assignAssigneeSelected : ""}`} type="button" key={assignee.name} onClick={() => setSelectedAssignee(assignee.name)}><span className={styles.assignAvatar}>{assignee.initials}</span><span className={styles.assignAssigneeCopy}><strong>{assignee.name}</strong><small>{assignee.detail}</small></span>{assignee.onSite ? <span className={styles.assignOnSite}><i />On site</span> : null}<span className={styles.assignRadio}>{selectedAssignee === assignee.name ? <span /> : null}</span></button>)}</div></div><div className={styles.assignDueRow}><label><span>Due date</span><input value={assignDueDate} onChange={(event) => setAssignDueDate(event.target.value)} /></label><label><span>Due time</span><input value={assignDueTime} onChange={(event) => setAssignDueTime(event.target.value)} /></label></div><label className={styles.assignInstructions}><span>Instructions</span><textarea value={assignInstructions} onChange={(event) => setAssignInstructions(event.target.value)} /></label><button className={styles.assignToggleRow} type="button" role="switch" aria-checked={requirePhotos} onClick={() => setRequirePhotos((current) => !current)}><span className={`${styles.assignToggle} ${requirePhotos ? styles.assignToggleOn : ""}`}><span /></span><span>Require before/after photos to close</span></button></div><footer className={styles.assignModalFooter}><button className={styles.assignCancel} type="button" onClick={() => setAssignModalOpen(false)}>Cancel</button><button className={styles.assignConfirm} type="button" onClick={() => setAssignModalOpen(false)}><Icon name="check" size={18} />Assign to {selectedAssignee.split(" ")[0]}</button></footer></div></div> : null}
-    {rejectModalOpen ? <div className={styles.rejectModalLayer}><button className={styles.rejectModalScrim} type="button" aria-label="Close reject resolution dialog" onClick={() => setRejectModalOpen(false)} /><div className={styles.rejectModal} role="dialog" aria-modal="true" aria-labelledby="reject-resolution-title"><header className={styles.rejectModalHeader}><div><h2 id="reject-resolution-title">Reject resolution &amp; reopen</h2><p>The issue goes back to Joseph with your reason. The rejection is kept in the audit history.</p></div><button className={styles.rejectModalClose} type="button" aria-label="Close reject resolution dialog" onClick={() => setRejectModalOpen(false)}><Icon name="close" size={18} /></button></header><div className={styles.rejectModalBody}><div className={styles.rejectReasonGroup}><strong>Why are you rejecting?</strong><div className={styles.rejectReasonChips}>{["Photo unclear", "Not fully fixed", "Wrong area", "Needs contractor"].map((reason) => <button className={`${styles.rejectChip} ${rejectReason === reason ? styles.rejectChipSelected : ""}`} key={reason} type="button" aria-pressed={rejectReason === reason} onClick={() => setRejectReason(reason)}>{reason}</button>)}</div></div><label className={styles.rejectComment}><span>Comment for Joseph (required)</span><textarea value={rejectComment} onChange={(event) => setRejectComment(event.target.value)} /></label><div className={styles.rejectAlert}><Icon name="alert" size={20} /><div><strong>Status will change to Reopened</strong><p>Due time resets to today 17:00. Joseph is notified immediately.</p></div></div></div><footer className={styles.rejectModalFooter}><button className={styles.rejectCancel} type="button" onClick={() => setRejectModalOpen(false)}>Cancel</button><button className={styles.rejectConfirm} type="button" onClick={() => { setReviewAction("reject"); setRejectModalOpen(false); }}><Icon name="close" size={18} />Reject &amp; reopen</button></footer></div></div> : null}
+    {selectedEvidence ? <div className={styles.lightbox} role="dialog" aria-modal="true" aria-labelledby="evidence-preview-title"><button className={styles.lightboxScrim} type="button" aria-label="Close image preview" onClick={() => setSelectedEvidence(null)} /><div className={styles.lightboxPanel}><header className={styles.lightboxHeader}><div><h2 id="evidence-preview-title">{selectedEvidence.title}</h2><p>{selectedEvidence.context} · {selectedEvidenceIndex + 1} of {fmt_count(issueEvidence.length)}</p></div><button className={styles.lightboxClose} type="button" aria-label="Close image preview" onClick={() => setSelectedEvidence(null)}>×</button></header><div className={styles.lightboxImageWrap}><button className={`${styles.lightboxNav} ${styles.lightboxPrevious}`} type="button" aria-label="Previous image" onClick={() => moveEvidence(-1)} disabled={selectedEvidenceIndex === 0}><img src="/assets/site-detail/evidence-chevron-right.svg" alt="" /></button><FileImg src={selectedEvidence.src} alt={selectedEvidence.alt} /><button className={`${styles.lightboxNav} ${styles.lightboxNext}`} type="button" aria-label="Next image" onClick={() => moveEvidence(1)} disabled={selectedEvidenceIndex === issueEvidence.length - 1}><img src="/assets/site-detail/evidence-chevron-right.svg" alt="" /></button></div></div></div> : null}
+    {assignModalOpen ? <div className={styles.assignModalLayer}><button className={styles.assignModalScrim} type="button" aria-label="Close assignment dialog" onClick={() => setAssignModalOpen(false)} /><div className={styles.assignModal} role="dialog" aria-modal="true" aria-labelledby="assign-action-title"><header className={styles.assignModalHeader}><div><h2 id="assign-action-title">Assign corrective action</h2><p>Choose who will fix this and by when. They&apos;ll get a notification on their phone.</p></div><button className={styles.assignModalClose} type="button" aria-label="Close assignment dialog" onClick={() => setAssignModalOpen(false)}><Icon name="close" size={18} /></button></header><div className={styles.assignModalBody}><div className={styles.assignIssueSummary}><span className={styles.assignIssueIcon}><Icon name="image" size={24} /></span><span className={styles.assignIssueCopy}><strong>{short_ref("IS", issueId)} · {issue?.title}</strong><small>{issue?.site_name} · reported {issue ? when_label(issue.reported_at) : ""}</small></span><span className={styles.assignMediumBadge}><i />{issue?.priority}</span></div><div className={styles.assignFieldGroup}><strong>Assign to</strong><div className={styles.assignAssigneeList}>{assignees.map((assignee) => <button className={`${styles.assignAssignee} ${selectedAssignee === assignee.user_id ? styles.assignAssigneeSelected : ""}`} type="button" key={assignee.user_id} onClick={() => setSelectedAssignee(assignee.user_id)}><span className={styles.assignAvatar}>{initials_of(assignee.full_name)}</span><span className={styles.assignAssigneeCopy}><strong>{assignee.full_name}</strong><small>{assignee.role === "operator" ? "Operative" : "Supervisor"}</small></span><span className={styles.assignRadio}>{selectedAssignee === assignee.user_id ? <span /> : null}</span></button>)}{assignees.length === 0 ? <p>{team.loading ? "Loading…" : "No one to assign yet."}</p> : null}</div></div><div className={styles.assignDueRow}><label><span>Due date</span><input type="date" value={assignDueDate} onChange={(event) => setAssignDueDate(event.target.value)} /></label><label><span>Due time</span><input type="time" value={assignDueTime} onChange={(event) => setAssignDueTime(event.target.value)} /></label></div><label className={styles.assignInstructions}><span>Instructions</span><textarea value={assignInstructions} onChange={(event) => setAssignInstructions(event.target.value)} /></label>{problem ? <p role="alert">{problem}</p> : null}</div><footer className={styles.assignModalFooter}><button className={styles.assignCancel} type="button" onClick={() => setAssignModalOpen(false)}>Cancel</button><button className={styles.assignConfirm} type="button" disabled={busy || !selectedAssignee} onClick={() => void assign()}><Icon name="check" size={18} />{busy ? "Saving…" : "Assign"}</button></footer></div></div> : null}
+    {rejectModalOpen ? <div className={styles.rejectModalLayer}><button className={styles.rejectModalScrim} type="button" aria-label="Close reject resolution dialog" onClick={() => setRejectModalOpen(false)} /><div className={styles.rejectModal} role="dialog" aria-modal="true" aria-labelledby="reject-resolution-title"><header className={styles.rejectModalHeader}><div><h2 id="reject-resolution-title">Reject resolution &amp; reopen</h2><p>The issue goes back to the operative with your reason. The rejection is kept in the audit history.</p></div><button className={styles.rejectModalClose} type="button" aria-label="Close reject resolution dialog" onClick={() => setRejectModalOpen(false)}><Icon name="close" size={18} /></button></header><div className={styles.rejectModalBody}><div className={styles.rejectReasonGroup}><strong>Why are you rejecting?</strong><div className={styles.rejectReasonChips}>{["Photo unclear", "Not fully fixed", "Wrong area", "Needs contractor"].map((reason) => <button className={`${styles.rejectChip} ${rejectReason === reason ? styles.rejectChipSelected : ""}`} key={reason} type="button" aria-pressed={rejectReason === reason} onClick={() => setRejectReason(reason)}>{reason}</button>)}</div></div><label className={styles.rejectComment}><span>Comment for the operative (required)</span><textarea value={rejectComment} onChange={(event) => setRejectComment(event.target.value)} /></label><div className={styles.rejectAlert}><Icon name="alert" size={20} /><div><strong>Status will change to Reopened</strong><p>The operative is notified immediately.</p></div></div>{problem ? <p role="alert">{problem}</p> : null}</div><footer className={styles.rejectModalFooter}><button className={styles.rejectCancel} type="button" onClick={() => setRejectModalOpen(false)}>Cancel</button><button className={styles.rejectConfirm} type="button" disabled={busy || !rejectComment.trim()} onClick={() => void reject()}><Icon name="close" size={18} />Reject &amp; reopen</button></footer></div></div> : null}
   </main>;
 }

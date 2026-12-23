@@ -39,25 +39,26 @@
 .tableSearch input { min-width: 0; flex: 1; border: 0; outline: 0; background: transparent; color: #120048; font: 400 14px/20px inherit; }
 .tableSearch input::placeholder { color: #8b879a; }
 .issueTable { display: flex; min-width: 0; flex-direction: column; overflow: hidden; border: 1px solid #e4e2eb; border-radius: 16px; background: #fff; }
-.issueTableRow { display: flex; min-width: 900px; align-items: center; gap: 16px; padding: 14px 20px; border-bottom: 1px solid #e4e2eb; color: #55516a; font-size: 14px; line-height: 20px; }
+.issueTableRow { display: flex; min-width: 1040px; align-items: center; gap: 24px; padding: 20px 24px; border-bottom: 1px solid #e4e2eb; color: #55516a; font-size: 14px; line-height: 20px; }
 .issueTableRow:not(.issueTableHeader) { cursor: pointer; text-decoration: none; transition: background-color 140ms ease; }
 .issueTableRow:not(.issueTableHeader):hover { background: #f8f6f4; }
 .issueTableRow:not(.issueTableHeader):focus-visible { position: relative; z-index: 1; outline: 2px solid #407bff; outline-offset: -2px; }
 .issueTableRow:last-child { border-bottom: 0; }
 .issueTableHeader { min-height: 44px; padding-top: 12px; padding-bottom: 12px; background: #f1ede8; color: #8b879a; font-size: 12px; font-weight: 500; line-height: 16px; }
-.idCell { width: 72px; flex: 0 0 72px; color: #8b879a; font-size: 12px; font-weight: 500; line-height: 16px; }
+.idCell { width: 96px; flex: 0 0 96px; white-space: nowrap; color: #8b879a; font-size: 12px; font-weight: 500; line-height: 16px; }
 .issueCell { min-width: 0; flex: 1; }
-.priorityCell { width: 90px; flex: 0 0 90px; }
-.assigneeCell { width: 160px; flex: 0 0 160px; }
-.dueCell { width: 120px; flex: 0 0 120px; }
-.statusCell { width: 170px; flex: 0 0 170px; }
-.ageCell { width: 40px; flex: 0 0 40px; }
+.priorityCell { width: 100px; flex: 0 0 100px; }
+.assigneeCell { width: 170px; flex: 0 0 170px; }
+.dueCell { display: flex; width: 120px; flex: 0 0 120px; flex-direction: column; gap: 2px; }
+.dueCell small { color: #8b879a; font-size: 12px; line-height: 16px; }
+.statusCell { width: 150px; flex: 0 0 150px; }
+.ageCell { width: 48px; flex: 0 0 48px; }
 .issueCopy { display: flex; min-width: 0; flex-direction: column; gap: 2px; }
 .issueCopy strong { overflow: hidden; color: #120048; font-size: 14px; font-weight: 500; line-height: 18px; text-overflow: ellipsis; white-space: nowrap; }
 .issueCopy small { overflow: hidden; color: #8b879a; font-size: 12px; line-height: 16px; text-overflow: ellipsis; white-space: nowrap; }
 .assignee { display: inline-flex; align-items: center; gap: 8px; color: #55516a; white-space: nowrap; }
-.avatar { display: inline-flex; width: 24px; height: 24px; align-items: center; justify-content: center; border-radius: 999px; background: #ffcf99; color: #775e43; font-size: 12px; font-weight: 500; line-height: 16px; }
-.unassigned, .overdue { color: #b42318; font-weight: 500; }
+.overdue { color: #b42318; font-weight: 500; }
+.unassigned { color: #8b879a; }
 .emptyState { padding: 36px 20px; color: #8b879a; text-align: center; }
 .mobileIssuesHeader,
 .mobileFilterChips,

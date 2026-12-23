@@ -1,13 +1,22 @@
-/* eslint-disable @next/next/no-img-element -- local dashboard assets are used for evidence thumbnails and icons. */
 "use client";
 
+import { EmptyBasket } from "@/components/EmptyBasket";
+import { NotificationBell } from "@/components/NotificationBell";
+import { GlobalSearch } from "@/components/GlobalSearch";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { AdminSidebar } from "@/components/AdminSidebar";
-import DemoSkeleton from "@/components/DemoSkeleton";
 import { MobileFooter } from "@/components/MobileFooter";
-import { useDemoLoading } from "@/lib/use-demo-loading";
+import { ApiError, new_idempotency_key } from "@/lib/api";
+import type { ApiRecord } from "@/lib/work_types";
+import { FileImg } from "@/components/FilePhoto";
+import { siteRoutes } from "@/components/sites/siteRoutes";
+import type { ApiRequirementRow, ApiSiteDetail } from "@/components/sites/siteTypes";
+import { useAction, useResource } from "@/store/useResource";
 import styles from "./EvidenceMapping.module.css";
+import { Pagination } from "@/components/Pagination";
+import { usePagination } from "@/lib/use_pagination";
+import { fmt_count } from "@/lib/format";
 
 type IconName = "alert" | "building" | "check" | "chevron-down" | "chevron-left" | "chevron-right" | "clock" | "dash" | "grip" | "image" | "link" | "message" | "more" | "x";
 
@@ -32,63 +41,44 @@ function Icon({ name, size = 16, strokeWidth = 2 }: { name: IconName; size?: num
   return <svg aria-hidden="true" className={styles.icon} width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round">{iconPaths[name]}</svg>;
 }
 
+
 /** ok = verified evidence, pending = awaiting verification, missing = nothing on the day, na = not required (site closed), none = not scheduled. */
 type Cell = "ok" | "pending" | "missing" | "na" | "none";
 
-const days = [
-  { short: "Mon", num: 1, long: "Monday 1 Dec", label: "Mon 1" },
-  { short: "Tue", num: 2, long: "Tuesday 2 Dec", label: "Tue 2" },
-  { short: "Wed", num: 3, long: "Wednesday 3 Dec", label: "Wed 3" },
-  { short: "Thu", num: 4, long: "Thursday 4 Dec", label: "Thu 4" },
-  { short: "Fri", num: 5, long: "Friday 5 Dec", label: "Fri 5" },
-  { short: "Sat", num: 6, long: "Saturday 6 Dec", label: "Sat 6" },
-  { short: "Sun", num: 7, long: "Sunday 7 Dec", label: "Sun 7" },
-] as const;
-
-const requirements: Array<{ code: string; name: string; schedule: string; cells: Cell[] }> = [
-  { code: "2.1", name: "Daily washroom inspection", schedule: "Daily, Mon–Fri", cells: ["ok", "ok", "missing", "ok", "pending", "na", "na"] },
-  { code: "2.2", name: "Daily floor cleaning", schedule: "Daily, Mon–Fri", cells: ["ok", "ok", "ok", "ok", "ok", "na", "na"] },
-  { code: "2.3", name: "Daily waste removal", schedule: "Daily, Mon–Fri", cells: ["ok", "ok", "ok", "ok", "ok", "na", "na"] },
-  { code: "2.4", name: "Kitchen wipe-down", schedule: "Daily, Mon–Fri", cells: ["ok", "ok", "ok", "ok", "missing", "na", "na"] },
-  { code: "3.1", name: "Weekly deep clean — kitchens", schedule: "Weekly", cells: ["none", "none", "none", "none", "missing", "none", "none"] },
-  { code: "3.2", name: "Monthly window cleaning", schedule: "Monthly", cells: ["none", "none", "none", "ok", "none", "none", "none"] },
-  { code: "4.1", name: "Issues resolved < 24h", schedule: "Per issue", cells: ["ok", "ok", "ok", "ok", "ok", "na", "na"] },
-];
+type ApiCell = { requirement_id: string; site_id: string | null; due_date: string; status: string; occurrence_key: string; record_ids: string[] };
+type ApiGap = { occurrence_key: string; requirement_id: string; site_id: string | null; due_date: string };
+type ContractLite = { contract_id: string; name: string; reference: string };
+type ContractSites = { contract_id: string; name: string; sites: { site_id: string; name: string }[] };
 
 export type Target = { req: number; day: number };
-
-/** Finds the matrix cell for a requirement code (e.g. "2.1") and a day of the month in the week shown (1–7 Dec). */
-export function evidenceMappingTarget(requirement_code: string, day_of_month: number): Target | null {
-  const req = requirements.findIndex((requirement) => requirement.code === requirement_code);
-  const day = days.findIndex((item) => item.num === day_of_month);
-  return req >= 0 && day >= 0 ? { req, day } : null;
-}
 
 export type EvidenceMappingProps = {
   /** Whose navigation to show. */
   role?: "admin" | "supervisor";
   /** "link" is the focused screen opened from a contract's Missing evidence tab. */
   mode?: "mapping" | "link";
-  /** The gap to start on. */
-  initial?: Target;
+  /** The contract to show; the first active contract when left out. */
+  contractId?: string;
+  /** The gap (occurrence key) to start on. */
+  gapKey?: string;
   /** Where the back arrow goes in link mode. */
   backHref?: string;
 };
 
-const unmappedRecords: Array<{ id: string; title: string; meta: string; mobileMeta: string; suggestion: string; matchLabel: string; photoSrc: string; target: Target }> = [
-  { id: "kitchen", title: "Kitchen deep clean — L6", meta: "Fri 5 Dec · 16:20 · Grace K. · 6 photos", mobileMeta: "Kitchen deep clean · 16:20", suggestion: "Suggested: 3.1 Weekly deep clean", matchLabel: "Kitchen deep clean — L6", photoSrc: "/assets/dashboard/review-lobby.png", target: { req: 4, day: 4 } },
-  { id: "washroom", title: "Washroom spot check — L2", meta: "Wed 3 Dec · 14:05 · Marcus R. · 2 photos", mobileMeta: "spot check L2 · 14:05", suggestion: "Suggested: 2.1 Daily washroom inspection", matchLabel: "Washroom spot check — L2", photoSrc: "/assets/dashboard/review-washroom.png", target: { req: 0, day: 2 } },
-  { id: "glass", title: "Glass partitions polished", meta: "Thu 4 Dec · 11:30 · Grace K. · 3 photos", mobileMeta: "Glass partitions · 11:30", suggestion: "Suggested: 3.2 Monthly window cleaning", matchLabel: "Glass partitions polished", photoSrc: "/assets/dashboard/review-lobby.png", target: { req: 5, day: 3 } },
-];
-
-const sites = ["Canary Wharf Tower", "One Riverside", "Kingsway Offices", "Elm Court Housing"];
-const weeks = ["24 – 30 Nov 2025", "1 – 7 Dec 2025"];
-const CURRENT_WEEK = 1;
-
-const requirementHref = (code: string) => `/supervisor/sites/canary-wharf-tower/requirements/${code.replace(".", "-")}`;
-
+const DAY_SHORT = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 const cellLabel: Record<Cell, string> = { ok: "Verified", pending: "Awaiting verification", missing: "Missing", na: "Not required", none: "Not scheduled" };
+const status_cell: Record<string, Cell> = { verified: "ok", pending: "pending", missing: "missing", not_required: "na", upcoming: "none" };
+const pretty = (text: string): string => { const spaced = text.replace(/_/g, " "); return spaced[0].toUpperCase() + spaced.slice(1); };
 
+/** Formats a Date as YYYY-MM-DD in local time. */
+const to_iso = (date: Date): string => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+/** Moves an ISO date by a number of days. */
+const add_days = (iso: string, days: number): string => { const date = new Date(`${iso}T12:00:00`); date.setDate(date.getDate() + days); return to_iso(date); };
+/** The Monday of the week an ISO date falls in. */
+const monday_of = (iso: string): string => { const date = new Date(`${iso}T12:00:00`); return add_days(iso, -((date.getDay() + 6) % 7)); };
+const day_name = (iso: string, style: "long" | "short"): string => new Date(`${iso}T12:00:00`).toLocaleDateString("en-GB", { weekday: style, day: "numeric", month: "short" });
+
+/** Counts a row's covered days. */
 function coverage(cells: Cell[]) {
   const required = cells.filter((cell) => cell === "ok" || cell === "pending" || cell === "missing").length;
   const verified = cells.filter((cell) => cell === "ok").length;
@@ -116,20 +106,83 @@ function StateBadge({ state }: { state: Cell }) {
   return <span className={`${styles.badge} ${tone}`}><i />{state === "ok" ? "Covered" : state === "pending" ? "Awaiting" : cellLabel[state]}</span>;
 }
 
-export default function EvidenceMapping({ role = "supervisor", mode = "mapping", initial = { req: 0, day: 2 }, backHref = "/admin/contracts" }: EvidenceMappingProps) {
+export default function EvidenceMapping({ role = "supervisor", mode = "mapping", contractId, gapKey, backHref = "/admin/contracts" }: EvidenceMappingProps) {
   const linkMode = mode === "link";
-  const loading = useDemoLoading();
-  const [rows, setRows] = useState(() => requirements.map((requirement) => requirement.cells));
-  const [records, setRecords] = useState(unmappedRecords);
-  const [selected, setSelected] = useState<Target>(initial);
-  const [requested, setRequested] = useState<string[]>([]);
-  const [site, setSite] = useState(sites[0]);
+  const act = useAction();
+  const [today] = useState(() => to_iso(new Date()));
+  const [contractPick, setContractPick] = useState<string | null>(null);
+  const [sitePick, setSitePick] = useState<string | null>(null);
+  const [weekPick, setWeekPick] = useState<string | null>(null);
+  const [selectedPick, setSelectedPick] = useState<Target | null>(null);
+  const [pickedRecord, setPickedRecord] = useState<string | null>(null);
   const [siteOpen, setSiteOpen] = useState(false);
-  const [week, setWeek] = useState(CURRENT_WEEK);
   const [dragId, setDragId] = useState<string | null>(null);
   const [dropKey, setDropKey] = useState<string | null>(null);
   const [showUnmapped, setShowUnmapped] = useState(false);
+  const [exempting, setExempting] = useState(false);
+  const [exemptReason, setExemptReason] = useState("");
+  const [message, setMessage] = useState<string | null>(null);
   const siteRef = useRef<HTMLDivElement>(null);
+
+  const contracts = useResource<{ contracts: ContractLite[] }>("contracts:active", contractId ? null : "/api/contracts?status=active");
+  const contract_id = contractId ?? contractPick ?? contracts.data?.contracts[0]?.contract_id ?? "";
+  const detail = useResource<{ contract: ContractSites }>(`contract:${contract_id}`, contract_id ? `/api/contracts/${contract_id}` : null);
+  const contract = detail.data?.contract;
+  const finder = useResource<{ gaps: ApiGap[] }>(`gaps:find:${contract_id}`, gapKey && contract_id ? `/api/contracts/${contract_id}/gaps?from=${add_days(today, -120)}&to=${add_days(today, 31)}&page_size=200` : null);
+  const startGap = gapKey ? finder.data?.gaps.find((gap) => gap.occurrence_key === gapKey) : undefined;
+
+  const site_id = sitePick ?? startGap?.site_id ?? contract?.sites[0]?.site_id ?? "";
+  const site_name = contract?.sites.find((site) => site.site_id === site_id)?.name ?? "Choose a site";
+  const week_start = weekPick ?? monday_of(startGap?.due_date ?? today);
+  const week_end = add_days(week_start, 6);
+  const dates = DAY_SHORT.map((_, index) => add_days(week_start, index));
+
+  const requirement_list = useResource<{ requirements: ApiRequirementRow[] }>(`contract:${contract_id}:requirements`, contract_id ? `/api/contracts/${contract_id}/requirements` : null);
+  const grid_data = useResource<{ cells: ApiCell[] }>(`coverage:${contract_id}:${site_id}:${week_start}`, contract_id && site_id ? `/api/contracts/${contract_id}/coverage?from=${week_start}&to=${week_end}&site_id=${site_id}&include_cells=true` : null);
+  const unmapped_data = useResource<{ records: ApiRecord[] }>(`evidence:unmapped:${site_id}`, site_id ? `/api/evidence?site_id=${site_id}&mapped=false&page_size=50` : null);
+  const site_data = useResource<{ site: ApiSiteDetail }>(`site:${site_id}`, site_id ? `/api/sites/${site_id}` : null);
+  const loading = (detail.loading && !detail.data) || (grid_data.loading && !grid_data.data);
+
+  const requirements = (requirement_list.data?.requirements ?? []).filter((row) => row.current);
+  const records = (unmapped_data.data?.records ?? []).filter((record) => record.state === "pending" || record.state === "verified");
+  const records_paging = usePagination(records, site_id ?? "");
+
+  const cell_at = useMemo(() => {
+    const map = new Map<string, ApiCell>();
+    const rank: Record<string, number> = { missing: 3, pending: 2, verified: 1 };
+    for (const cell of grid_data.data?.cells ?? []) {
+      const key = `${cell.requirement_id}|${cell.due_date}`;
+      const existing = map.get(key);
+      if (!existing || (rank[cell.status] ?? 0) > (rank[existing.status] ?? 0)) map.set(key, cell);
+    }
+    return map;
+  }, [grid_data.data]);
+  const api_cell = (req: number, day: number): ApiCell | undefined => cell_at.get(`${requirements[req]?.requirement_id}|${dates[day]}`);
+  const state_of = (req: number, day: number): Cell => { const cell = api_cell(req, day); return cell ? status_cell[cell.status] ?? "none" : "none"; };
+  const rows = requirements.map((_, req) => dates.map((__, day) => state_of(req, day)));
+
+  const startTarget = useMemo<Target>(() => {
+    if (startGap) { const req = requirements.findIndex((row) => row.requirement_id === startGap.requirement_id); const day = dates.indexOf(startGap.due_date); if (req >= 0 && day >= 0) return { req, day }; }
+    for (let day = 0; day < 7; day += 1) for (let req = 0; req < requirements.length; req += 1) if (state_of(req, day) === "missing") return { req, day };
+    return { req: 0, day: Math.max(0, dates.indexOf(today)) };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [startGap, requirement_list.data, grid_data.data, week_start]);
+  const selected = selectedPick ?? startTarget;
+  const selectedState: Cell = requirements.length ? rows[selected.req]?.[selected.day] ?? "none" : "none";
+  const selectedCell = requirements.length ? api_cell(selected.req, selected.day) : undefined;
+  const selectedRequirement = requirements[selected.req];
+  const selectedName = selectedRequirement?.current?.wording ?? "";
+
+  const candidates = useResource<{ candidates: { record_id: string; work_date: string }[] }>(`gaps:candidates:${selectedCell?.occurrence_key ?? ""}`, selectedState === "missing" && selectedCell ? `/api/contracts/${contract_id}/gaps/candidates?occurrence_key=${encodeURIComponent(selectedCell.occurrence_key)}` : null);
+  const possibleMatch = records.find((record) => candidates.data?.candidates?.some((item) => item.record_id === record.record_id)) ?? records.find((record) => record.work_date === dates[selected.day]);
+
+  const dayDots = dates.map((_, day) => {
+    const states = requirements.map((__, req) => rows[req][day]);
+    if (states.includes("pending")) return "pending";
+    if (states.includes("missing")) return "missing";
+    if (states.includes("ok")) return "ok";
+    return "none";
+  });
 
   useEffect(() => {
     if (!siteOpen) return;
@@ -151,56 +204,87 @@ export default function EvidenceMapping({ role = "supervisor", mode = "mapping",
     };
   }, [siteOpen]);
 
-  const cellKey = (target: Target) => `${target.req}-${target.day}`;
-  const selectedState = rows[selected.req][selected.day];
-  const selectedRequirement = requirements[selected.req];
-  const possibleMatch = records.find((record) => record.target.req === selected.req && record.target.day === selected.day);
+  const refresh = ["contract", "coverage", "gaps", "evidence", "dashboard"];
+  const fail = (error: unknown, fallback: string) => setMessage(error instanceof ApiError ? error.message : fallback);
 
-  const dayDots = useMemo(() => days.map((_, day) => {
-    const states = rows.map((cells) => cells[day]);
-    if (states.includes("pending")) return "pending";
-    if (states.includes("missing")) return "missing";
-    if (states.includes("ok")) return "ok";
-    return "none";
-  }), [rows]);
-
-  const setCell = (target: Target, state: Cell) => setRows((current) => current.map((cells, req) => (req === target.req ? cells.map((cell, day) => (day === target.day ? state : cell)) : cells)));
-
-  const linkRecord = (recordId: string, target?: Target) => {
-    const record = records.find((item) => item.id === recordId);
-    if (!record) return;
-    const destination = target ?? record.target;
-    const current = rows[destination.req][destination.day];
-    if (current === "missing" || current === "none") setCell(destination, "pending");
-    setRecords((items) => items.filter((item) => item.id !== recordId));
-    setSelected(destination);
+  /** Links a record to a missing cell (the selected one when no target is given). */
+  const linkRecord = async (record_id: string, target?: Target) => {
+    const where = target ?? selected;
+    const cell = api_cell(where.req, where.day);
+    if (!cell || cell.status !== "missing") { setMessage("Pick a day with missing evidence to link this record to."); return; }
+    setMessage(null);
+    try {
+      await act({ method: "POST", path: `/api/contracts/${contract_id}/gaps/link-evidence`, body: { occurrence_key: cell.occurrence_key, record_id, reason: "Linked from the evidence mapping screen" }, idempotency_key: new_idempotency_key(), invalidate: refresh });
+      setSelectedPick(where);
+      setPickedRecord(null);
+    } catch (error) {
+      fail(error, "We couldn't link that record.");
+    }
     setDragId(null);
     setDropKey(null);
   };
 
-  const requestKey = cellKey(selected);
-  const isRequested = requested.includes(requestKey);
-  const requestEvidence = (target: Target) => setRequested((current) => (current.includes(cellKey(target)) ? current : [...current, cellKey(target)]));
+  /** Asks the site's first operative for the missing evidence. */
+  const requestEvidence = async (target: Target) => {
+    const cell = api_cell(target.req, target.day);
+    const operative = site_data.data?.site.team.find((member) => member.role === "operator");
+    if (!cell || !operative) { setMessage("This site has no operative to ask."); return; }
+    setMessage(null);
+    try {
+      await act({ method: "POST", path: `/api/contracts/${contract_id}/gaps/evidence-requests`, body: { occurrence_key: cell.occurrence_key, recipient_user_id: operative.user_id, message: `Please record evidence for ${requirements[target.req].current?.wording} on ${day_name(dates[target.day], "long")}.` }, idempotency_key: new_idempotency_key(), invalidate: refresh });
+      setMessage(`Request sent to ${operative.full_name}.`);
+    } catch (error) {
+      fail(error, "We couldn't send the request.");
+    }
+  };
+
+  /** Marks the selected day as not required, with a reason. */
+  const markNotRequired = async () => {
+    if (!selectedCell || !exemptReason.trim()) return;
+    setMessage(null);
+    try {
+      await act({ method: "POST", path: `/api/contracts/${contract_id}/gaps/exemptions`, body: { occurrence_key: selectedCell.occurrence_key, reason: exemptReason.trim() }, idempotency_key: new_idempotency_key(), invalidate: refresh });
+      setExempting(false);
+      setExemptReason("");
+    } catch (error) {
+      fail(error, "We couldn't mark this day as not required.");
+    }
+  };
+
+  /** The missing day a record would fill: same work date, same week. */
+  const suggestion = (record: ApiRecord): Target | null => {
+    const day = dates.indexOf(record.work_date);
+    if (day < 0) return null;
+    const req = requirements.findIndex((_, index) => rows[index][day] === "missing");
+    return req >= 0 ? { req, day } : null;
+  };
+
+  const routes = siteRoutes(role, site_id);
+  const requirementHref = (id: string) => `${routes.siteRequirements}/${id}`;
+  const cellKey = (target: Target) => `${target.req}-${target.day}`;
+  const week_label = `${new Date(`${week_start}T12:00:00`).toLocaleDateString("en-GB", { day: "numeric", month: "short" })} – ${new Date(`${week_end}T12:00:00`).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}`;
+  const selectedDate = day_name(dates[selected.day], "long");
 
   const detailTone = selectedState === "ok" ? styles.detailOk : selectedState === "pending" ? styles.detailPending : selectedState === "missing" ? styles.detailMissing : styles.detailNeutral;
-  const detailCopy = selectedState === "ok" ? `Verified evidence recorded for ${site} on this day.`
+  const detailCopy = selectedState === "ok" ? `Verified evidence recorded for ${site_name} on this day.`
     : selectedState === "pending" ? "A linked record is waiting for supervisor verification."
-    : selectedState === "missing" ? `No verified evidence for ${site} on this day.`
-    : selectedState === "na" ? "Not required — the site is closed on this day."
+    : selectedState === "missing" ? `No verified evidence for ${site_name} on this day.`
+    : selectedState === "na" ? "Not required for this day."
     : "This requirement isn't scheduled on this day.";
 
   const mobileCards = requirements.map((requirement, req) => ({ requirement, req, state: rows[req][selected.day] })).filter((item) => item.state !== "none" && item.state !== "na");
+  const contract_name = contract?.name ?? "";
 
   return <main className={styles.page}>
     <AdminSidebar role={role} />
 
     <section className={styles.main}>
-      <header className={styles.topbar}><p className={styles.breadcrumb}>{linkMode ? "Contracts / Office cleaning 2025–27 / Missing evidence / Link evidence" : "Contracts / Office cleaning 2025–27 / Evidence mapping"}</p><label className={styles.globalSearch}><img src="/assets/site-detail/search.svg" alt="" /><input placeholder="Search sites, evidence, issues…" aria-label="Search sites, evidence, issues" /></label><button className={styles.notification} type="button" aria-label="Notifications"><img src="/assets/site-detail/bell.svg" alt="" /></button></header>
+      <header className={styles.topbar}><p className={styles.breadcrumb}>{linkMode ? `Contracts / ${contract_name} / Missing evidence / Link evidence` : `Contracts / ${contract_name} / Evidence mapping`}</p><GlobalSearch className={styles.globalSearch} icon="/assets/site-detail/search.svg" /><NotificationBell /></header>
 
       <div className={styles.content}>
-        {loading ? <DemoSkeleton variant="evidence" /> : <>
+        {loading ? <p role="status" style={{ padding: 24 }}>Loading evidence…</p> : <>
           <header className={styles.mobileHeader}>
-            <Link className={styles.mobileBack} href={linkMode ? backHref : "/supervisor/dashboard"} aria-label={linkMode ? "Back to missing evidence" : "Back to dashboard"}><Icon name="chevron-left" size={20} strokeWidth={1.8} /></Link>
+            <Link className={styles.mobileBack} href={linkMode ? backHref : `/${role}/dashboard`} aria-label={linkMode ? "Back to missing evidence" : "Back to dashboard"}><Icon name="chevron-left" size={20} strokeWidth={1.8} /></Link>
             <h1>{linkMode ? "Link evidence" : "Evidence mapping"}</h1>
             <button type="button" aria-label="More options"><Icon name="more" size={20} /></button>
           </header>
@@ -210,45 +294,53 @@ export default function EvidenceMapping({ role = "supervisor", mode = "mapping",
               {linkMode ? <Link className={styles.backButton} href={backHref} aria-label="Back to missing evidence"><Icon name="chevron-left" size={18} strokeWidth={1.8} /></Link> : null}
               <div>
                 <h1>{linkMode ? "Link evidence" : "Evidence mapping"}</h1>
-                <p>{linkMode ? `${days[initial.day].label.replace(/^(\w+) (\d+)$/, "$1 $2 Dec")} · ${requirements[initial.req].name} — pick a record to link, or request one.` : "Link verified evidence to contract requirements and fix gaps before the report goes out."}</p>
+                <p>{linkMode ? `${selectedDate} · ${selectedName} — pick a record to link, or request one.` : "Link verified evidence to contract requirements and fix gaps before the report goes out."}</p>
               </div>
             </div>
             <div className={styles.controls}>
+              {!contractId && (contracts.data?.contracts.length ?? 0) > 1 ? <select aria-label="Contract" value={contract_id} onChange={(event) => { setContractPick(event.target.value); setSitePick(null); setSelectedPick(null); }} style={{ height: 40, borderRadius: 8, padding: "0 10px" }}>{contracts.data?.contracts.map((item) => <option key={item.contract_id} value={item.contract_id}>{item.name}</option>)}</select> : null}
               <div className={styles.sitePicker} ref={siteRef}>
                 <button className={styles.siteButton} type="button" aria-haspopup="listbox" aria-expanded={siteOpen} onClick={() => setSiteOpen((open) => !open)}>
-                  <span className={styles.siteLabel}><Icon name="building" size={16} strokeWidth={1.8} /><span>{site}</span></span>
-                  <span className={styles.mobileSiteWeek}>{site.replace(/ (Tower|Offices|Housing)$/, "")} · {weeks[week].replace(" 2025", "").replace(" – ", "–")}</span>
+                  <span className={styles.siteLabel}><Icon name="building" size={16} strokeWidth={1.8} /><span>{site_name}</span></span>
+                  <span className={styles.mobileSiteWeek}>{site_name} · {week_label}</span>
                   <Icon name="chevron-down" size={14} />
                 </button>
-                {siteOpen ? <div className={styles.siteMenu} role="listbox">{sites.map((option) => <button key={option} type="button" role="option" aria-selected={option === site} onClick={() => { setSite(option); setSiteOpen(false); }}>{option}</button>)}</div> : null}
+                {siteOpen ? <div className={styles.siteMenu} role="listbox">{(contract?.sites ?? []).map((option) => <button key={option.site_id} type="button" role="option" aria-selected={option.site_id === site_id} onClick={() => { setSitePick(option.site_id); setSelectedPick(null); setSiteOpen(false); }}>{option.name}</button>)}</div> : null}
               </div>
               <div className={styles.weekStepper}>
-                <button type="button" aria-label="Previous week" disabled={week === 0} onClick={() => setWeek((value) => Math.max(0, value - 1))}><Icon name="chevron-left" size={14} /></button>
-                <span>{weeks[week]}</span>
-                <button type="button" aria-label="Next week" disabled={week === weeks.length - 1} onClick={() => setWeek((value) => Math.min(weeks.length - 1, value + 1))}><Icon name="chevron-right" size={14} /></button>
+                <button type="button" aria-label="Previous week" onClick={() => { setWeekPick(add_days(week_start, -7)); setSelectedPick(null); }}><Icon name="chevron-left" size={14} /></button>
+                <span>{week_label}</span>
+                <button type="button" aria-label="Next week" disabled={week_end >= today} onClick={() => { setWeekPick(add_days(week_start, 7)); setSelectedPick(null); }}><Icon name="chevron-right" size={14} /></button>
               </div>
             </div>
           </div>
 
+          {message ? <p role="status" style={{ margin: "0 0 12px", fontSize: 14 }}>{message}</p> : null}
+
           <div className={styles.dayStrip} role="tablist" aria-label="Day of week">
-            {days.map((day, index) => <button className={`${styles.dayChip} ${selected.day === index ? styles.dayChipActive : ""}`} key={day.short} type="button" role="tab" aria-selected={selected.day === index} onClick={() => setSelected((current) => ({ ...current, day: index }))}><span>{day.short}</span><strong>{day.num}</strong><i className={styles[`dot_${dayDots[index]}`]} /></button>)}
+            {dates.map((date, index) => <button className={`${styles.dayChip} ${selected.day === index ? styles.dayChipActive : ""}`} key={date} type="button" role="tab" aria-selected={selected.day === index} onClick={() => setSelectedPick({ ...selected, day: index })}><span>{DAY_SHORT[index]}</span><strong>{Number(date.slice(8))}</strong><i className={styles[`dot_${dayDots[index]}`]} /></button>)}
           </div>
 
-          {records.length > 0 ? <div className={styles.unmappedBanner}><Icon name="link" size={16} /><span>{records.length} record{records.length === 1 ? "" : "s"} not mapped yet</span><button type="button" aria-expanded={showUnmapped} onClick={() => setShowUnmapped((open) => !open)}>{showUnmapped ? "Hide" : "Review"}</button></div> : null}
+          {records.length > 0 ? <div className={styles.unmappedBanner}><Icon name="link" size={16} /><span>{fmt_count(records.length)} record{records.length === 1 ? "" : "s"} not mapped yet</span><button type="button" aria-expanded={showUnmapped} onClick={() => setShowUnmapped((open) => !open)}>{showUnmapped ? "Hide" : "Review"}</button></div> : null}
 
           <div className={styles.layout}>
             <aside className={`${styles.unmapped} ${showUnmapped ? styles.unmappedOpen : ""}`} aria-label="Not mapped yet">
-              <div className={styles.unmappedHeader}><h2>Not mapped yet</h2><span className={styles.countPill}><i />{records.length}</span></div>
-              <p className={styles.unmappedHint}>Recorded as “Other work” or at a site with no matching rule. Drag onto a cell or use Link.</p>
-              {records.map((record) => <article className={`${styles.recordCard} ${dragId === record.id ? styles.recordDragging : ""}`} key={record.id} draggable onDragStart={(event) => { event.dataTransfer.effectAllowed = "move"; event.dataTransfer.setData("text/plain", record.id); setDragId(record.id); }} onDragEnd={() => { setDragId(null); setDropKey(null); }}>
-                <div className={styles.recordTop}>
-                  <span className={styles.grip}><Icon name="grip" size={14} /></span>
-                  <span className={styles.recordPhoto}><img src={record.photoSrc} alt="" /></span>
-                  <span className={styles.recordCopy}><strong>{record.title}</strong><small>{record.meta}</small></span>
-                </div>
-                <div className={styles.suggestion}><Icon name="link" size={14} strokeWidth={1.8} />{record.suggestion}</div>
-                <div className={styles.recordActions}><button className={styles.primaryPill} type="button" onClick={() => linkRecord(record.id)}>Link</button><button className={styles.outlinePill} type="button">Choose…</button></div>
-              </article>)}
+              <div className={styles.unmappedHeader}><h2>Not mapped yet</h2><span className={styles.countPill}><i />{fmt_count(records.length)}</span></div>
+              <p className={styles.unmappedHint}>Recorded as “Other work” or at a site with no matching rule. Drag onto a missing cell, or use Link.</p>
+              {records.length === 0 ? <EmptyBasket compact title="All mapped" copy="Every record is linked to a requirement." /> : null}
+              {records_paging.rows.map((record) => {
+                const target = suggestion(record);
+                return <article className={`${styles.recordCard} ${dragId === record.record_id ? styles.recordDragging : ""}`} key={record.record_id} draggable onDragStart={(event) => { event.dataTransfer.effectAllowed = "move"; event.dataTransfer.setData("text/plain", record.record_id); setDragId(record.record_id); }} onDragEnd={() => { setDragId(null); setDropKey(null); }}>
+                  <div className={styles.recordTop}>
+                    <span className={styles.grip}><Icon name="grip" size={14} /></span>
+                    <span className={styles.recordPhoto}><FileImg src={record.first_file_url} alt="" /></span>
+                    <span className={styles.recordCopy}><strong>{record.activity_name ?? "Other work"}</strong><small>{day_name(record.work_date, "short")} · {record.submitter_name ?? "Unknown"} · {fmt_count(record.photo_count)} photo{record.photo_count === 1 ? "" : "s"}</small></span>
+                  </div>
+                  <div className={styles.suggestion}><Icon name="link" size={14} strokeWidth={1.8} />{target ? `Suggested: ${requirements[target.req].reference} ${requirements[target.req].current?.wording}` : "No gap on this day in the week shown"}</div>
+                  <div className={styles.recordActions}><button className={styles.primaryPill} type="button" disabled={!target} onClick={() => target && void linkRecord(record.record_id, target)}>Link</button><button className={styles.outlinePill} type="button" aria-pressed={pickedRecord === record.record_id} onClick={() => setPickedRecord((current) => (current === record.record_id ? null : record.record_id))}>{pickedRecord === record.record_id ? "Pick a cell…" : "Choose…"}</button></div>
+                </article>;
+              })}
+              {records.length > 0 ? <Pagination state={records_paging} noun="records" /> : null}
               {records.length === 0 ? <p className={styles.unmappedEmpty}>Everything is mapped.</p> : null}
             </aside>
 
@@ -256,61 +348,62 @@ export default function EvidenceMapping({ role = "supervisor", mode = "mapping",
               <section className={styles.matrixCard} aria-label="Coverage matrix">
                 <div className={styles.matrixHeader}>
                   <span>Requirement</span>
-                  {days.map((day) => <span className={`${styles.dayHead} ${day.short === "Sat" || day.short === "Sun" ? styles.dayHeadMuted : ""}`} key={day.short}>{day.label}</span>)}
+                  {dates.map((date, index) => <span className={`${styles.dayHead} ${index > 4 ? styles.dayHeadMuted : ""}`} key={date}>{DAY_SHORT[index]} {Number(date.slice(8))}</span>)}
                   <span className={styles.coverageHead}>Coverage</span>
                 </div>
                 {requirements.map((requirement, req) => {
                   const summary = coverage(rows[req]);
-                  return <div className={styles.matrixRow} key={requirement.code}>
-                    <Link className={styles.reqCell} href={requirementHref(requirement.code)}><strong>{requirement.name}</strong><small>{requirement.code} · {requirement.schedule}</small></Link>
+                  return <div className={styles.matrixRow} key={requirement.requirement_id}>
+                    <Link className={styles.reqCell} href={requirementHref(requirement.requirement_id)}><strong>{requirement.current?.wording}</strong><small>{requirement.reference} · {pretty(requirement.current?.cadence ?? "")}</small></Link>
                     {rows[req].map((state, day) => {
                       const key = cellKey({ req, day });
                       const isSelected = selected.req === req && selected.day === day;
-                      const canDrop = dragId !== null && (state === "missing" || state === "none");
-                      return <button className={`${styles.cell} ${styles[`cell_${state}`]} ${isSelected ? styles.cellSelected : ""} ${dropKey === key ? styles.cellDrop : ""}`} key={day} type="button" aria-pressed={isSelected} aria-label={`${requirement.name}, ${days[day].label}: ${cellLabel[state]}`} onClick={() => setSelected({ req, day })} onDragOver={(event) => { if (canDrop) { event.preventDefault(); setDropKey(key); } }} onDragLeave={() => setDropKey((current) => (current === key ? null : current))} onDrop={(event) => { if (!canDrop) return; event.preventDefault(); const id = event.dataTransfer.getData("text/plain") || dragId; if (id) linkRecord(id, { req, day }); }}><CellGlyph state={state} /></button>;
+                      const canDrop = (dragId !== null || pickedRecord !== null) && state === "missing";
+                      return <button className={`${styles.cell} ${styles[`cell_${state}`]} ${isSelected ? styles.cellSelected : ""} ${dropKey === key ? styles.cellDrop : ""}`} key={day} type="button" aria-pressed={isSelected} aria-label={`${requirement.current?.wording}, ${DAY_SHORT[day]} ${Number(dates[day].slice(8))}: ${cellLabel[state]}`} onClick={() => { setSelectedPick({ req, day }); setExempting(false); if (pickedRecord && state === "missing") void linkRecord(pickedRecord, { req, day }); }} onDragOver={(event) => { if (canDrop) { event.preventDefault(); setDropKey(key); } }} onDragLeave={() => setDropKey((current) => (current === key ? null : current))} onDrop={(event) => { if (!canDrop) return; event.preventDefault(); const id = event.dataTransfer.getData("text/plain") || dragId; if (id) void linkRecord(id, { req, day }); }}><CellGlyph state={state} /></button>;
                     })}
-                    <div className={styles.coverageCell}>{summary.required > 0 ? <><b>{summary.verified}/{summary.required}</b><CoverageBadge status={summary.status} /></> : null}</div>
+                    <div className={styles.coverageCell}>{summary.required > 0 ? <><b>{fmt_count(summary.verified)}/{fmt_count(summary.required)}</b><CoverageBadge status={summary.status} /></> : null}</div>
                   </div>;
                 })}
+                {requirements.length === 0 ? <p className={styles.unmappedEmpty} style={{ padding: 16 }}>This contract has no requirements yet.</p> : null}
                 <ul className={styles.legend}>
                   <li><span className={`${styles.legendBox} ${styles.cell_ok}`}><Icon name="check" size={12} strokeWidth={2.6} /></span>Verified evidence</li>
                   <li><span className={`${styles.legendBox} ${styles.cell_pending}`}><Icon name="clock" size={12} strokeWidth={2.4} /></span>Awaiting verification</li>
                   <li><span className={`${styles.legendBox} ${styles.legendMissing}`}><Icon name="x" size={11} strokeWidth={2.8} /></span>Missing</li>
-                  <li><span className={`${styles.legendBox} ${styles.cell_na}`} />Not required (site closed)</li>
+                  <li><span className={`${styles.legendBox} ${styles.cell_na}`} />Not required</li>
                 </ul>
               </section>
 
-              <section className={`${styles.detailCard} ${detailTone}`} aria-live="polite">
+              {requirements.length > 0 ? <section className={`${styles.detailCard} ${detailTone}`} aria-live="polite">
                 <div className={styles.detailHead}>
                   <span className={styles.detailIcon}><Icon name={selectedState === "ok" ? "check" : selectedState === "pending" ? "clock" : selectedState === "missing" ? "alert" : "dash"} size={20} strokeWidth={1.8} /></span>
-                  <div><h2>{days[selected.day].label.replace(/^(\w+) (\d+)$/, "$1 $2 Dec")} · {selectedRequirement.name}</h2><p>{detailCopy}</p></div>
+                  <div><h2>{selectedDate} · {selectedName}</h2><p>{detailCopy}</p></div>
                   <StateBadge state={selectedState} />
                 </div>
                 {selectedState === "missing" && possibleMatch ? <div className={styles.matchBox}>
-                  <span className={styles.matchPhoto}><img src={possibleMatch.photoSrc} alt="" /></span>
-                  <div><strong>Possible match: {possibleMatch.matchLabel}</strong><small>{possibleMatch.meta.split(" · ").slice(0, 3).join(" · ")} · recorded as “Other work”</small></div>
-                  <button className={styles.primaryPill} type="button" onClick={() => linkRecord(possibleMatch.id, selected)}><Icon name="link" size={14} strokeWidth={1.8} />Link to this day</button>
+                  <span className={styles.matchPhoto}><FileImg src={possibleMatch.first_file_url} alt="" /></span>
+                  <div><strong>Possible match: {possibleMatch.activity_name ?? "Other work"}</strong><small>{day_name(possibleMatch.work_date, "short")} · {possibleMatch.submitter_name ?? "Unknown"} · {fmt_count(possibleMatch.photo_count)} photo{possibleMatch.photo_count === 1 ? "" : "s"}</small></div>
+                  <button className={styles.primaryPill} type="button" onClick={() => void linkRecord(possibleMatch.record_id)}><Icon name="link" size={14} strokeWidth={1.8} />Link to this day</button>
                 </div> : null}
                 {selectedState === "missing" ? <div className={styles.detailActions}>
-                  <button className={styles.outlinePill} type="button" disabled={isRequested} onClick={() => requestEvidence(selected)}><Icon name={isRequested ? "check" : "message"} size={16} strokeWidth={1.8} />{isRequested ? "Evidence requested" : "Request evidence from operative"}</button>
-                  <button className={styles.textAction} type="button" onClick={() => setCell(selected, "na")}>Mark not required…</button>
+                  <button className={styles.outlinePill} type="button" onClick={() => void requestEvidence(selected)}><Icon name="message" size={16} strokeWidth={1.8} />Request evidence from operative</button>
+                  {exempting ? <span style={{ display: "inline-flex", gap: 8, alignItems: "center" }}><input aria-label="Reason" placeholder="Why isn't it required?" value={exemptReason} onChange={(event) => setExemptReason(event.target.value)} style={{ height: 36, borderRadius: 8, padding: "0 10px", border: "1px solid #d0d5dd" }} /><button className={styles.primaryPill} type="button" disabled={!exemptReason.trim()} onClick={() => void markNotRequired()}>Confirm</button></span>
+                    : <button className={styles.textAction} type="button" onClick={() => setExempting(true)}>Mark not required…</button>}
                 </div> : null}
-              </section>
+              </section> : null}
             </div>
           </div>
 
-          <section className={styles.dayList} aria-label={`Requirements for ${days[selected.day].long}`}>
-            <h2>{days[selected.day].long}</h2>
+          <section className={styles.dayList} aria-label={`Requirements for ${selectedDate}`}>
+            <h2>{selectedDate}</h2>
             {mobileCards.map(({ requirement, req, state }) => {
-              const match = records.find((record) => record.target.req === req && record.target.day === selected.day);
+              const match = state === "missing" ? records.find((record) => record.work_date === dates[selected.day]) : undefined;
               const target = { req, day: selected.day };
-              const asked = requested.includes(cellKey(target));
-              return <article className={styles.dayCard} key={requirement.code}>
-                <div className={styles.dayCardHead}><Link className={styles.dayCardLink} href={requirementHref(requirement.code)}>{requirement.name}</Link><StateBadge state={state} /></div>
-                {state === "missing" && match ? <div className={styles.mobileMatch}><span className={styles.matchPhoto}><Icon name="image" size={18} strokeWidth={1.6} /></span><span>Possible match: {match.mobileMeta}</span></div> : null}
+              return <article className={styles.dayCard} key={requirement.requirement_id}>
+                <div className={styles.dayCardHead}><Link className={styles.dayCardLink} href={requirementHref(requirement.requirement_id)}>{requirement.current?.wording}</Link><StateBadge state={state} /></div>
+                {state === "missing" && match ? <div className={styles.mobileMatch}><span className={styles.matchPhoto}><Icon name="image" size={18} strokeWidth={1.6} /></span><span>Possible match: {match.activity_name ?? "Other work"}</span></div> : null}
                 {state === "missing" ? <div className={styles.mobileActions}>
-                  <button className={styles.primaryPill} type="button" disabled={!match} onClick={() => match && linkRecord(match.id, target)}><Icon name="link" size={14} strokeWidth={1.8} />Link</button>
-                  <button className={styles.outlinePill} type="button" disabled={asked} onClick={() => requestEvidence(target)}>{asked ? "Requested" : "Request"}</button>
+                  <button className={styles.primaryPill} type="button" disabled={!match} onClick={() => match && void linkRecord(match.record_id, target)}><Icon name="link" size={14} strokeWidth={1.8} />Link</button>
+                  <button className={styles.outlinePill} type="button" onClick={() => void requestEvidence(target)}>Request</button>
                 </div> : null}
               </article>;
             })}

@@ -1,0 +1,22 @@
+<svg width="280" height="190" viewBox="0 0 280 190" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="">
+  <ellipse cx="140" cy="172" rx="88" ry="9" fill="#F3F2F6"/>
+  <circle cx="140" cy="96" r="78" fill="#EEF3FF"/>
+  <!-- handle -->
+  <path d="M92 86c0-42 20-60 48-60s48 18 48 60" stroke="#120048" stroke-width="5" stroke-linecap="round" fill="none"/>
+  <!-- inside of basket (back rim) -->
+  <ellipse cx="140" cy="88" rx="64" ry="12" fill="#DDE7FF" stroke="#120048" stroke-width="4"/>
+  <!-- basket body -->
+  <path d="M76 88h128l-12 70a12 12 0 0 1-11.800 10H99.800A12 12 0 0 1 88 158z" fill="#fff" stroke="#120048" stroke-width="4" stroke-linejoin="round"/>
+  <!-- front rim -->
+  <path d="M76 88c0 6.600 28.700 12 64 12s64-5.400 64-12" stroke="#120048" stroke-width="4" stroke-linecap="round" fill="none"/>
+  <!-- weave -->
+  <path d="M82 118h116M86 140h108" stroke="#407BFF" stroke-width="3" stroke-linecap="round" opacity=".55"/>
+  <path d="M112 102l-5 62M140 106v62M168 102l5 62" stroke="#CFCCDA" stroke-width="3" stroke-linecap="round"/>
+  <!-- dashed ghost items above -->
+  <rect x="108" y="48" width="22" height="22" rx="6" stroke="#CFCCDA" stroke-width="2" stroke-dasharray="3 4" fill="none" transform="rotate(-10 119 59)"/>
+  <circle cx="160" cy="58" r="11" stroke="#CFCCDA" stroke-width="2" stroke-dasharray="3 4" fill="none"/>
+  <path d="M238 34l2.200 5.400L246 41.600l-5.800 2.200L238 49.200l-2.200-5.400L230 41.600l5.800-2.200z" fill="#407BFF"/>
+  <path d="M40 52l1.600 3.800L45 57.400l-3.400 1.600L40 62.800 38.400 59 35 57.400l3.400-1.600z" fill="#120048" opacity=".6"/>
+  <circle cx="232" cy="130" r="4" fill="#CFCCDA"/>
+  <circle cx="48" cy="124" r="3" fill="#407BFF" opacity=".5"/>
+</svg>

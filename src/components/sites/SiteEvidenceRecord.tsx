@@ -1,14 +1,21 @@
 /* eslint-disable @next/next/no-img-element -- Evidence photos and local SVG exports are local assets. */
 "use client";
 
+import { NotificationBell } from "@/components/NotificationBell";
+import { GlobalSearch } from "@/components/GlobalSearch";
 import Link from "next/link";
+import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { AdminSidebar } from "@/components/AdminSidebar";
-import DemoSkeleton from "@/components/DemoSkeleton";
-import { useDemoLoading } from "@/lib/use-demo-loading";
+import { FileImg } from "@/components/FilePhoto";
+import { ApiError } from "@/lib/api";
+import { short_ref, state_label, time_label, when_label, type ApiRecordDetail } from "@/lib/work_types";
+import { query_string, useAction, useResource } from "@/store/useResource";
 import { siteRoutes, type SiteRole } from "./siteRoutes";
 import baseStyles from "./SiteOverview.module.css";
 import styles from "./SiteEvidenceRecord.module.css";
+import DemoSkeleton from "@/components/DemoSkeleton";
+import { fmt_count } from "@/lib/format";
 
 type IconName = "activity" | "alert" | "camera" | "chevron-down" | "chevron-left" | "clipboard" | "contract" | "file" | "grid" | "logout" | "message" | "pin" | "settings" | "sites" | "team";
 
@@ -30,29 +37,34 @@ const iconPaths: Record<IconName, ReactNode> = {
   team: <path d="M16 19v-1.5a3.5 3.5 0 0 0-3.5-3.5h-5A3.5 3.5 0 0 0 4 17.5V19m6-9a3 3 0 1 0-0-6 3 3 0 0 0 0 6Zm6-5a3 3 0 0 1 0 5m2 9v-1.5a3.5 3.5 0 0 0-2.5-3.35" />,
 };
 
-const reviewImages = [
-  { src: "/assets/dashboard/review-washroom.png", alt: "Washroom inspection — Level 2" },
-  { src: "/assets/dashboard/review-lobby.png", alt: "Lobby cleaning evidence" },
-  { src: "/assets/dashboard/review-waste-station.png", alt: "Waste station evidence" },
-  { src: "/assets/dashboard/review-washroom.png", alt: "Washroom inspection detail" },
-] as const;
-
-const checks = [
-  { label: "Toilets & urinals cleaned", passed: true },
-  { label: "Sinks & taps cleaned", passed: false },
-  { label: "Mirrors streak-free", passed: true },
-  { label: "Floors mopped & dry", passed: true },
-] as const;
-
 function Icon({ name, size = 18 }: { name: IconName; size?: number }) {
   return <svg aria-hidden="true" className={baseStyles.icon} width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">{iconPaths[name]}</svg>;
 }
 
+type Blocker = { issue_id: string; state: string; title: string };
+type Eligible = { contract_id: string; reference?: string; name?: string; requirements: { requirement_id: string; reference?: string; wording?: string }[] };
+
+const rejectReasons = ["Photo unclear", "Area missed", "Wrong activity", "Not to standard"];
+
 export function SiteEvidenceRecord({ role = "admin" }: { role?: SiteRole }) {
-  const routes = siteRoutes(role);
-  const loading = useDemoLoading();
+  const params = useParams<{ evidenceId: string }>();
+  const evidence_id = params?.evidenceId ?? null;
+  const act = useAction();
+  const detail = useResource<{ record: ApiRecordDetail } | ApiRecordDetail>(`evidence:detail:${evidence_id}`, evidence_id ? `/api/evidence/${evidence_id}` : null);
+  const record = detail.data ? ("record" in detail.data ? detail.data.record : detail.data) : null;
+  const routes = siteRoutes(role, record?.site_id);
+  const neighbours = useResource<{ previous: string | null; next: string | null }>(`evidence:queue:${evidence_id}`, evidence_id ? `/api/dashboard/queue/${evidence_id}` : null);
+  const router = useRouter();
   const [activeImage, setActiveImage] = useState(0);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [comment, setComment] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
+  const [blockers, setBlockers] = useState<Blocker[]>([]);
+  const [needs_gps_reason, setNeedsGpsReason] = useState(false);
+  const [gps_reason, setGpsReason] = useState("");
+  const [mapping_open, setMappingOpen] = useState(false);
+  const [mapping_reason, setMappingReason] = useState("");
 
   useEffect(() => {
     if (!menuOpen) return;
@@ -63,67 +75,145 @@ export function SiteEvidenceRecord({ role = "admin" }: { role?: SiteRole }) {
     return () => document.removeEventListener("keydown", handleKeyDown);
   }, [menuOpen]);
 
+  const revision = record?.current_revision_detail ?? null;
+  const eligible = useResource<{ eligible_contracts: Eligible[] }>(`evidence:eligible:${evidence_id}`, mapping_open && record ? `/api/contracts/eligible${query_string({ site_id: record.site_id, activity_id: record.activity_id, work_at: revision?.submitted_at })}` : null);
+
+  /** Sends the decision. The server decides whether it is allowed; its reasons are shown here rather than guessed. */
+  const decide = async (decision: "approve" | "reject") => {
+    if (!record || !revision) return;
+    setBusy(true);
+    setProblem(null);
+    setBlockers([]);
+    try {
+      await act({
+        method: "POST", path: `/api/evidence/${record.record_id}/review`, invalidate: ["evidence", "dashboard"],
+        body: { revision_number: record.current_revision, decision, reason: comment.trim() || null, ...(needs_gps_reason ? { acknowledge_gps_exception: true, gps_exception_reason: gps_reason.trim() } : {}) },
+      });
+      if (neighbours.data?.next) router.push(`${role === "admin" ? "/admin" : "/supervisor"}/evidence/${neighbours.data.next}`);
+      else router.push(role === "admin" ? "/admin/evidence" : "/supervisor/evidence");
+    } catch (error) {
+      if (error instanceof ApiError && error.code === "GPS_EXCEPTION_REQUIRED") setNeedsGpsReason(true);
+      if (error instanceof ApiError && error.code === "UNRESOLVED_LINKED_ISSUES") setBlockers((error.details as { blockers?: Blocker[] } | undefined)?.blockers ?? []);
+      setProblem(error instanceof ApiError ? error.message : "That didn't go through. Please try again.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  /** Links the record to a contract requirement (R2: only within the contract the operative chose, if they chose one). */
+  const remap = async (contract_id: string, requirement_id: string) => {
+    if (!record) return;
+    setBusy(true);
+    setProblem(null);
+    try {
+      await act({ method: "POST", path: `/api/evidence/${record.record_id}/remap`, body: { contract_id, requirement_id, reason: mapping_reason.trim() }, invalidate: ["evidence", "dashboard", "contracts"] });
+      setMappingOpen(false);
+      setMappingReason("");
+    } catch (error) {
+      setProblem(error instanceof ApiError ? error.message : "That didn't go through. Please try again.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  if (!record || !revision) {
+    return <main className={`${baseStyles.page} ${styles.recordPage}`}><AdminSidebar className={styles.recordSidebar} role={role} /><section className={`${baseStyles.main} ${styles.recordMain}`}><div className={`${baseStyles.content} ${styles.content}`}>{detail.loading ? <DemoSkeleton variant="recordDetail" /> : <><p role="alert">{detail.error ?? "Record not found."}</p><Link href={routes.siteEvidence}>Back to evidence</Link></>}</div></section></main>;
+  }
+
+  const files = revision.files;
+  const passed = revision.checklist.filter((item) => item.result === "pass").length;
+  const failed = revision.checklist.filter((item) => item.result === "fail");
+  const ref = short_ref("EV", record.record_id);
+  const title = record.activity_name ?? "Inspection";
+  const site_name = record.site?.name ?? "";
+  const who = record.submitter?.name ?? "Operative";
+  const initials = who.split(" ").map((part) => part[0]).join("").slice(0, 2).toUpperCase();
+  const reviewable = record.state === "pending";
+  const mapped_text = record.contract ? `Counts towards ${record.contract.reference}` : "Not mapped to a contract yet";
+
   return <main className={`${baseStyles.page} ${styles.recordPage}`}>
     <AdminSidebar className={styles.recordSidebar} role={role} />
 
     <section className={`${baseStyles.main} ${styles.recordMain}`}>
-      <header className={`${baseStyles.topbar} ${styles.recordTopbar}`}><p className={baseStyles.breadcrumb}>{routes.sitesLabel} / Canary Wharf Tower / EV-20481</p><label className={baseStyles.globalSearch}><img src="/assets/site-detail/search.svg" alt="" /><input placeholder="Search sites, evidence, issues…" aria-label="Search sites, evidence, issues" /></label><button className={baseStyles.notification} type="button" aria-label="Notifications"><img src="/assets/site-detail/bell.svg" alt="" /></button></header>
+      <header className={`${baseStyles.topbar} ${styles.recordTopbar}`}><p className={baseStyles.breadcrumb}>{routes.sitesLabel} / {site_name} / {ref}</p><GlobalSearch className={baseStyles.globalSearch} icon="/assets/site-detail/search.svg" /><NotificationBell /></header>
 
       <div className={`${baseStyles.content} ${styles.content}`}>
-        {loading ? <DemoSkeleton variant="evidence" /> : <>
-          <header className={styles.mobileReviewTop}>
-            <Link className={styles.mobileBack} href={routes.siteEvidence} aria-label="Back to evidence"><Icon name="chevron-left" size={20} /></Link>
-            <span>1 of 18</span>
-            <div className={styles.mobileMoreWrap}>
-              <button className={styles.mobileMore} type="button" aria-label="More options" aria-haspopup="menu" aria-expanded={menuOpen} onClick={() => setMenuOpen((open) => !open)}>•••</button>
-              {menuOpen ? <div className={styles.mobileMoreMenu} role="menu"><button type="button" role="menuitem" onClick={() => setMenuOpen(false)}>Flag record</button><button type="button" role="menuitem" onClick={() => setMenuOpen(false)}>View audit trail</button></div> : null}
+        <header className={styles.mobileReviewTop}>
+          <Link className={styles.mobileBack} href={routes.siteEvidence} aria-label="Back to evidence"><Icon name="chevron-left" size={20} /></Link>
+          <span>{record.state}</span>
+          <div className={styles.mobileMoreWrap}>
+            <button className={styles.mobileMore} type="button" aria-label="More options" aria-haspopup="menu" aria-expanded={menuOpen} onClick={() => setMenuOpen((open) => !open)}>•••</button>
+            {menuOpen ? <div className={styles.mobileMoreMenu} role="menu"><Link href={`/${role}/audit-history`} role="menuitem" onClick={() => setMenuOpen(false)}>View audit trail</Link></div> : null}
+          </div>
+        </header>
+        {menuOpen ? <button className={styles.mobileMoreScrim} type="button" aria-label="Close menu" onClick={() => setMenuOpen(false)} /> : null}
+
+        <div className={styles.reviewBreadcrumb}><Link href={routes.sites}>{routes.sitesLabel}</Link><span>/</span><Link href={routes.site}>{site_name}</Link><span>/</span><span>{ref}</span></div>
+        <header className={styles.reviewHeader}>
+          <div className={styles.reviewTitle}><Link className={styles.backButton} href={routes.siteEvidence} aria-label="Back to evidence"><Icon name="chevron-left" size={20} /></Link><div><h1>{title}</h1><p>{ref} · {site_name} · {who} · {when_label(revision.submitted_at)}</p></div></div>
+          <div className={styles.reviewPager}>
+            <button type="button" aria-label="Previous evidence" disabled={!neighbours.data?.previous} onClick={() => neighbours.data?.previous && router.push(`${role === "admin" ? "/admin" : "/supervisor"}/evidence/${neighbours.data.previous}`)}>‹</button>
+            <span>{state_label[record.state]}</span>
+            <button type="button" aria-label="Next evidence" disabled={!neighbours.data?.next} onClick={() => neighbours.data?.next && router.push(`${role === "admin" ? "/admin" : "/supervisor"}/evidence/${neighbours.data.next}`)}>›</button>
+          </div>
+        </header>
+
+        <div className={styles.reviewLayout}>
+          <section className={styles.mediaColumn}>
+            <div className={styles.heroPhoto}>
+              <FileImg src={files[activeImage]?.url ?? null} alt={`Photo ${activeImage + 1} of ${fmt_count(files.length)}`} />
+              <button className={`${styles.heroNav} ${styles.heroPrevious}`} type="button" aria-label="Previous image" disabled={activeImage === 0} onClick={() => setActiveImage((current) => Math.max(0, current - 1))}><img src="/assets/site-detail/evidence-chevron-right.svg" alt="" /></button>
+              <button className={`${styles.heroNav} ${styles.heroNext}`} type="button" aria-label="Next image" disabled={activeImage >= files.length - 1} onClick={() => setActiveImage((current) => Math.min(files.length - 1, current + 1))}><img src="/assets/site-detail/evidence-chevron-right.svg" alt="" /></button>
             </div>
-          </header>
-          {menuOpen ? <button className={styles.mobileMoreScrim} type="button" aria-label="Close menu" onClick={() => setMenuOpen(false)} /> : null}
+            <div className={styles.mobileRecordSummary}><h1>{title}</h1><p>{site_name} · {who} · {time_label(revision.submitted_at)}</p></div>
+            <div className={styles.thumbnailRow}>{files.map((file, index) => <button className={`${styles.thumbnail} ${index === activeImage ? styles.thumbnailActive : ""}`} type="button" key={file.file_id} onClick={() => setActiveImage(index)}><FileImg src={file.url} alt={`Photo ${index + 1}`} /></button>)}</div>
+            <section className={styles.checklistCard}>
+              <div className={styles.checklistHeader}><h2>Checklist</h2><strong><span>{fmt_count(passed)} passed</span> · <em>{fmt_count(failed.length)} failed</em></strong></div>
+              <ul>{revision.checklist.map((check) => <li key={check.item_id}><span className={check.result === "fail" ? styles.checkFailed : styles.checkPassed} role="img" aria-label={check.result === "fail" ? "Failed" : "Passed"}>{check.result === "fail" ? <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="m4.25 4.25 7.5 7.5m0-7.5-7.5 7.5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg> : <img src="/assets/signup/check-circle.svg" alt="" />}</span><span>{check.label ?? check.item_id}</span></li>)}</ul>
+              {record.issues.length ? <p className={styles.checklistNote}><span className={styles.checklistNoteSpacer} aria-hidden="true" /><span>{record.issues.map((issue) => `${short_ref("IS", issue.issue_id)} ${issue.title} (${issue.state.replace("_", " ")})`).join(" · ")}</span></p> : null}
+              {revision.notes ? <p className={styles.checklistNote}><span className={styles.checklistNoteSpacer} aria-hidden="true" /><span>“{revision.notes}” — {who}</span></p> : null}
+            </section>
+          </section>
 
-          <div className={styles.reviewBreadcrumb}><Link href={routes.sites}>{routes.sitesLabel}</Link><span>/</span><Link href={routes.site}>Canary Wharf Tower</Link><span>/</span><span>EV-20481</span></div>
-          <header className={styles.reviewHeader}>
-            <div className={styles.reviewTitle}><Link className={styles.backButton} href={routes.siteEvidence} aria-label="Back to evidence"><Icon name="chevron-left" size={20} /></Link><div><h1>Washroom inspection — Level 2</h1><p>EV-20481 · Canary Wharf Tower · Joseph Bello · Today 08:42</p></div></div>
-            <div className={styles.reviewPager}><button type="button" aria-label="Previous evidence" disabled>‹</button><span>1 of 18</span><button type="button" aria-label="Next evidence">›</button></div>
-          </header>
-
-          <div className={styles.reviewLayout}>
-            <section className={styles.mediaColumn}>
-              <div className={styles.heroPhoto}>
-                <img src={reviewImages[activeImage].src} alt={reviewImages[activeImage].alt} />
-                <button className={`${styles.heroNav} ${styles.heroPrevious}`} type="button" aria-label="Previous image" disabled={activeImage === 0} onClick={() => setActiveImage((current) => Math.max(0, current - 1))}><img src="/assets/site-detail/evidence-chevron-right.svg" alt="" /></button>
-                <button className={`${styles.heroNav} ${styles.heroNext}`} type="button" aria-label="Next image" disabled={activeImage === reviewImages.length - 1} onClick={() => setActiveImage((current) => Math.min(reviewImages.length - 1, current + 1))}><img src="/assets/site-detail/evidence-chevron-right.svg" alt="" /></button>
-              </div>
-              <div className={styles.mobileRecordSummary}><h1>Washroom inspection — L2</h1><p>Canary Wharf Tower · Joseph Bello · 08:42</p></div>
-              <div className={styles.thumbnailRow}>{reviewImages.map((image, index) => <button className={`${styles.thumbnail} ${index === activeImage ? styles.thumbnailActive : ""}`} type="button" key={image.alt} onClick={() => setActiveImage(index)}><img src={image.src} alt={image.alt} /></button>)}</div>
-              <section className={styles.checklistCard}>
-                <div className={styles.checklistHeader}><h2>Checklist</h2><strong><span>7 passed</span> · <em>1 failed</em></strong></div>
-                <ul>{checks.map((check) => <li key={check.label}><span className={check.passed ? styles.checkPassed : styles.checkFailed} role="img" aria-label={check.passed ? "Passed" : "Failed"}>{check.passed ? <img src="/assets/signup/check-circle.svg" alt="" /> : <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="m4.25 4.25 7.5 7.5m0-7.5-7.5 7.5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg>}</span><span>{check.label}</span>{check.passed ? null : <span className={styles.issueTag}>Issue IS-0317 raised</span>}</li>)}</ul>
-                <p className={styles.checklistNote}><span className={styles.checklistNoteSpacer} aria-hidden="true" /><span>“Sink 3 tap loose and dripping. Put out-of-order sign up.” — Joseph</span></p>
-              </section>
+          <aside className={styles.reviewAside}>
+            <section className={styles.detailCard}>
+              <div className={styles.metaPills}><span><img src="/assets/site-detail/clock.svg" alt="" />{when_label(revision.submitted_at)}</span><span><img src="/assets/site-detail/pin.svg" alt="" />{record.gps.unverified ? "Location not confirmed" : "Location confirmed"}</span><span className={styles.mobileMetaOnly}>{fmt_count(files.length)} photos</span></div>
+              <span className={styles.personPill}><span>{initials}</span>{who}</span>
+              <div className={styles.mappingPill}><img src="/assets/site-detail/evidence-tag-dot.svg" alt="" />{mapped_text}</div>
+              {record.state !== "draft" ? <button className={styles.changeMapping} type="button" onClick={() => setMappingOpen((open) => !open)}>{record.mapped ? "Change mapping" : "Map to a requirement"}</button> : null}
+              {mapping_open ? (
+                <div>
+                  <textarea aria-label="Why are you changing the mapping?" value={mapping_reason} onChange={(event) => setMappingReason(event.target.value)} placeholder="Reason (required)" rows={2} />
+                  {eligible.loading ? <p>Looking for matching requirements…</p> : (eligible.data?.eligible_contracts ?? []).length === 0 ? <p>No active requirement matches this work.</p> : (eligible.data?.eligible_contracts ?? []).map((contract) => (
+                    <div key={contract.contract_id}>
+                      <strong>{contract.reference ?? contract.name}</strong>
+                      {contract.requirements.map((requirement) => <button type="button" key={requirement.requirement_id} disabled={busy || !mapping_reason.trim()} onClick={() => void remap(contract.contract_id, requirement.requirement_id)}>{requirement.reference} {requirement.wording}</button>)}
+                    </div>
+                  ))}
+                </div>
+              ) : null}
             </section>
 
-            <aside className={styles.reviewAside}>
-              <section className={styles.detailCard}>
-                <div className={styles.metaPills}><span><img src="/assets/site-detail/clock.svg" alt="" />08:42 · 8 Dec</span><span><img src="/assets/site-detail/pin.svg" alt="" />GPS verified · 40 m</span><span className={styles.mobileMetaOnly}>4 photos</span><span className={styles.mobileMetaOnly}>7/8</span></div>
-                <span className={styles.personPill}><span>JB</span>Joseph Bello</span>
-                <div className={styles.mappingPill}><img src="/assets/site-detail/evidence-tag-dot.svg" alt="" />Counts towards Daily washroom inspection (2.1)</div>
-                <button className={styles.changeMapping} type="button">Change mapping</button>
-              </section>
-
-              <section className={styles.decisionCard}>
-                <h2>Your decision</h2>
+            <section className={styles.decisionCard}>
+              <h2>{reviewable ? "Your decision" : `This record is ${state_label[record.state].toLowerCase()}`}</h2>
+              {reviewable ? <>
                 <p className={styles.rejectPrompt}>If rejecting, why?</p>
-                <div className={styles.reasonChips}><button type="button">Photo unclear</button><button type="button">Area missed</button><button type="button">Wrong activity</button><button type="button">Not to standard</button></div>
-                <label className={styles.commentLabel} htmlFor="evidence-comment">Comment for Joseph</label>
-                <textarea className={styles.desktopComment} id="evidence-comment" placeholder="Optional when approving" />
-                <textarea className={styles.mobileComment} id="evidence-comment-mobile" aria-label="Comment for Joseph" placeholder="Type a note for Joseph..." />
-                <div className={styles.decisionActions}><button className={styles.rejectButton} type="button"><span>↻</span>Reject</button><button className={styles.approveButton} type="button"><span>✓</span>Approve</button></div>
-                <p className={styles.decisionNote}>Approving adds this record to the client report. Shortcut: A to approve, R to reject.</p>
-              </section>
-            </aside>
-          </div>
-        </>}
+                <div className={styles.reasonChips}>{rejectReasons.map((reason) => <button type="button" key={reason} onClick={() => setComment(reason)}>{reason}</button>)}</div>
+                <label className={styles.commentLabel} htmlFor="evidence-comment">Comment for {who.split(" ")[0]}</label>
+                <textarea className={styles.desktopComment} id="evidence-comment" value={comment} onChange={(event) => setComment(event.target.value)} placeholder="Optional when approving" />
+                <textarea className={styles.mobileComment} id="evidence-comment-mobile" aria-label={`Comment for ${who}`} value={comment} onChange={(event) => setComment(event.target.value)} placeholder={`Type a note for ${who.split(" ")[0]}...`} />
+                {needs_gps_reason ? <><label className={styles.commentLabel} htmlFor="gps-reason">Location was not confirmed. Why are you approving anyway?</label><textarea id="gps-reason" value={gps_reason} onChange={(event) => setGpsReason(event.target.value)} rows={2} /></> : null}
+                {blockers.length ? <ul role="alert">{blockers.map((blocker) => <li key={blocker.issue_id}><Link href={`/${role}/issues/${blocker.issue_id}`}>{blocker.title}</Link> is still {blocker.state.replace("_", " ")}</li>)}</ul> : null}
+                {problem ? <p role="alert">{problem}</p> : null}
+                <div className={styles.decisionActions}><button className={styles.rejectButton} type="button" disabled={busy || !comment.trim()} onClick={() => void decide("reject")}><span>↻</span>Reject</button><button className={styles.approveButton} type="button" disabled={busy || (needs_gps_reason && !gps_reason.trim())} onClick={() => void decide("approve")}><span>✓</span>Approve</button></div>
+                <p className={styles.decisionNote}>Approving adds this record to the client report. You can&apos;t review your own work.</p>
+              </> : <>
+                {record.decision_reason ? <p>“{record.decision_reason}”</p> : null}
+                {problem ? <p role="alert">{problem}</p> : null}
+              </>}
+            </section>
+          </aside>
+        </div>
       </div>
     </section>
   </main>;

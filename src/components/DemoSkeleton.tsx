@@ -1,6 +1,6 @@
 import styles from "./DemoSkeleton.module.css";
 
-export type DemoSkeletonVariant = "dashboard" | "sites" | "site" | "evidence" | "team" | "issues" | "issueDetail" | "contracts" | "contractDetail" | "contractCreate" | "contractRequirements" | "requirementDetail" | "missingEvidence" | "reports" | "reportSelectSite" | "reportSelectContract" | "reportSelectPeriod" | "reportSelectContents" | "reportPreview" | "auditHistory";
+export type DemoSkeletonVariant = "dashboard" | "sites" | "site" | "evidence" | "team" | "issues" | "issueDetail" | "contracts" | "contractDetail" | "contractCreate" | "contractRequirements" | "requirementDetail" | "missingEvidence" | "reports" | "reportSelectSite" | "reportSelectContract" | "reportSelectPeriod" | "reportSelectContents" | "reportPreview" | "auditHistory" | "recordDetail" | "list";
 
 const SkeletonLine = ({ className = "" }: { className?: string }) => <span className={`${styles.line} ${className}`} />;
 const SkeletonCard = ({ className = "", children }: { className?: string; children?: React.ReactNode }) => <div className={`${styles.card} ${className}`}>{children}</div>;
@@ -169,6 +169,29 @@ function IssueDetailSkeleton() {
   </>;
 }
 
+/** A record or issue detail screen: back link, title, a big photo with thumbnails, and a side panel of facts and actions. */
+function RecordDetailSkeleton() {
+  return <>
+    <SkeletonLine className={styles.breadcrumb} />
+    <div className={styles.header}><div><SkeletonLine className={styles.title} /><SkeletonLine className={styles.subtitle} /></div><div className={styles.actions}><SkeletonLine className={styles.button} /><SkeletonLine className={`${styles.button} ${styles.buttonWide}`} /></div></div>
+    <div className={styles.detailColumns}>
+      <div className={styles.column}>
+        <SkeletonCard className={styles.largeCard}><SkeletonLine className={styles.recordHero} /><div className={styles.recordThumbs}><SkeletonLine className={styles.recordThumb} /><SkeletonLine className={styles.recordThumb} /><SkeletonLine className={styles.recordThumb} /><SkeletonLine className={styles.recordThumb} /></div></SkeletonCard>
+        <SkeletonCard className={styles.largeCard}><SkeletonLine className={styles.cardTitle} /><SkeletonLine className={styles.row} /><SkeletonLine className={styles.row} /><SkeletonLine className={styles.row} /></SkeletonCard>
+      </div>
+      <div className={styles.column}>
+        <SkeletonCard className={styles.largeCard}><SkeletonLine className={styles.cardTitle} /><SkeletonLine className={styles.cardSubtitle} /><SkeletonLine className={styles.row} /><SkeletonLine className={styles.row} /><SkeletonLine className={styles.row} /><SkeletonLine className={styles.row} /></SkeletonCard>
+        <SkeletonCard className={styles.largeCard}><SkeletonLine className={styles.cardTitle} /><SkeletonLine className={styles.recordNote} /><SkeletonLine className={styles.button} /></SkeletonCard>
+      </div>
+    </div>
+  </>;
+}
+
+/** A simple list of rows, for small lists that sit inside an already-drawn page. */
+function ListSkeleton() {
+  return <SkeletonCard className={styles.table}>{[0, 1, 2, 3, 4].map((row) => <SkeletonLine key={row} className={styles.siteRow} />)}</SkeletonCard>;
+}
+
 export default function DemoSkeleton({ variant }: { variant: DemoSkeletonVariant }) {
   return <div className={`${styles.skeletonRoot} ${styles[variant]}`} aria-label="Loading screen" aria-busy="true">
     {variant === "dashboard" ? <DashboardSkeleton /> : null}
@@ -191,5 +214,7 @@ export default function DemoSkeleton({ variant }: { variant: DemoSkeletonVariant
     {variant === "reportSelectContents" ? <ReportSelectContentsSkeleton /> : null}
     {variant === "reportPreview" ? <ReportPreviewSkeleton /> : null}
     {variant === "auditHistory" ? <AuditHistorySkeleton /> : null}
+    {variant === "recordDetail" ? <RecordDetailSkeleton /> : null}
+    {variant === "list" ? <ListSkeleton /> : null}
   </div>;
 }

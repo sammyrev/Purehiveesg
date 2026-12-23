@@ -28,6 +28,7 @@
 .calendarDay small { font-size: 11px; line-height: 16px; }
 .calendarVerified > span { border-color: #49a781; background: #12a57c; }
 .calendarMissing > span { border-color: #d34432; background: #d82b18; }
+.calendarPending > span { border-color: #e0a100; background: #f5b82e; }
 .calendarClosed > span { border-color: #f3f2f6; background: #f3f2f6; }
 .calendarMissing small { color: #d82b18; }
 .calendarSelected > span { box-shadow: 0 0 0 2px rgb(64 123 255 / 18%); }

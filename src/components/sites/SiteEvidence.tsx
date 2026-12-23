@@ -1,15 +1,26 @@
 /* eslint-disable @next/next/no-img-element -- Figma-exported dashboard assets are local SVGs. */
 "use client";
 
+import { NotificationBell } from "@/components/NotificationBell";
+import { GlobalSearch } from "@/components/GlobalSearch";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { AdminSidebar } from "@/components/AdminSidebar";
 import DemoSkeleton from "@/components/DemoSkeleton";
 import { MobileFooter } from "@/components/MobileFooter";
-import { useDemoLoading } from "@/lib/use-demo-loading";
 import { SiteTabs } from "./SiteTabs";
-import { siteRoutes, type SiteRole } from "./siteRoutes";
+import { download_file } from "@/lib/api";
+import { FileImg } from "@/components/FilePhoto";
+import { day_label, time_label, type ApiPagination, type ApiRecord } from "@/lib/work_types";
+import { useAppSelector } from "@/store/hooks";
+import { query_string, useResource } from "@/store/useResource";
+import { useSiteRoutes, type SiteRole } from "./siteRoutes";
+import { useSiteInfo } from "./useSiteInfo";
 import styles from "./SiteEvidence.module.css";
+import { EmptyBasket } from "@/components/EmptyBasket";
+import { Pagination } from "@/components/Pagination";
+import { useServerPagination, useKeepPrevious } from "@/lib/use_pagination";
+import { fmt_count } from "@/lib/format";
 
 type IconName = "activity" | "alert" | "chevron-down" | "chevron-left" | "contract" | "file" | "grid" | "logout" | "message" | "more" | "settings" | "sites" | "team" | "clipboard";
 
@@ -34,37 +45,24 @@ function Icon({ name, size = 18 }: { name: IconName; size?: number }) {
   return <svg aria-hidden="true" className={styles.icon} width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">{iconPaths[name]}</svg>;
 }
 
-const filters = [
-  { key: "all", label: "All · 126", mobileLabel: "All 126" },
-  { key: "pending", label: "Pending · 5", mobileLabel: "Pending 5" },
-  { key: "verified", label: "Verified · 117", mobileLabel: "Verified" },
-  { key: "rejected", label: "Rejected · 1", mobileLabel: "Rejected 1" },
-  { key: "not-mapped", label: "Not mapped · 3", mobileLabel: "Not mapped" },
-] as const;
-
-type FilterKey = (typeof filters)[number]["key"];
+type FilterKey = "all" | "pending" | "verified" | "rejected" | "not-mapped";
 type EvidenceStatus = "verified" | "pending" | "rejected";
+type EvidenceItem = { id: string; title: string; detail: string; mobileDetail: string; initials: string; person: string; time: string; requirement: string; status: EvidenceStatus; photo_url: string | null };
+type EvidenceGroup = { label: string; items: EvidenceItem[] };
 
-const evidenceGroups = [
-  {
-    label: "TODAY · MONDAY 8 DEC",
-    mobileLabel: "TODAY · MON 8 DEC",
-    items: [
-      { title: "Washroom inspection — Level 2", mobileTitle: "Washroom inspection — L2", detail: "Male & female washrooms · 4 photos · checklist 8/8", mobileDetail: "Joseph B. · 08:42 · 4 photos", initials: "JB", person: "Joseph Bello", time: "08:42", requirement: "Daily washroom inspection", status: "pending" as EvidenceStatus, photoSrc: "/assets/dashboard/review-washroom.png" },
-      { title: "Floor cleaning — Levels 1–4", mobileTitle: "Floor cleaning — L1–4", detail: "Checklist 12/12", mobileDetail: "Grace K. · 07:30 · checklist", initials: "GK", person: "Grace Kowalski", time: "07:30", requirement: "Daily floor cleaning", status: "verified" as EvidenceStatus, photoSrc: "/assets/dashboard/review-lobby.png" },
-      { title: "Waste removal", mobileTitle: "Waste removal", detail: "Bin store · 2 photos", mobileDetail: "Joseph B. · 07:05 · 2 photos", initials: "JB", person: "Joseph Bello", time: "07:05", requirement: "Daily waste removal", status: "verified" as EvidenceStatus, photoSrc: "/assets/dashboard/review-waste-station.png" },
-    ],
-  },
-  {
-    label: "FRIDAY 5 DEC",
-    mobileLabel: "FRIDAY 5 DEC",
-    items: [
-      { title: "Kitchen deep clean — Level 6", mobileTitle: "Kitchen deep clean — L6", detail: "Before/after · 6 photos", mobileDetail: "Grace K. · 16:20 · Not mapped", initials: "GK", person: "Grace Kowalski", time: "16:20", requirement: "Not mapped", status: "pending" as EvidenceStatus, photoSrc: "/assets/dashboard/review-lobby.png" },
-      { title: "Washroom inspection — Level 2", mobileTitle: "Washroom inspection — L2", detail: "Checklist 7/8 · tap flagged", mobileDetail: "Joseph B. · 09:10", initials: "JB", person: "Joseph Bello", time: "09:10", requirement: "Daily washroom inspection", status: "rejected" as EvidenceStatus, photoSrc: "/assets/dashboard/review-washroom.png" },
-      { title: "Window cleaning (internal)", mobileTitle: "Window cleaning (internal)", detail: "Reception & atrium · 3 photos", mobileDetail: "Marcus R. · 14:00 · 3 photos", initials: "MR", person: "Marcus Reid", time: "14:00", requirement: "Monthly window cleaning", status: "verified" as EvidenceStatus, photoSrc: "/assets/dashboard/review-lobby.png" },
-    ],
-  },
-] as const;
+const ranges = [{ label: "Last 7 days", days: 7 }, { label: "Last 30 days", days: 30 }, { label: "All time", days: 0 }];
+const initials_of = (name: string): string => name.split(/\s+/).filter(Boolean).map((part) => part[0]).slice(0, 2).join("").toUpperCase();
+
+/** One row of the list from a record. */
+const to_item = (record: ApiRecord): EvidenceItem => {
+  const person = record.submitter_name ?? "—";
+  const photos = `${fmt_count(record.photo_count)} photo${record.photo_count === 1 ? "" : "s"}`;
+  return {
+    id: record.record_id, title: record.activity_name ?? "Evidence", detail: `${photos}${record.contract_reference ? ` · ${record.contract_reference}` : ""}`,
+    mobileDetail: `${person.split(" ")[0]} · ${time_label(record.submitted_at)} · ${photos}`, initials: initials_of(person), person, time: time_label(record.submitted_at),
+    requirement: record.mapped ? record.contract_reference ?? "Mapped" : "Not mapped", status: record.state as EvidenceStatus, photo_url: record.first_file_url,
+  };
+};
 
 function EvidenceBadge({ type, children }: { type: "requirement" | EvidenceStatus | "not-mapped"; children: ReactNode }) {
   const icon = type === "requirement" ? "evidence-tag-dot.svg" : type === "verified" ? "dot-active.svg" : type === "pending" ? "pending-dot.svg" : type === "rejected" ? "rejected-dot.svg" : "neutral-dot.svg";
@@ -72,18 +70,47 @@ function EvidenceBadge({ type, children }: { type: "requirement" | EvidenceStatu
 }
 
 export function SiteEvidence({ role = "admin" }: { role?: SiteRole }) {
-  const routes = siteRoutes(role);
-  const loading = useDemoLoading();
+  const { site_id, routes } = useSiteRoutes(role);
+  const token = useAppSelector((state) => state.auth.token);
+  const info = useSiteInfo(site_id);
   const [activeFilter, setActiveFilter] = useState<FilterKey>("all");
   const [dateOpen, setDateOpen] = useState(false);
-  const [dateRange, setDateRange] = useState("1 – 8 Dec 2025");
+  const [dateRange, setDateRange] = useState("All time");
   const [menuOpen, setMenuOpen] = useState(false);
   const datePickerRef = useRef<HTMLDivElement>(null);
+  const [opened_at] = useState(() => Date.now());
 
-  const visibleGroups = useMemo(() => evidenceGroups.map((group) => ({
-    ...group,
-    items: group.items.filter((item) => activeFilter === "all" || activeFilter === item.status || (activeFilter === "not-mapped" && item.requirement === "Not mapped")),
-  })).filter((group) => group.items.length > 0), [activeFilter]);
+  const range_days = ranges.find((range) => range.label === dateRange)?.days ?? 0;
+  const from = range_days ? new Date(opened_at - range_days * 86_400_000).toISOString().slice(0, 10) : null;
+  const [total_rows, set_total_rows] = useState(0);
+  const paging = useServerPagination(total_rows, [site_id, activeFilter, dateRange].join("|"));
+  const server_state = activeFilter === "pending" || activeFilter === "verified" || activeFilter === "rejected" ? activeFilter : null;
+  const base = { site_id, from };
+  const path = site_id ? `/api/evidence${query_string({ ...base, state: server_state, mapped: activeFilter === "not-mapped" ? false : null, with_counts: true, page: paging.page, page_size: paging.page_size })}` : null;
+  const list = useResource<{ records: ApiRecord[]; pagination: ApiPagination; counts?: Record<string, number> }>(`site:evidence:${path}`, path);
+  const shown = useKeepPrevious(list.data);
+  const loading = info.loading || (list.loading && !shown);
+  const counts = shown?.counts;
+  const count_all = counts?.all ?? 0, count_pending = counts?.pending ?? 0, count_verified = counts?.verified ?? 0, count_rejected = counts?.rejected ?? 0, count_unmapped = counts?.unmapped ?? 0;
+  const fresh_total = list.data?.pagination?.total;
+  if (fresh_total !== undefined && fresh_total !== total_rows) set_total_rows(fresh_total);
+  const filters: Array<{ key: FilterKey; label: string; mobileLabel: string }> = [
+    { key: "all", label: `All · ${fmt_count(count_all)}`, mobileLabel: `All ${fmt_count(count_all)}` },
+    { key: "pending", label: `Pending · ${fmt_count(count_pending)}`, mobileLabel: `Pending ${fmt_count(count_pending)}` },
+    { key: "verified", label: `Verified · ${fmt_count(count_verified)}`, mobileLabel: "Verified" },
+    { key: "rejected", label: `Rejected · ${fmt_count(count_rejected)}`, mobileLabel: `Rejected ${fmt_count(count_rejected)}` },
+    { key: "not-mapped", label: `Not mapped · ${fmt_count(count_unmapped)}`, mobileLabel: "Not mapped" },
+  ];
+
+  const visibleGroups = useMemo(() => {
+    const groups: EvidenceGroup[] = [];
+    (shown?.records ?? []).forEach((record) => {
+      const label = (record.submitted_at ? `${day_label(record.submitted_at)}` : "Undated").toUpperCase();
+      const group = groups.find((item) => item.label === label) ?? (groups.push({ label, items: [] }), groups[groups.length - 1]);
+      group.items.push(to_item(record));
+    });
+    return groups.map((group) => ({ ...group, mobileLabel: group.label }));
+  }, [shown]);
 
   useEffect(() => {
     if (!dateOpen) return;
@@ -109,7 +136,7 @@ export function SiteEvidence({ role = "admin" }: { role?: SiteRole }) {
     <AdminSidebar role={role} />
 
     <section className={styles.main}>
-      <header className={styles.topbar}><p className={styles.breadcrumb}>{routes.sitesLabel} / Canary Wharf Tower / Evidence</p><label className={styles.globalSearch}><img src="/assets/site-detail/search.svg" alt="" /><input placeholder="Search sites, evidence, issues…" aria-label="Search sites, evidence, issues" /></label><button className={styles.notification} type="button" aria-label="Notifications"><img src="/assets/site-detail/bell.svg" alt="" /></button></header>
+      <header className={styles.topbar}><p className={styles.breadcrumb}>{routes.sitesLabel} / {info.name} / Evidence</p><GlobalSearch className={styles.globalSearch} icon="/assets/site-detail/search.svg" /><NotificationBell /></header>
 
       <div className={styles.content}>
         {loading ? <DemoSkeleton variant="evidence" /> : <>
@@ -117,7 +144,7 @@ export function SiteEvidence({ role = "admin" }: { role?: SiteRole }) {
           <Link className={styles.mobileBack} href={routes.site} aria-label="Back to site">
             <Icon name="chevron-left" size={20} />
           </Link>
-          <h1>Evidence · Canary Wharf</h1>
+          <h1>Evidence · {info.name}</h1>
           <div className={styles.mobileMoreWrap}>
             <button
               className={styles.mobileMore}
@@ -131,20 +158,19 @@ export function SiteEvidence({ role = "admin" }: { role?: SiteRole }) {
             </button>
             {menuOpen ? (
               <div className={styles.mobileMoreMenu} role="menu">
-                <button type="button" role="menuitem" onClick={() => setMenuOpen(false)}>Edit site</button>
-                <button className={styles.mobileMoreDanger} type="button" role="menuitem" onClick={() => setMenuOpen(false)}>Delete site</button>
+                <Link href={routes.site} role="menuitem" onClick={() => setMenuOpen(false)}>Open site</Link>
               </div>
             ) : null}
           </div>
         </header>
         {menuOpen ? <button className={styles.mobileMoreScrim} type="button" aria-label="Close menu" onClick={() => setMenuOpen(false)} /> : null}
 
-        <div className={styles.breadcrumbRow}><Link href={routes.sites}>{routes.sitesLabel}</Link><img src="/assets/site-detail/chevron-right.svg" alt="" /><Link href={routes.site}>Canary Wharf Tower</Link></div>
+        <div className={styles.breadcrumbRow}><Link href={routes.sites}>{routes.sitesLabel}</Link><img src="/assets/site-detail/chevron-right.svg" alt="" /><Link href={routes.site}>{info.name}</Link></div>
         <div className={styles.siteHeader}>
           <Link className={styles.backButton} href={routes.sites} aria-label="Back to sites"><Icon name="chevron-left" size={20} /></Link>
           <div className={styles.siteIconTile}><img src="/assets/site-detail/building.svg" alt="" /></div>
-          <div className={styles.siteHeaderCopy}><div className={styles.siteTitleRow}><h1>Canary Wharf Tower</h1><span className={styles.activeBadge}><img src="/assets/site-detail/dot-active.svg" alt="" />Active</span></div><div className={styles.siteMetaRow}><span><img src="/assets/site-detail/pin.svg" alt="" />25 Canada Square, London E14 5LQ</span><span><img src="/assets/site-detail/contract.svg" alt="" />Meridian Facilities · 2 contracts</span></div></div>
-          <div className={styles.siteActions}><button className={styles.secondaryButton} type="button"><img src="/assets/site-detail/edit.svg" alt="" />Edit site</button><button className={styles.primaryButton} type="button"><img src="/assets/site-detail/report.svg" alt="" />Generate report</button></div>
+          <div className={styles.siteHeaderCopy}><div className={styles.siteTitleRow}><h1>{info.name}</h1><span className={styles.activeBadge}><img src="/assets/site-detail/dot-active.svg" alt="" />{info.active ? "Active" : "Archived"}</span></div><div className={styles.siteMetaRow}><span><img src="/assets/site-detail/pin.svg" alt="" />{info.address}</span><span><img src="/assets/site-detail/contract.svg" alt="" />{info.client_name}</span></div></div>
+          <div className={styles.siteActions}>{role === "admin" ? <Link className={styles.secondaryButton} href={routes.site}><img src="/assets/site-detail/edit.svg" alt="" />Edit site</Link> : null}<Link className={styles.primaryButton} href={`/${role}/reports/new`}><img src="/assets/site-detail/report.svg" alt="" />Generate report</Link></div>
         </div>
         <div className={styles.desktopTabs}><SiteTabs current="evidence" role={role} /></div>
 
@@ -166,17 +192,18 @@ export function SiteEvidence({ role = "admin" }: { role?: SiteRole }) {
               </button>
               {dateOpen ? (
                 <div className={styles.dateMenu} role="listbox">
-                  {["1 – 8 Dec 2025", "24 Nov – 1 Dec 2025", "17 – 24 Nov 2025"].map((option) => (
+                  {ranges.map((range) => range.label).map((option) => (
                     <button key={option} type="button" role="option" aria-selected={option === dateRange} onClick={() => { setDateRange(option); setDateOpen(false); }}>{option}</button>
                   ))}
                 </div>
               ) : null}
             </div>
-            <button className={styles.exportButton} type="button"><img src="/assets/site-detail/export.svg" alt="" />Export</button>
+            <button className={styles.exportButton} type="button" onClick={() => void download_file(`/api/exports/evidence?format=csv&site_id=${site_id}`, token, "evidence.csv")}><img src="/assets/site-detail/export.svg" alt="" />Export</button>
           </div>
         </div>
 
         <div className={styles.groups}>
+          {visibleGroups.length === 0 ? <EmptyBasket title="No evidence found" copy="Try a different filter or date range, or wait for new records." /> : null}
           {visibleGroups.map((group) => (
             <section className={styles.dayGroup} key={group.label}>
               <div className={styles.dayHeader}>
@@ -184,12 +211,12 @@ export function SiteEvidence({ role = "admin" }: { role?: SiteRole }) {
                 <span className={styles.mobileDayLabel}>{group.mobileLabel}</span>
               </div>
               {group.items.map((item, index) => (
-                <Link className={`${styles.evidenceRow} ${index === group.items.length - 1 ? styles.evidenceRowLast : ""}`} href={routes.evidenceRecord} key={`${group.label}-${item.title}-${item.time}`}>
-                  <span className={styles.photoPlaceholder}><img className={styles.evidencePhoto} src={item.photoSrc} alt={`${item.title} evidence`} /></span>
+                <Link prefetch={false} className={`${styles.evidenceRow} ${index === group.items.length - 1 ? styles.evidenceRowLast : ""}`} href={routes.evidenceRecord(item.id)} key={item.id}>
+                  <span className={styles.photoPlaceholder}><FileImg className={styles.evidencePhoto} src={item.photo_url} alt={`${item.title} evidence`} /></span>
                   <span className={styles.evidenceCopy}>
                     <strong>
                       <span className={styles.desktopEvidenceTitle}>{item.title}</span>
-                      <span className={styles.mobileEvidenceTitle}>{item.mobileTitle}</span>
+                      <span className={styles.mobileEvidenceTitle}>{item.title}</span>
                     </strong>
                     <small className={styles.desktopEvidenceDetail}>{item.detail}</small>
                     <small className={styles.mobileEvidenceDetail}>{item.mobileDetail}</small>
@@ -204,6 +231,7 @@ export function SiteEvidence({ role = "admin" }: { role?: SiteRole }) {
             </section>
           ))}
         </div>
+        {paging.total > 0 ? <Pagination state={paging} noun="records" /> : null}
         </>}
       </div>
     </section>

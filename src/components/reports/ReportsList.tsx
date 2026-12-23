@@ -1,15 +1,22 @@
-/* eslint-disable @next/next/no-img-element -- The shell uses local Figma-exported assets. */
+ 
 "use client";
 
+import { NotificationBell } from "@/components/NotificationBell";
+import { GlobalSearch } from "@/components/GlobalSearch";
 import Link from "next/link";
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { AdminSidebar } from "@/components/AdminSidebar";
 import DemoSkeleton from "@/components/DemoSkeleton";
 import { MobileFooter } from "@/components/MobileFooter";
-import { useDemoLoading } from "@/lib/use-demo-loading";
+import { download_file } from "@/lib/api";
+import { useAppSelector } from "@/store/hooks";
+import { useResource } from "@/store/useResource";
 import shell from "@/app/admin/dashboard/page.module.css";
 import { reportsRoot, type ReportRole } from "./reportRoutes";
 import styles from "./ReportsList.module.css";
+import { EmptyBasket } from "@/components/EmptyBasket";
+import { Pagination } from "@/components/Pagination";
+import { usePagination } from "@/lib/use_pagination";
 
 type IconName = "activity" | "alert" | "bell" | "calendar" | "chevron-down" | "contract" | "download" | "file" | "grid" | "logout" | "message" | "more" | "plus" | "settings" | "sites" | "team" | "clipboard";
 
@@ -37,37 +44,53 @@ function Icon({ name, size = 18 }: { name: IconName; size?: number }) {
   return <svg aria-hidden="true" className={shell.icon} width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">{iconPaths[name]}</svg>;
 }
 
-type ReportFilter = "all" | "generated" | "shared" | "drafts";
+type ReportFilter = "all" | "generated" | "drafts";
 type ReportStatus = "Shared" | "Generated" | "Draft";
 type ReportRow = { id: string; title: string; subtitle: string; mobileTitle: string; mobileMeta: string; sites: string; period: string; initials: string; created: string; status: ReportStatus; filter: Exclude<ReportFilter, "all"> };
 
 const filters: Array<{ key: ReportFilter; label: string }> = [
   { key: "all", label: "All reports" },
   { key: "generated", label: "Generated" },
-  { key: "shared", label: "Shared with client" },
   { key: "drafts", label: "Drafts" },
 ];
 
-const dueSoon = [
-  { title: "Clinical cleaning — Nov", client: "NHS Property Services", mobileMeta: "NHS PS · Due 15 Dec · 96% ready", due: "due 15 Dec", ready: "96%", tone: "urgent" },
-  { title: "Office cleaning — Dec", client: "Meridian Facilities", mobileMeta: "Meridian · Due 31 Dec · 88% ready", due: "due 31 Dec", ready: "88%", tone: "normal" },
-  { title: "School cleaning — Dec", client: "Lambeth Education", mobileMeta: "Lambeth · Due 31 Dec · 71% ready", due: "due 31 Dec", ready: "71%", tone: "normal" },
-];
+type ApiReport = { report_id: string; contract_id: string; title: string; site_ids: string[]; period_start: string; period_end: string; status: string; generated_at: string | null };
+type ApiContract = { contract_id: string; name: string; reference: string };
+type DashboardLite = { coverage: { by_contract: { contract_id: string; coverage_percent: number | null }[] }; due_reports: { contract_id: string; reference: string; next_report_due: { due_date: string } }[] };
 
-const reports: ReportRow[] = [
-  { id: "meridian-nov", title: "Monthly evidence report — November", subtitle: "Office cleaning 2025–27 · Meridian", mobileTitle: "Monthly report — November", mobileMeta: "Meridian · Canary Wharf · 2 Dec", sites: "2 sites", period: "1–30 Nov 2025", initials: "AO", created: "2 Dec", status: "Shared", filter: "shared" },
-  { id: "nhs-nov", title: "Monthly evidence report — November", subtitle: "Clinical cleaning · NHS PS", mobileTitle: "Monthly report — November", mobileMeta: "NHS PS · Harbour Medical · 1 Dec", sites: "1 site", period: "1–30 Nov 2025", initials: "AO", created: "1 Dec", status: "Generated", filter: "generated" },
-  { id: "lambeth-nov", title: "Monthly evidence report — November", subtitle: "School cleaning · Lambeth", mobileTitle: "Monthly report — November", mobileMeta: "Lambeth · 1 Dec", sites: "3 sites", period: "1–30 Nov 2025", initials: "SM", created: "1 Dec", status: "Shared", filter: "shared" },
-  { id: "corrective-q4", title: "Corrective actions summary — Q4", subtitle: "All contracts", mobileTitle: "Corrective actions — Q4", mobileMeta: "All contracts · 28 Nov", sites: "12 sites", period: "1 Oct–30 Nov", initials: "AO", created: "28 Nov", status: "Generated", filter: "generated" },
-  { id: "weekly-snapshot", title: "Weekly snapshot — w/c 1 Dec", subtitle: "Office cleaning 2025–27 · Meridian", mobileTitle: "Weekly snapshot — w/c 1 Dec", mobileMeta: "Meridian · Today", sites: "Canary Wharf", period: "1–7 Dec 2025", initials: "TA", created: "Today", status: "Draft", filter: "drafts" },
-];
+const short = (date: string): string => new Date(`${date}T12:00:00`).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
 
 export function ReportsList({ role = "admin" }: { role?: ReportRole }) {
   const reportsPath = reportsRoot(role);
-  const loading = useDemoLoading();
+  const token = useAppSelector((state) => state.auth.token);
+  const list = useResource<{ reports: ApiReport[] }>("reports:list", "/api/reports?page_size=100");
+  const contracts = useResource<{ contracts: ApiContract[] }>("contracts:list:active", "/api/contracts?status=active&page_size=100");
+  const dash = useResource<DashboardLite>("dashboard:me", "/api/dashboard");
+  const loading = list.loading && !list.data;
+  const allCount = useResource<{ pagination: { total: number } }>("reports:count:all", "/api/reports?page_size=1");
+  const generatedCount = useResource<{ pagination: { total: number } }>("reports:count:generated", "/api/reports?status=generated&page_size=1");
+  const all_total = allCount.data?.pagination.total;
+  const generated_total = generatedCount.data?.pagination.total;
+  const filterTotals: Record<ReportFilter, number | undefined> = {
+    all: all_total,
+    generated: generated_total,
+    drafts: all_total === undefined || generated_total === undefined ? undefined : all_total - generated_total,
+  };
+  const [opened_at] = useState(() => Date.now());
+  const reports: ReportRow[] = (list.data?.reports ?? []).map((report) => {
+    const contract = contracts.data?.contracts.find((item) => item.contract_id === report.contract_id);
+    const generated = report.status === "generated";
+    const count = report.site_ids.length;
+    return { id: report.report_id, title: report.title, subtitle: contract?.name ?? "", mobileTitle: report.title, mobileMeta: `${contract?.reference ?? ""} · ${short(report.period_end)}`, sites: `${count} site${count === 1 ? "" : "s"}`, period: `${short(report.period_start)}–${short(report.period_end)}`, initials: "", created: generated && report.generated_at ? short(report.generated_at.slice(0, 10)) : "Draft", status: generated ? "Generated" : "Draft", filter: generated ? "generated" : "drafts" };
+  });
+  const dueSoon = (dash.data?.due_reports ?? []).slice(0, 3).map((due) => {
+    const percent = dash.data?.coverage.by_contract.find((row) => row.contract_id === due.contract_id)?.coverage_percent;
+    const days = Math.ceil((new Date(`${due.next_report_due.due_date}T12:00:00`).getTime() - opened_at) / 86_400_000);
+    return { title: `${due.reference} report`, client: "", mobileMeta: `Due ${short(due.next_report_due.due_date)}`, due: `due ${short(due.next_report_due.due_date)}`, ready: percent == null ? "—" : `${Math.round(percent)}%`, tone: days <= 7 ? "urgent" : "normal", href: `${reportsPath}/new` };
+  });
   const [filter, setFilter] = useState<ReportFilter>("all");
   const [openMenu, setOpenMenu] = useState<string | null>(null);
-  const [notice, setNotice] = useState("");
+  const [notice] = useState("");
   const actionRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
@@ -80,27 +103,24 @@ export function ReportsList({ role = "admin" }: { role?: ReportRole }) {
     return () => document.removeEventListener("pointerdown", handlePointerDown);
   }, [openMenu]);
 
-  const showNotice = (message: string) => {
-    setNotice(message);
-    setOpenMenu(null);
-    window.setTimeout(() => setNotice(""), 2200);
-  };
 
-  const visibleReports = useMemo(() => filter === "all" ? reports : reports.filter((report) => report.filter === filter), [filter]);
+  const visibleReports = filter === "all" ? reports : reports.filter((report) => report.filter === filter);
+  const paging = usePagination(visibleReports, filter);
 
   return <main className={shell.page}>
     <AdminSidebar role={role} />
     <section className={shell.main}>
-      <header className={shell.topbar}><p className={shell.breadcrumb}>Reports</p><label className={shell.search}><img src="/assets/dashboard/topbar-search.svg" alt="" /><input placeholder="Search sites, evidence, issues…" aria-label="Search sites, evidence, issues" /></label><button className={shell.notification} type="button" aria-label="Notifications"><img src="/assets/dashboard/topbar-bell.svg" alt="" /></button></header>
+      <header className={shell.topbar}><p className={shell.breadcrumb}>Reports</p><GlobalSearch className={shell.search} icon="/assets/dashboard/topbar-search.svg" /><NotificationBell /></header>
       <div className={styles.content}>
         {loading ? <DemoSkeleton variant="reports" /> : <>
           <header className={styles.mobileReportsHeader}><span aria-hidden="true" /><h1>Reports</h1><button type="button" aria-label="More report options"><Icon name="more" size={20} /></button></header>
           <div className={styles.pageHeader}><div><h1>Reports</h1><p>Client-ready evidence packs built from verified records.</p></div><Link className={styles.generateButton} href={`${reportsPath}/new`}><Icon name="plus" size={16} />Generate report</Link></div>
-          <section className={styles.dueSoon}><span className={styles.sectionLabel}>Due soon</span><div className={styles.dueGrid}>{dueSoon.map((report) => <article className={`${styles.dueCard} ${report.tone === "urgent" ? styles.dueCardUrgent : ""}`} key={report.title}><span className={`${styles.dueIcon} ${report.tone === "urgent" ? styles.dueIconUrgent : ""}`}><Icon name="calendar" size={17} /></span><div className={styles.dueCopy}><strong>{report.title}</strong><small className={styles.desktopDueMeta}>{report.client} · {report.due}</small><small className={styles.mobileDueMeta}>{report.mobileMeta}</small></div><div className={styles.dueReady}><strong>{report.ready}</strong><small>ready</small></div><button className={styles.buildButton} type="button" onClick={() => showNotice(`Building ${report.title}.`)}>Build</button></article>)}</div></section>
-          <div className={styles.filters}>{filters.map((item) => <button className={`${styles.filterChip} ${filter === item.key ? styles.filterChipActive : ""}`} type="button" key={item.key} onClick={() => setFilter(item.key)}>{item.label}</button>)}</div>
+          <section className={styles.dueSoon}><span className={styles.sectionLabel}>Due soon</span><div className={styles.dueGrid}>{dueSoon.map((report) => <article className={`${styles.dueCard} ${report.tone === "urgent" ? styles.dueCardUrgent : ""}`} key={report.title}><span className={`${styles.dueIcon} ${report.tone === "urgent" ? styles.dueIconUrgent : ""}`}><Icon name="calendar" size={17} /></span><div className={styles.dueCopy}><strong>{report.title}</strong><small className={styles.desktopDueMeta}>{report.due}</small><small className={styles.mobileDueMeta}>{report.mobileMeta}</small></div><div className={styles.dueReady}><strong>{report.ready}</strong><small>ready</small></div><Link className={styles.buildButton} href={report.href}>Build</Link></article>)}</div></section>
+          <div className={styles.filters}>{filters.map((item) => <button className={`${styles.filterChip} ${filter === item.key ? styles.filterChipActive : ""}`} type="button" key={item.key} onClick={() => setFilter(item.key)}>{filterTotals[item.key] === undefined ? item.label : `${item.label} · ${filterTotals[item.key]}`}</button>)}</div>
           {notice ? <div className={styles.notice} role="status">{notice}</div> : null}
-          <section className={styles.reportsTable} aria-label="Reports history"><div className={styles.tableHeader}><span>Report</span><span>Sites</span><span>Period</span><span>Created</span><span>Status</span><span aria-hidden="true" /></div>{visibleReports.map((report) => <div className={styles.tableRow} key={report.id}><div className={styles.reportCell}><span className={styles.reportIcon}><Icon name="file" size={17} /></span><span><strong>{report.title}</strong><small>{report.subtitle}</small></span></div><span>{report.sites}</span><span>{report.period}</span><span className={styles.createdCell}><i>{report.initials}</i>{report.created}</span><span className={`${styles.statusBadge} ${report.status === "Shared" ? styles.statusShared : report.status === "Generated" ? styles.statusGenerated : styles.statusDraft}`}><i />{report.status}</span><div className={styles.rowActions} ref={openMenu === report.id ? actionRef : undefined}><button className={styles.pdfButton} type="button" onClick={() => showNotice(`Preparing PDF for ${report.title}.`)}><Icon name="download" size={15} />PDF</button><button className={styles.moreButton} type="button" aria-label={`Actions for ${report.title}`} aria-expanded={openMenu === report.id} onClick={() => setOpenMenu((current) => current === report.id ? null : report.id)}><Icon name="more" size={18} /></button>{openMenu === report.id ? <div className={styles.actionMenu} role="menu"><button type="button" onClick={() => showNotice(`Opening ${report.title}.`)}>Open report</button><button type="button" onClick={() => showNotice(`Duplicated ${report.title}.`)}>Duplicate</button><button type="button" onClick={() => showNotice(`Archived ${report.title}.`)}>Archive</button></div> : null}</div></div>)}{visibleReports.length === 0 ? <div className={styles.emptyState}>No reports match this filter.</div> : null}</section>
-          <section className={styles.mobileReportsList} aria-label="Reports history">{visibleReports.map((report) => <article className={styles.mobileReportCard} key={`mobile-${report.id}`}><span className={styles.mobileReportIcon}><Icon name="file" size={16} /></span><span className={styles.mobileReportCopy}><strong>{report.mobileTitle}</strong><small>{report.mobileMeta}</small></span><span className={`${styles.statusBadge} ${report.status === "Shared" ? styles.statusShared : report.status === "Generated" ? styles.statusGenerated : styles.statusDraft}`}><i />{report.status}</span></article>)}{visibleReports.length === 0 ? <div className={styles.emptyState}>No reports match this filter.</div> : null}</section>
+          <section className={styles.reportsTable} aria-label="Reports history">{visibleReports.length > 0 ? <div className={styles.tableHeader}><span>Report</span><span>Sites</span><span>Period</span><span>Created</span><span>Status</span><span aria-hidden="true" /></div> : null}{paging.rows.map((report) => <div className={styles.tableRow} key={report.id}><div className={styles.reportCell}><span className={styles.reportIcon}><Icon name="file" size={17} /></span><span><strong>{report.title}</strong><small>{report.subtitle}</small></span></div><span>{report.sites}</span><span>{report.period}</span><span className={styles.createdCell}><i>{report.initials}</i>{report.created}</span><span className={`${styles.statusBadge} ${report.status === "Shared" ? styles.statusShared : report.status === "Generated" ? styles.statusGenerated : styles.statusDraft}`}><i />{report.status}</span><div className={styles.rowActions} ref={openMenu === report.id ? actionRef : undefined}><button className={styles.pdfButton} type="button" disabled={report.status !== "Generated"} onClick={() => void download_file(`/api/reports/${report.id}/download?format=pdf`, token, "report.pdf")}><Icon name="download" size={15} />PDF</button><button className={styles.moreButton} type="button" aria-label={`Actions for ${report.title}`} aria-expanded={openMenu === report.id} onClick={() => setOpenMenu((current) => current === report.id ? null : report.id)}><Icon name="more" size={18} /></button>{openMenu === report.id ? <div className={styles.actionMenu} role="menu"><button type="button" disabled={report.status !== "Generated"} onClick={() => void download_file(`/api/reports/${report.id}/download?format=pdf`, token, "report.pdf")}>Download PDF</button></div> : null}</div></div>)}{visibleReports.length === 0 ? <EmptyBasket title={reports.length === 0 ? "No reports yet" : "No reports match"} copy={reports.length === 0 ? "Reports you build will appear here." : "Try a different filter."} /> : null}</section>
+          <section className={styles.mobileReportsList} aria-label="Reports history">{paging.rows.map((report) => <article className={styles.mobileReportCard} key={`mobile-${report.id}`}><span className={styles.mobileReportIcon}><Icon name="file" size={16} /></span><span className={styles.mobileReportCopy}><strong>{report.mobileTitle}</strong><small>{report.mobileMeta}</small></span><span className={`${styles.statusBadge} ${report.status === "Shared" ? styles.statusShared : report.status === "Generated" ? styles.statusGenerated : styles.statusDraft}`}><i />{report.status}</span></article>)}{visibleReports.length === 0 ? <EmptyBasket title={reports.length === 0 ? "No reports yet" : "No reports match"} copy={reports.length === 0 ? "Reports you build will appear here." : "Try a different filter."} /> : null}</section>
+        {visibleReports.length > 0 ? <Pagination state={paging} noun="reports" /> : null}
         </>}
       </div>
     </section>

@@ -20,7 +20,7 @@
 .feedback { display: flex; flex-direction: column; gap: 4px; padding: 14px; border-radius: 14px; background: #fde9d3; color: #775e43; }
 .feedback strong { font-size: 14px; font-weight: 500; line-height: 18px; }
 .feedback p { margin: 0; font-size: 12px; line-height: 16px; }
-.feedback button { display: inline-flex; align-items: center; gap: 6px; width: fit-content; padding: 6px 0 0; border: 0; background: transparent; color: #775e43; cursor: pointer; font: 500 12px/16px inherit; }
+.feedback button { display: inline-flex; align-items: center; gap: 6px; width: fit-content; padding: 6px 0 0; border: 0; background: transparent; color: #775e43; cursor: pointer; font-family: inherit; font-size: 12px; font-weight: 500; line-height: 16px; }
 .userRow { display: flex; align-items: center; gap: 10px; padding: 12px 4px 0; }
 .userAvatar { width: 32px; height: 32px; background: #ffcf99; color: #775e43; }
 .logout { display: inline-flex; padding: 4px; border: 0; background: transparent; color: #8b879a; text-decoration: none; cursor: pointer; }
@@ -29,7 +29,7 @@
 .breadcrumb { flex: 1 0 0; min-width: 0; margin: 0; color: #55516a; font-size: 14px; font-weight: 500; line-height: 18px; }
 .globalSearch { display: flex; width: 300px; height: 38px; flex: 0 0 300px; align-items: center; gap: 8px; padding: 0 14px; border: 1px solid #e4e2eb; border-radius: 999px; background: #f8f6f4; }
 .globalSearch img, .notification img, .tableSearch img { display: block; flex: 0 0 auto; }
-.globalSearch input, .tableSearch input { min-width: 0; flex: 1; border: 0; outline: 0; background: transparent; color: #120048; font: 400 14px/20px inherit; }
+.globalSearch input, .tableSearch input { min-width: 0; flex: 1; border: 0; outline: 0; background: transparent; color: #120048; font-family: inherit; font-size: 14px; font-weight: 400; line-height: 20px; }
 .globalSearch input::placeholder, .tableSearch input::placeholder { color: #8b879a; }
 .notification { display: inline-flex; width: 38px; height: 38px; flex: 0 0 38px; align-items: center; justify-content: center; border: 1px solid #e4e2eb; border-radius: 999px; background: #fff; cursor: pointer; }
 .content { display: flex; flex-direction: column; gap: 24px; padding: 32px 40px 40px; }
@@ -37,11 +37,11 @@
 .pageHeader > div { min-width: 0; flex: 1; }
 .pageHeader h1 { margin: 0; font-family: "Bricolage Grotesque", "Helvetica Neue", Helvetica, Arial, sans-serif; font-size: 28px; font-weight: 500; letter-spacing: -0.5px; line-height: 34px; }
 .pageHeader p { max-width: 780px; margin: 4px 0 0; color: #55516a; font-size: 14px; line-height: 20px; }
-.addButton { display: inline-flex; height: 40px; flex: 0 0 auto; align-items: center; justify-content: center; gap: 8px; padding: 0 18px; border: 0; border-radius: 999px; background: #407bff; color: #fff; cursor: pointer; font: 500 14px/18px inherit; }
+.addButton { display: inline-flex; height: 40px; flex: 0 0 auto; align-items: center; justify-content: center; gap: 8px; padding: 0 18px; border: 0; border-radius: 999px; background: #407bff; color: #fff; cursor: pointer; font-family: inherit; font-size: 14px; font-weight: 500; line-height: 18px; }
 .addButton img { display: block; }
 .filters { display: flex; width: 100%; align-items: center; gap: 8px; }
 .filterChips { display: flex; min-width: 0; align-items: center; gap: 8px; overflow-x: auto; }
-.filterChip { height: 32px; flex: 0 0 auto; padding: 0 14px; border: 1px solid #e4e2eb; border-radius: 999px; background: #fff; color: #55516a; cursor: pointer; font: 500 12px/16px inherit; white-space: nowrap; }
+.filterChip { height: 32px; flex: 0 0 auto; padding: 0 14px; border: 1px solid #e4e2eb; border-radius: 999px; background: #fff; color: #55516a; cursor: pointer; font-family: inherit; font-size: 12px; font-weight: 500; line-height: 16px; white-space: nowrap; }
 .filterChipActive { border-color: #0e1036; background: #0e1036; color: #fff; }
 .filterSpacer { min-width: 8px; flex: 1; }
 .tableSearch { display: flex; width: 280px; height: 40px; flex: 0 0 280px; align-items: center; gap: 8px; padding: 0 12px; border: 1px solid #cfccda; border-radius: 10px; background: #fff; }
@@ -64,8 +64,7 @@
 .siteCopy small { overflow: hidden; color: #8b879a; font-size: 12px; line-height: 16px; text-overflow: ellipsis; white-space: nowrap; }
 .cellText { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mutedText, .noIssues { color: #8b879a; }
-.supervisorCell { gap: 8px; white-space: nowrap; }
-.supervisorAvatar { display: inline-flex; width: 24px; height: 24px; flex: 0 0 24px; align-items: center; justify-content: center; border-radius: 999px; background: #ffcf99; color: #775e43; font-size: 12px; font-weight: 500; line-height: 16px; }
+.supervisorCell span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .coverageCell { gap: 10px; }
 .progressTrack { display: block; width: 110px; height: 6px; overflow: hidden; border-radius: 999px; background: #f3f2f6; }
 .progressTrack i { display: block; height: 100%; border-radius: 999px; }
@@ -96,7 +95,7 @@
 .drawerBody { display: flex; min-height: 0; flex: 1; flex-direction: column; gap: 18px; overflow-y: auto; padding: 24px 28px; }
 .formGroup { display: flex; min-width: 0; flex-direction: column; gap: 6px; }
 .formLabel { color: #120048; font-size: 14px; font-weight: 500; line-height: 18px; }
-.field, .fieldButton, .textarea { width: 100%; border: 1px solid #cfccda; border-radius: 10px; background: #fff; color: #120048; font: 400 14px/20px inherit; }
+.field, .fieldButton, .textarea { width: 100%; border: 1px solid #cfccda; border-radius: 10px; background: #fff; color: #120048; font-family: inherit; font-size: 14px; font-weight: 400; line-height: 20px; }
 .field { height: 44px; padding: 0 14px; outline: 0; }
 .field:focus, .fieldButton:focus, .textarea:focus { border-color: #407bff; outline: 2px solid rgb(64 123 255 / 18%); }
 .formRow { display: flex; gap: 16px; }
@@ -105,8 +104,11 @@
 .fieldButton { display: flex; height: 44px; align-items: center; gap: 8px; padding: 0 14px; cursor: pointer; text-align: left; }
 .fieldButton span { min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .fieldButton img { display: block; flex: 0 0 auto; }
+.fieldButton:disabled, .field:disabled { background: #f7f7fa; color: #8a86a0; cursor: not-allowed; }
+.fieldHint { margin: 6px 0 0; color: #6b6785; font-size: 13px; line-height: 18px; }
+.fieldHint a { color: #407bff; font-weight: 500; text-decoration: underline; }
 .dropdownMenu { position: absolute; z-index: 24; top: calc(100% + 6px); right: 0; left: 0; display: flex; flex-direction: column; gap: 2px; padding: 6px; border: 1px solid #cfccda; border-radius: 10px; background: #fff; box-shadow: 0 14px 28px -10px rgb(18 0 71 / 24%); }
-.dropdownMenu button { padding: 9px 10px; border: 0; border-radius: 7px; background: transparent; color: #120048; cursor: pointer; font: 400 14px/20px inherit; text-align: left; }
+.dropdownMenu button { padding: 9px 10px; border: 0; border-radius: 7px; background: transparent; color: #120048; cursor: pointer; font-family: inherit; font-size: 14px; font-weight: 400; line-height: 20px; text-align: left; }
 .dropdownMenu button:hover, .dropdownMenu button[aria-selected="true"] { background: #eff4ff; }
 .operativeList { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .operativeChip { display: inline-flex; height: 32px; align-items: center; gap: 8px; padding: 4px 12px 4px 4px; border-radius: 999px; background: #f1ede8; color: #120048; }
@@ -114,7 +116,7 @@
 .operativeAvatar { display: inline-flex; width: 24px; height: 24px; align-items: center; justify-content: center; border-radius: 999px; background: #ffcf99; color: #775e43; font-size: 12px; font-weight: 500; line-height: 16px; }
 .operativeChip button { display: inline-flex; padding: 0; border: 0; background: transparent; cursor: pointer; }
 .operativeChip button img { display: block; }
-.addOperative { display: inline-flex; height: 32px; align-items: center; gap: 6px; padding: 0 12px; border: 1px solid #cfccda; border-radius: 999px; background: #fff; color: #2f66e8; cursor: pointer; font: 500 12px/16px inherit; }
+.addOperative { display: inline-flex; height: 32px; align-items: center; gap: 6px; padding: 0 12px; border: 1px solid #cfccda; border-radius: 999px; background: #fff; color: #2f66e8; cursor: pointer; font-family: inherit; font-size: 12px; font-weight: 500; line-height: 16px; }
 .addOperative img { display: block; }
 .textarea { min-height: 104px; resize: vertical; padding: 12px 14px; outline: 0; }
 .drawerAlert { display: flex; align-items: flex-start; gap: 12px; padding: 14px 16px; border-radius: 12px; background: #dfe9ff; }
@@ -123,7 +125,7 @@
 .drawerAlert strong { display: block; color: #264a99; font-size: 14px; font-weight: 500; line-height: 18px; }
 .drawerAlert p { margin: 2px 0 0; color: #55516a; font-size: 12px; line-height: 16px; }
 .drawerFooter { display: flex; align-items: center; justify-content: flex-end; gap: 12px; padding: 16px 28px; border-top: 1px solid #e4e2eb; }
-.cancelButton, .saveButton { display: inline-flex; height: 40px; align-items: center; justify-content: center; padding: 0 18px; border-radius: 999px; cursor: pointer; font: 500 14px/18px inherit; }
+.cancelButton, .saveButton { display: inline-flex; height: 40px; align-items: center; justify-content: center; padding: 0 18px; border-radius: 999px; cursor: pointer; font-family: inherit; font-size: 14px; font-weight: 500; line-height: 18px; }
 .cancelButton { border: 1px solid #cfccda; background: #fff; color: #120048; }
 .saveButton { border: 0; background: #407bff; color: #fff; }
 
@@ -264,7 +266,7 @@
     outline: 0;
     background: transparent;
     color: #120048;
-    font: 400 15px/20px inherit;
+    font-family: inherit; font-size: 15px; font-weight: 400; line-height: 20px;
   }
 
   .mobileSiteSearch input::placeholder {
@@ -452,7 +454,7 @@
     box-shadow: 0 10px 24px rgb(64 123 255 / 35%);
     color: #fff;
     cursor: pointer;
-    font: 500 15px/20px inherit;
+    font-family: inherit; font-size: 15px; font-weight: 500; line-height: 20px;
   }
 
   .mobileAddButton img {
@@ -489,7 +491,7 @@
     background: transparent;
     color: #8b879a;
     cursor: pointer;
-    font: 500 10px/12px inherit;
+    font-family: inherit; font-size: 10px; font-weight: 500; line-height: 12px;
     text-decoration: none;
   }
 

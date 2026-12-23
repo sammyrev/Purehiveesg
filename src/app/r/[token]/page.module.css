@@ -1,0 +1,22 @@
+.page { min-height: 100vh; background: #f6f7f9; color: #101828; font-family: inherit; padding: 32px 16px 64px; }
+.sheet { max-width: 920px; margin: 0 auto; display: grid; gap: 20px; }
+.brand { font-weight: 700; font-size: 14px; letter-spacing: 0.04em; color: #667085; text-transform: uppercase; }
+.card { background: #fff; border: 1px solid #eaecf0; border-radius: 12px; padding: 20px; }
+.title { font-size: 26px; line-height: 1.25; margin: 4px 0 6px; }
+.meta { color: #475467; font-size: 14px; margin: 0; }
+.actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+.button { height: 40px; padding: 0 16px; border-radius: 8px; border: 1px solid #d0d5dd; background: #fff; font-weight: 600; cursor: pointer; }
+.button:disabled { opacity: 0.6; cursor: default; }
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+.stat strong { display: block; font-size: 28px; }
+.stat span { color: #667085; font-size: 13px; }
+.h2 { font-size: 17px; margin: 0 0 12px; }
+.table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.table th, .table td { text-align: left; padding: 8px 6px; border-bottom: 1px solid #eaecf0; vertical-align: top; }
+.table th { color: #667085; font-weight: 600; font-size: 12px; text-transform: uppercase; }
+.pill { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 12px; background: #f2f4f7; }
+.pillBad { background: #fee4e2; color: #b42318; }
+.pillOk { background: #dcfae6; color: #067647; }
+.message { max-width: 520px; margin: 20vh auto 0; text-align: center; }
+.small { color: #667085; font-size: 13px; }
+@media (max-width: 640px) { .title { font-size: 21px; } .table { display: block; overflow-x: auto; } }

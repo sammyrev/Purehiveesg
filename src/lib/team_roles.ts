@@ -33,5 +33,5 @@ export const initials_for = (name_or_email: string): string => {
 
 /** The sign-up screen each role's invite email links to. */
 export const invite_path_for_role = (role: InviteRole): string => {
-  return role === "supervisor" ? "/supervisor/invite" : role === "operator" ? "/operator/invite" : "/accept-invite";
+  return role === "supervisor" ? "/supervisor/invite" : role === "operator" ? "/operative/invite" : "/accept-invite";
 };

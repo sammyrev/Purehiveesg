@@ -1,11 +1,13 @@
-/* eslint-disable @next/next/no-img-element -- The app shell uses local Figma-exported SVG assets. */
+ 
 "use client";
 
-import { useState, type ReactNode } from "react";
-import { useRouter } from "next/navigation";
+import { NotificationBell } from "@/components/NotificationBell";
+import { GlobalSearch } from "@/components/GlobalSearch";
+import { Suspense, type ReactNode, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { AdminSidebar } from "@/components/AdminSidebar";
 import DemoSkeleton from "@/components/DemoSkeleton";
-import { useDemoLoading } from "@/lib/use-demo-loading";
+import { photo_value } from "./reportParams";
 import shell from "@/app/admin/dashboard/page.module.css";
 import { reportsRoot, type ReportRole } from "./reportRoutes";
 import styles from "./ReportGenerator.module.css";
@@ -55,14 +57,15 @@ function compactPeriod(from: string, to: string) {
   return `${from}–${to}`;
 }
 
-export function ReportContentsStep({ role = "admin" }: { role?: ReportRole }) {
+function ReportContentsStepInner({ role = "admin" }: { role?: ReportRole }) {
   const reportsPath = reportsRoot(role);
-  const loading = useDemoLoading();
+  const loading = false;
   const router = useRouter();
-  const [selectedSite] = useState(() => typeof window === "undefined" ? "Canary Wharf Tower" : new URLSearchParams(window.location.search).get("site") ?? "Canary Wharf Tower");
-  const [selectedContract] = useState(() => typeof window === "undefined" ? "Office cleaning 2025–27" : new URLSearchParams(window.location.search).get("contract") ?? "Office cleaning 2025–27");
-  const [from] = useState(() => typeof window === "undefined" ? "1 Nov 2025" : new URLSearchParams(window.location.search).get("from") ?? "1 Nov 2025");
-  const [to] = useState(() => typeof window === "undefined" ? "30 Nov 2025" : new URLSearchParams(window.location.search).get("to") ?? "30 Nov 2025");
+  const search_params = useSearchParams();
+  const selectedSite = search_params.get("site") ?? "All sites on a contract";
+  const selectedContract = search_params.get("contract") ?? "";
+  const from = search_params.get("from") ?? "";
+  const to = search_params.get("to") ?? "";
   const [selectedSections, setSelectedSections] = useState(() => new Set(sectionOptions.map((section) => section.label)));
   const [photoSetting, setPhotoSetting] = useState<(typeof photoOptions)[number]>("Up to 4");
   const [notice, setNotice] = useState("");
@@ -78,12 +81,16 @@ export function ReportContentsStep({ role = "admin" }: { role?: ReportRole }) {
     setNotice("");
   };
 
+  const contents_param = encodeURIComponent(JSON.stringify({
+    summary: true, gaps: true, activities: selectedSections.has("Operational activities completed"), corrective_actions: selectedSections.has("Corrective actions & resolutions"),
+    approvals: selectedSections.has("Supervisor approvals"), photos: selectedSections.has("Photographic evidence") ? photo_value[photoSetting] : "none",
+  }));
   const contentsLabel = `${selectedSections.size} sections · ${photoSetting === "All (appendix)" ? "all photos in appendix" : photoSetting.toLowerCase() + " photos each"}`;
 
   return <main className={shell.page}>
     <AdminSidebar role={role} />
     <section className={shell.main}>
-      <header className={shell.topbar}><p className={shell.breadcrumb}>Reports / Generate report</p><label className={shell.search}><img src="/assets/dashboard/topbar-search.svg" alt="" /><input placeholder="Search sites, evidence, issues…" aria-label="Search sites, evidence, issues" /></label><button className={shell.notification} type="button" aria-label="Notifications"><img src="/assets/dashboard/topbar-bell.svg" alt="" /></button></header>
+      <header className={shell.topbar}><p className={shell.breadcrumb}>Reports / Generate report</p><GlobalSearch className={shell.search} icon="/assets/dashboard/topbar-search.svg" /><NotificationBell /></header>
       <div className={styles.content}>
         {loading ? <DemoSkeleton variant="reportSelectContents" /> : <>
           <header className={styles.mobileReportHeader}><button type="button" aria-label="Back to reporting period" onClick={() => router.push(`${reportsPath}/new/period?site=${encodeURIComponent(selectedSite)}&contract=${encodeURIComponent(selectedContract)}&from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`)}><Icon name="chevron-left" size={18} /></button><h1>Generate report</h1><span aria-hidden="true" /></header>
@@ -107,14 +114,19 @@ export function ReportContentsStep({ role = "admin" }: { role?: ReportRole }) {
             })}</div>
             <div className={styles.photosGroup}><strong>Photos per requirement</strong><div className={styles.photoChipRow}>{photoOptions.map((option) => <button className={`${styles.photoChip} ${photoSetting === option ? styles.photoChipActive : ""} ${option === "None" ? styles.nonePhotoChip : ""}`} key={option} type="button" aria-pressed={photoSetting === option} onClick={() => { setPhotoSetting(option); setNotice(""); }}><span className={styles.desktopCopy}>{option}</span><span className={styles.mobileCopy}>{option === "1 sample" ? "1" : option === "Up to 4" ? "Up to 4" : option === "All (appendix)" ? "All" : option}</span></button>)}</div></div>
             <div className={styles.mobileSelectedContext}><Icon name="file" size={13} />Canary Wharf · Office cleaning · Nov 2025</div>
-            <div className={styles.contractActions}><button className={styles.backButton} type="button" onClick={() => router.push(`${reportsPath}/new/period?site=${encodeURIComponent(selectedSite)}&contract=${encodeURIComponent(selectedContract)}&from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`)}>Back</button><button className={styles.previewButton} type="button" onClick={() => router.push(`${reportsPath}/preview?site=${encodeURIComponent(selectedSite)}&contract=${encodeURIComponent(selectedContract)}&from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`)}>Preview report</button></div>
+            <div className={styles.contractActions}><button className={styles.backButton} type="button" onClick={() => router.push(`${reportsPath}/new/period?site=${encodeURIComponent(selectedSite)}&contract=${encodeURIComponent(selectedContract)}&from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`)}>Back</button><button className={styles.previewButton} type="button" onClick={() => router.push(`${reportsPath}/preview?site=${encodeURIComponent(selectedSite)}&contract=${encodeURIComponent(selectedContract)}&from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}&contents=${contents_param}`)}>Preview report</button></div>
             {notice ? <p className={styles.notice} role="status">{notice}</p> : null}
           </section>
           <aside className={styles.summary}><h2>Your report</h2><SummaryRow label="Site" value={selectedSite} complete /><SummaryRow label="Contract" value={selectedContract} complete /><SummaryRow label="Period" value={compactPeriod(from, to)} complete /><SummaryRow label="Contents" value={contentsLabel} complete /></aside>
           </div>
-          <div className={styles.mobileStepFooter}><button className={styles.mobilePrimaryButton} type="button" onClick={() => router.push(`${reportsPath}/preview?site=${encodeURIComponent(selectedSite)}&contract=${encodeURIComponent(selectedContract)}&from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`)}>Preview report</button></div>
+          <div className={styles.mobileStepFooter}><button className={styles.mobilePrimaryButton} type="button" onClick={() => router.push(`${reportsPath}/preview?site=${encodeURIComponent(selectedSite)}&contract=${encodeURIComponent(selectedContract)}&from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}&contents=${contents_param}`)}>Preview report</button></div>
         </>}
       </div>
     </section>
   </main>;
+}
+
+/** Reads the report options from the address, which needs a Suspense boundary so the server and browser render the same first paint. */
+export function ReportContentsStep({ role = "admin" }: { role?: ReportRole }) {
+  return <Suspense fallback={null}><ReportContentsStepInner role={role} /></Suspense>;
 }

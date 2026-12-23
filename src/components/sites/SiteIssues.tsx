@@ -1,16 +1,24 @@
 /* eslint-disable @next/next/no-img-element -- Site detail icons are local SVG exports. */
 "use client";
 
+import { NotificationBell } from "@/components/NotificationBell";
+import { GlobalSearch } from "@/components/GlobalSearch";
 import Link from "next/link";
 import { type ReactNode } from "react";
 import { AdminSidebar } from "@/components/AdminSidebar";
 import DemoSkeleton from "@/components/DemoSkeleton";
 import { MobileFooter } from "@/components/MobileFooter";
-import { useDemoLoading } from "@/lib/use-demo-loading";
 import { SiteTabs } from "./SiteTabs";
-import { siteRoutes, type SiteRole } from "./siteRoutes";
+import { short_ref, when_label, type ApiIssue } from "@/lib/work_types";
+import { useResource } from "@/store/useResource";
+import { useSiteRoutes, type SiteRole } from "./siteRoutes";
+import { useSiteInfo } from "./useSiteInfo";
 import baseStyles from "./SiteOverview.module.css";
 import styles from "./SiteIssues.module.css";
+import { EmptyBasket } from "@/components/EmptyBasket";
+import { Pagination } from "@/components/Pagination";
+import { usePagination } from "@/lib/use_pagination";
+import { fmt_count } from "@/lib/format";
 
 type IconName = "activity" | "alert" | "chevron-down" | "chevron-left" | "clipboard" | "contract" | "file" | "grid" | "logout" | "message" | "settings" | "sites" | "team";
 
@@ -34,52 +42,60 @@ function Icon({ name, size = 18 }: { name: IconName; size?: number }) {
   return <svg aria-hidden="true" className={baseStyles.icon} width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">{iconPaths[name]}</svg>;
 }
 
-const issueStats = [
-  { label: "Open", value: "0", tone: "open" },
-  { label: "Assigned", value: "1", tone: "assigned" },
-  { label: "In progress", value: "0", tone: "progress" },
-  { label: "Awaiting verification", value: "1", tone: "awaiting" },
-  { label: "Reopened", value: "0", tone: "reopened" },
-  { label: "Resolved (30d)", value: "6", tone: "resolved" },
-] as const;
-
-const issues = [
-  { id: "IS-0317", title: "Damaged washroom tap", detail: "Canary Wharf Tower · L2 washrooms", mobileDetail: "L2 washrooms · due 14:00", priority: "High", priorityTone: "high", assignee: "Joseph Bello", initials: "JB", mobileAssignee: "Joseph Bello", mobileInitials: "JB", due: "Today 14:00", status: "Awaiting verification", statusTone: "awaiting", age: "2h" },
-  { id: "IS-0320", title: "Soap dispenser broken", detail: "Canary Wharf Tower · L5 washrooms", mobileDetail: "L5 washrooms · due tomorrow", priority: "Medium", priorityTone: "medium", assignee: "Joseph Bello", initials: "JB", mobileAssignee: "Grace Kowalski", mobileInitials: "GK", due: "Tomorrow", status: "Assigned", statusTone: "assigned", age: "2h" },
-] as const;
+const state_labels: Record<string, { label: string; tone: string }> = {
+  open: { label: "Open", tone: "open" }, assigned: { label: "Assigned", tone: "assigned" }, in_progress: { label: "In progress", tone: "progress" },
+  awaiting_verification: { label: "Awaiting verification", tone: "awaiting" }, reopened: { label: "Reopened", tone: "reopened" }, resolved: { label: "Resolved", tone: "resolved" },
+};
+const initials_of = (name: string): string => name.split(/\s+/).filter(Boolean).map((part) => part[0]).slice(0, 2).join("").toUpperCase();
+const cap = (text: string): string => text[0].toUpperCase() + text.slice(1);
 
 function Pill({ children, className }: { children: ReactNode; className: string }) {
   return <span className={`${styles.issuePill} ${className}`}><i />{children}</span>;
 }
 
 export function SiteIssues({ role = "admin" }: { role?: SiteRole }) {
-  const routes = siteRoutes(role);
-  const loading = useDemoLoading();
+  const { site_id, routes } = useSiteRoutes(role);
+  const info = useSiteInfo(site_id);
+  const list = useResource<{ issues: ApiIssue[] }>(`site:${site_id}:issues-all`, site_id ? `/api/issues?site_id=${site_id}&page_size=100` : null);
+  const loading = info.loading || (list.loading && !list.data);
+  const rows = list.data?.issues ?? [];
+  const issueStats = Object.entries(state_labels).map(([state, item]) => ({ label: item.label, tone: item.tone, value: fmt_count(rows.filter((issue) => issue.state === state).length) }));
+  const issues = rows.map((issue) => {
+    const status = state_labels[issue.state] ?? { label: issue.state, tone: "open" };
+    const assignee = issue.assignee_name ?? "Unassigned";
+    return {
+      id: issue.issue_id, ref: short_ref("IS", issue.issue_id), title: issue.title, detail: `${info.name} · ${cap(issue.category)}`, mobileDetail: `${cap(issue.category)} · due ${when_label(issue.due_at)}`,
+      priority: cap(issue.priority), priorityTone: issue.priority, assignee, initials: initials_of(assignee), mobileAssignee: assignee, mobileInitials: initials_of(assignee),
+      due: issue.overdue ? `Overdue · ${when_label(issue.due_at)}` : when_label(issue.due_at), status: status.label, statusTone: status.tone, age: when_label(issue.reported_at),
+    };
+  });
+
+  const paging = usePagination(issues, site_id ?? "");
 
   return <main className={baseStyles.page}>
     <AdminSidebar role={role} />
 
     <section className={baseStyles.main}>
-      <header className={baseStyles.topbar}><p className={baseStyles.breadcrumb}>{routes.sitesLabel} / Canary Wharf Tower / Issues</p><label className={baseStyles.globalSearch}><img src="/assets/site-detail/search.svg" alt="" /><input placeholder="Search sites, evidence, issues…" aria-label="Search sites, evidence, issues" /></label><button className={baseStyles.notification} type="button" aria-label="Notifications"><img src="/assets/site-detail/bell.svg" alt="" /></button></header>
+      <header className={baseStyles.topbar}><p className={baseStyles.breadcrumb}>{routes.sitesLabel} / {info.name} / Issues</p><GlobalSearch className={baseStyles.globalSearch} icon="/assets/site-detail/search.svg" /><NotificationBell /></header>
 
       <div className={baseStyles.content}>
         {loading ? <DemoSkeleton variant="site" /> : <>
           <header className={baseStyles.mobileSiteTop}>
             <Link className={baseStyles.mobileBack} href={routes.sites} aria-label="Back to sites"><Icon name="chevron-left" size={20} /></Link>
-            <h1 className={baseStyles.mobileSiteTitle}>Canary Wharf Tower</h1>
+            <h1 className={baseStyles.mobileSiteTitle}>{info.name}</h1>
             <div className={baseStyles.mobileMoreWrap}><button className={baseStyles.mobileMore} type="button" aria-label="More site options"><span aria-hidden="true">•••</span></button></div>
           </header>
 
-          <div className={baseStyles.breadcrumbRow}><Link href={routes.sites}>{routes.sitesLabel}</Link><img src="/assets/site-detail/chevron-right.svg" alt="" /><Link href={routes.site}>Canary Wharf Tower</Link><img src="/assets/site-detail/chevron-right.svg" alt="" /><span>Issues</span></div>
+          <div className={baseStyles.breadcrumbRow}><Link href={routes.sites}>{routes.sitesLabel}</Link><img src="/assets/site-detail/chevron-right.svg" alt="" /><Link href={routes.site}>{info.name}</Link><img src="/assets/site-detail/chevron-right.svg" alt="" /><span>Issues</span></div>
 
           <div className={baseStyles.siteHeader}>
             <Link className={baseStyles.backButton} href={routes.site} aria-label="Back to site"><Icon name="chevron-left" size={20} /></Link>
             <div className={baseStyles.siteIconTile}><img src="/assets/site-detail/building.svg" alt="" /></div>
             <div className={baseStyles.siteHeaderCopy}>
-              <div className={baseStyles.siteTitleRow}><h1 className={baseStyles.desktopSiteTitle}>Canary Wharf Tower</h1><div className={baseStyles.siteBadgeRow}><span className={baseStyles.activeBadge}><img src="/assets/site-detail/dot-active.svg" alt="" />Active</span><span className={baseStyles.contractsBadge}><img src="/assets/site-detail/neutral-dot.svg" alt="" />2 contracts</span></div></div>
-              <div className={baseStyles.siteMetaRow}><span className={baseStyles.desktopMeta}><img src="/assets/site-detail/pin.svg" alt="" />25 Canada Square, London E14 5LQ</span><span className={baseStyles.desktopMeta}><img src="/assets/site-detail/contract.svg" alt="" />Meridian Facilities · 2 contracts</span><span className={baseStyles.mobileMeta}><img src="/assets/site-detail/pin.svg" alt="" />25 Canada Square, E14 · Meridian Facilities</span></div>
+              <div className={baseStyles.siteTitleRow}><h1 className={baseStyles.desktopSiteTitle}>{info.name}</h1><div className={baseStyles.siteBadgeRow}><span className={baseStyles.activeBadge}><img src="/assets/site-detail/dot-active.svg" alt="" />{info.active ? "Active" : "Archived"}</span></div></div>
+              <div className={baseStyles.siteMetaRow}><span className={baseStyles.desktopMeta}><img src="/assets/site-detail/pin.svg" alt="" />{info.address}</span><span className={baseStyles.desktopMeta}><img src="/assets/site-detail/contract.svg" alt="" />{info.client_name}</span><span className={baseStyles.mobileMeta}><img src="/assets/site-detail/pin.svg" alt="" />{info.address} · {info.client_name}</span></div>
             </div>
-            <div className={baseStyles.siteActions}><button className={baseStyles.secondaryButton} type="button"><img src="/assets/site-detail/edit.svg" alt="" />Edit site</button><button className={baseStyles.primaryButton} type="button"><img src="/assets/site-detail/report.svg" alt="" />Generate report</button></div>
+            <div className={baseStyles.siteActions}>{role === "admin" ? <Link className={baseStyles.secondaryButton} href={routes.site}><img src="/assets/site-detail/edit.svg" alt="" />Edit site</Link> : null}<Link className={baseStyles.primaryButton} href={`/${role}/reports/new`}><img src="/assets/site-detail/report.svg" alt="" />Generate report</Link></div>
           </div>
 
           <SiteTabs current="issues" role={role} />
@@ -89,9 +105,9 @@ export function SiteIssues({ role = "admin" }: { role?: SiteRole }) {
           </section>
 
           <section className={styles.issueTable} aria-label="Issues">
-            <div className={styles.issueTableHeader}><span>ID</span><span>Issue</span><span>Priority</span><span>Assigned to</span><span>Due</span><span>Status</span><span>Age</span></div>
-            {issues.map((issue) => <Link className={styles.issueTableRow} href={routes.issue(issue.id)} key={issue.id}>
-              <span className={styles.issueId}>{issue.id}</span>
+            {issues.length > 0 ? <div className={styles.issueTableHeader}><span>ID</span><span>Issue</span><span>Priority</span><span>Assigned to</span><span>Due</span><span>Status</span><span>Age</span></div> : null}
+            {paging.rows.map((issue) => <Link prefetch={false} className={styles.issueTableRow} href={routes.issue(issue.id)} key={issue.id}>
+              <span className={styles.issueId}>{issue.ref}</span>
               <span className={styles.issueDetail}><strong>{issue.title}</strong><small>{issue.detail}</small></span>
               <Pill className={styles[`issuePill${issue.priorityTone[0].toUpperCase()}${issue.priorityTone.slice(1)}`]}>{issue.priority}</Pill>
               <span className={styles.assignee}><i>{issue.initials}</i>{issue.assignee}</span>
@@ -99,16 +115,18 @@ export function SiteIssues({ role = "admin" }: { role?: SiteRole }) {
               <Pill className={styles[`issuePill${issue.statusTone[0].toUpperCase()}${issue.statusTone.slice(1)}`]}>{issue.status}</Pill>
               <span>{issue.age}</span>
             </Link>)}
+          {issues.length === 0 ? <EmptyBasket title="No issues at this site" copy="Issues raised here will appear in this list." /> : null}
           </section>
 
           <section className={styles.mobileIssueList} aria-label="Issues">
-            {issues.map((issue) => <Link className={styles.issueCard} href={routes.issue(issue.id)} key={issue.id}>
-              <div className={styles.issueCardTop}><span className={styles.issueId}>{issue.id}</span><Pill className={styles[`issuePill${issue.priorityTone[0].toUpperCase()}${issue.priorityTone.slice(1)}`]}>{issue.priority}</Pill><Pill className={styles[`issuePill${issue.statusTone[0].toUpperCase()}${issue.statusTone.slice(1)}`]}>{issue.status}</Pill></div>
+            {paging.rows.map((issue) => <Link prefetch={false} className={styles.issueCard} href={routes.issue(issue.id)} key={issue.id}>
+              <div className={styles.issueCardTop}><span className={styles.issueId}>{issue.ref}</span><Pill className={styles[`issuePill${issue.priorityTone[0].toUpperCase()}${issue.priorityTone.slice(1)}`]}>{issue.priority}</Pill><Pill className={styles[`issuePill${issue.statusTone[0].toUpperCase()}${issue.statusTone.slice(1)}`]}>{issue.status}</Pill></div>
               <h2>{issue.title}</h2>
               <p>{issue.mobileDetail}</p>
               <div className={styles.mobileAssignee}><i>{issue.mobileInitials}</i><span>{issue.mobileAssignee}</span></div>
             </Link>)}
           </section>
+          {issues.length > 0 ? <Pagination state={paging} noun="issues" /> : null}
         </>}
       </div>
     </section>

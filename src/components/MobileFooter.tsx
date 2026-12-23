@@ -64,11 +64,11 @@ const operatorTabs: Array<{
   href?: string;
   icon: keyof typeof iconPaths;
 }> = [
-  { id: "home", label: "Home", href: "/operator/dashboard", icon: "home" },
-  { id: "issues", label: "Issues", href: "/operator/issues", icon: "issues" },
-  { id: "capture", label: "Capture", href: "/operator/record", icon: "camera" },
-  { id: "records", label: "Records", href: "/operator/records", icon: "records" },
-  { id: "profile", label: "Profile", icon: "profile" },
+  { id: "home", label: "Home", href: "/operative/dashboard", icon: "home" },
+  { id: "issues", label: "Issues", href: "/operative/issues", icon: "issues" },
+  { id: "capture", label: "Capture", href: "/operative/record", icon: "camera" },
+  { id: "records", label: "Records", href: "/operative/records", icon: "records" },
+  { id: "profile", label: "Profile", href: "/operative/settings", icon: "profile" },
 ];
 
 function tabForPath(pathname: string, tabs: typeof adminTabs): MobileFooterTab {

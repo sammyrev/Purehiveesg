@@ -7,6 +7,19 @@ export type AuthUser = {
   email_verified: boolean;
   authenticator_enabled: boolean;
   onboarding_step: "authenticator" | "company" | "workspace" | "invites" | "complete";
+  /** Every workspace this person belongs to, with their role in each. Present on the session user. */
+  workspaces?: WorkspaceSummary[];
+};
+
+export type WorkspaceSummary = {
+  workspace_id: string;
+  workspace_name: string;
+  workspace_slug: string;
+  company_name: string;
+  company_logo_url: string | null;
+  membership_id: string;
+  role: AuthUser["role"];
+  joined_at: string;
 };
 
 export type LoginInput = {

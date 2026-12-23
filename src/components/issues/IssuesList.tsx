@@ -1,14 +1,25 @@
 "use client";
 
+import { NotificationBell } from "@/components/NotificationBell";
+import { GlobalSearch } from "@/components/GlobalSearch";
 import Link from "next/link";
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { AdminSidebar } from "@/components/AdminSidebar";
 import DemoSkeleton from "@/components/DemoSkeleton";
 import { MobileFooter } from "@/components/MobileFooter";
-import { useDemoLoading } from "@/lib/use-demo-loading";
+import { download_file } from "@/lib/api";
+import { short_ref, when_label, type ApiIssue } from "@/lib/work_types";
+import { useAppSelector } from "@/store/hooks";
+import { query_string, useResource } from "@/store/useResource";
 import shell from "@/app/admin/dashboard/page.module.css";
 import { issueRoutes, type IssueRole } from "./issueRoutes";
+import { ReportIssueModal } from "./ReportIssueModal";
 import styles from "./IssuesList.module.css";
+import { EmptyBasket } from "@/components/EmptyBasket";
+import { Pagination } from "@/components/Pagination";
+import { useDebounced, useKeepPrevious, useServerPagination } from "@/lib/use_pagination";
+import { fmt_count } from "@/lib/format";
 
 type IconName = "activity" | "alert" | "bell" | "chevron-down" | "clipboard" | "contract" | "export" | "file" | "grid" | "logout" | "message" | "more" | "plus" | "search" | "settings" | "sites" | "team" | "unassigned";
 
@@ -37,29 +48,12 @@ function Icon({ name, size = 18 }: { name: IconName; size?: number }) {
   return <svg aria-hidden="true" className={shell.icon} width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">{iconPaths[name]}</svg>;
 }
 
-const statusSummary = [
-  { label: "Open", value: 2, tone: "open" },
-  { label: "Assigned", value: 2, tone: "assigned" },
-  { label: "In progress", value: 1, tone: "progress" },
-  { label: "Awaiting verification", value: 1, tone: "waiting" },
-  { label: "Reopened", value: 1, tone: "reopened" },
-  { label: "Resolved (30d)", value: 11, tone: "resolved" },
-] as const;
-
-const mobilePeriodStats = [
-  { label: "Closed · 30 days", value: "46", note: "+8" },
-  { label: "Avg. time to fix", value: "6h 12m", note: "Target < 24h" },
-  { label: "Within SLA", value: "93%", note: "43 of 46" },
-  { label: "Reopened", value: "4", note: "9%" },
-] as const;
-
 type Issue = {
   id: string;
   title: string;
   location: string;
   priority: "High" | "Medium" | "Low";
   assignee: string;
-  initials?: string;
   shortName?: string;
   due: string;
   mobileDue: string;
@@ -67,22 +61,21 @@ type Issue = {
   age: string;
 };
 
-const issues: Issue[] = [
-  { id: "IS-0318", title: "Spill in main lobby", location: "One Riverside · Lobby", priority: "Medium", assignee: "Unassigned", due: "—", mobileDue: "1h ago", status: "Open", age: "1h" },
-  { id: "IS-0317", title: "Damaged washroom tap", location: "Canary Wharf Tower · L2 washrooms", priority: "High", assignee: "Joseph Bello", initials: "JB", shortName: "Joseph B.", due: "Today 14:00", mobileDue: "Due 14:00", status: "Awaiting verification", age: "2h" },
-  { id: "IS-0316", title: "Blocked drain, kitchen", location: "St Anne's School · Kitchen", priority: "High", assignee: "Grace Kowalski", initials: "GK", shortName: "Grace K.", due: "Overdue · 5 Dec", mobileDue: "Overdue · 5 Dec", status: "Assigned", age: "1d" },
-  { id: "IS-0314", title: "Graffiti — stairwell B", location: "One Riverside · Stairwell B", priority: "Medium", assignee: "Marcus Reid", initials: "MR", shortName: "Marcus R.", due: "10 Dec", mobileDue: "10 Dec", status: "In progress", age: "2d" },
-  { id: "IS-0313", title: "Missing soap dispensers", location: "Harbour Medical · Ward 3", priority: "Medium", assignee: "Grace Kowalski", initials: "GK", shortName: "Grace K.", due: "9 Dec", mobileDue: "9 Dec", status: "Assigned", age: "3d" },
-  { id: "IS-0311", title: "Stained carpet, room 4", location: "St Anne's School · Room 4", priority: "Low", assignee: "Marcus Reid", initials: "MR", shortName: "Marcus R.", due: "Overdue · 4 Dec", mobileDue: "Overdue · 4 Dec", status: "Reopened", age: "4d" },
-  { id: "IS-0319", title: "Lift floor scuffed", location: "Kingsway Offices · Lift 2", priority: "Low", assignee: "Unassigned", due: "—", mobileDue: "20m ago", status: "Open", age: "20m" },
-  { id: "IS-0315", title: "Paper towel dispenser jammed", location: "Harbour Medical · Ward 2", priority: "Medium", assignee: "Grace Kowalski", initials: "GK", shortName: "Grace K.", due: "7 Dec", mobileDue: "7 Dec", status: "Resolved", age: "1h 40m" },
-  { id: "IS-0312", title: "Overflowing bins — loading bay", location: "Canary Wharf Tower · B1", priority: "High", assignee: "Joseph Bello", initials: "JB", shortName: "Joseph B.", due: "6 Dec", mobileDue: "6 Dec", status: "Resolved", age: "3h 05m" },
-  { id: "IS-0309", title: "Broken toilet seat — L4", location: "Kingsway Offices · L4", priority: "Medium", assignee: "Marcus Reid", initials: "MR", shortName: "Marcus R.", due: "5 Dec", mobileDue: "5 Dec", status: "Resolved", age: "22h 10m" },
-  { id: "IS-0308", title: "Mould on shower tiles", location: "Elm Court Housing · Block A", priority: "High", assignee: "Grace Kowalski", initials: "GK", shortName: "Grace K.", due: "4 Dec", mobileDue: "4 Dec", status: "Resolved", age: "2d 1h" },
-  { id: "IS-0305", title: "Chewing gum on entrance mat", location: "One Riverside · Entrance", priority: "Low", assignee: "Marcus Reid", initials: "MR", shortName: "Marcus R.", due: "3 Dec", mobileDue: "3 Dec", status: "Resolved", age: "50m" },
-];
+const state_text: Record<string, Issue["status"]> = { open: "Open", assigned: "Assigned", in_progress: "In progress", awaiting_verification: "Awaiting verification", reopened: "Reopened", resolved: "Resolved" };
+const priority_text: Record<string, Issue["priority"]> = { low: "Low", medium: "Medium", high: "High", critical: "High" };
 
-const siteOptions = ["All sites", "Canary Wharf Tower", "St Anne's School", "One Riverside", "Harbour Medical", "Kingsway Offices"];
+/** The table row for a server issue. */
+const to_issue = (issue: ApiIssue): Issue => {
+  const name = issue.assignee_name ?? "Unassigned";
+  const hours = Math.max(0, Math.floor((Date.now() - new Date(issue.reported_at).getTime()) / 3_600_000));
+  const due = issue.state === "open" && !issue.assignee_user_id ? "—" : `${issue.overdue ? "Overdue · " : ""}${when_label(issue.due_at)}`;
+  return {
+    id: issue.issue_id, title: issue.title, location: issue.site_name ?? "", priority: priority_text[issue.priority] ?? "Medium", assignee: name,
+    shortName: name.split(" ")[0], due, mobileDue: due,
+    status: state_text[issue.state] ?? "Open", age: hours >= 24 ? `${Math.floor(hours / 24)}d` : `${hours}h`,
+  };
+};
+
 const priorityOptions = ["All priorities", "High", "Medium", "Low"];
 
 type IssueFilter = "active" | "overdue" | "unassigned" | "assigned" | "closed";
@@ -101,20 +94,24 @@ const filterFromParam = (value: string | null): IssueFilter => {
   return "active";
 };
 
+/** The issues list. The filter in the address (?filter=overdue) is read inside Suspense, as Next requires for search params. */
 export function IssuesList({ role = "admin" }: { role?: IssueRole }) {
+  return <Suspense fallback={null}><IssuesListInner role={role} /></Suspense>;
+}
+
+function IssuesListInner({ role }: { role: IssueRole }) {
   const routes = issueRoutes(role);
-  const loading = useDemoLoading();
-  const [activeFilter, setActiveFilter] = useState<IssueFilter>("active");
+  const token = useAppSelector((state) => state.auth.token);
+  const params = useSearchParams();
+  const router = useRouter();
+  const [report_open, set_report_open] = useState(false);
+  const [chosen_filter, setActiveFilter] = useState<IssueFilter | null>(null);
+  const activeFilter = chosen_filter ?? filterFromParam(params.get("filter"));
   const [siteFilter, setSiteFilter] = useState("All sites");
   const [priorityFilter, setPriorityFilter] = useState("All priorities");
   const [query, setQuery] = useState("");
   const [openMenu, setOpenMenu] = useState<"site" | "priority" | null>(null);
   const menuRef = useRef<HTMLDivElement | null>(null);
-
-  useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    setActiveFilter(filterFromParam(params.get("filter")));
-  }, []);
 
   useEffect(() => {
     if (!openMenu) return;
@@ -126,24 +123,28 @@ export function IssuesList({ role = "admin" }: { role?: IssueRole }) {
     return () => document.removeEventListener("pointerdown", handlePointerDown);
   }, [openMenu]);
 
-  const visibleIssues = useMemo(() => {
-    const normalizedQuery = query.trim().toLowerCase();
-    return issues.filter((issue) => {
-      const matchesFilter = activeFilter === "active"
-        ? issue.status !== "Resolved"
-        : activeFilter === "overdue"
-          ? issue.due.startsWith("Overdue")
-          : activeFilter === "unassigned"
-            ? issue.assignee === "Unassigned"
-            : activeFilter === "assigned"
-              ? issue.assignee !== "Unassigned" && issue.status !== "Resolved"
-              : issue.status === "Resolved";
-      const matchesSite = siteFilter === "All sites" || issue.location.startsWith(siteFilter);
-      const matchesPriority = priorityFilter === "All priorities" || issue.priority === priorityFilter;
-      const matchesQuery = !normalizedQuery || [issue.id, issue.title, issue.location, issue.assignee, issue.status].some((value) => value.toLowerCase().includes(normalizedQuery));
-      return matchesFilter && matchesSite && matchesPriority && matchesQuery;
-    });
-  }, [activeFilter, priorityFilter, query, siteFilter]);
+  const server_state = activeFilter === "closed" ? "resolved" : activeFilter === "overdue" ? null : "open_work";
+  const search = useDebounced(query.trim());
+  const sites_res = useResource<{ sites: { site_id: string; name: string }[] }>("sites:all", "/api/sites?page_size=100");
+  const site_id = (sites_res.data?.sites ?? []).find((site) => site.name === siteFilter)?.site_id ?? null;
+  const reset_key = [activeFilter, siteFilter, priorityFilter, search].join("|");
+  const [total_rows, set_total_rows] = useState(0);
+  const paging = useServerPagination(total_rows, reset_key);
+  const assignee = activeFilter === "assigned" ? "me" : activeFilter === "unassigned" ? "none" : null;
+  const path = `/api/issues${query_string({ state: server_state, overdue: activeFilter === "overdue" ? "true" : null, assignee, site_id, priority: priorityFilter === "All priorities" ? null : priorityFilter.toLowerCase(), q: search, page: paging.page, page_size: paging.page_size })}`;
+  const list = useResource<{ issues: ApiIssue[]; counts: Record<string, number>; pagination: { total: number } }>(`issues:list:${path}`, path);
+  const shown = useKeepPrevious(list.data);
+  const loading = list.loading && !shown;
+  const fresh_total = list.data?.pagination?.total;
+  if (fresh_total !== undefined && fresh_total !== total_rows) set_total_rows(fresh_total);
+  const visibleIssues = useMemo(() => (shown?.issues ?? []).map(to_issue), [shown]);
+  const counts = shown?.counts ?? {};
+  const statusSummary = [
+    { label: "Open", value: counts.open ?? 0, tone: "open" }, { label: "Assigned", value: counts.assigned ?? 0, tone: "assigned" }, { label: "In progress", value: counts.in_progress ?? 0, tone: "progress" },
+    { label: "Awaiting verification", value: counts.awaiting_verification ?? 0, tone: "waiting" }, { label: "Reopened", value: counts.reopened ?? 0, tone: "reopened" }, { label: "Resolved", value: counts.resolved ?? 0, tone: "resolved" },
+  ] as const;
+  const active_total = (counts.open ?? 0) + (counts.assigned ?? 0) + (counts.in_progress ?? 0) + (counts.awaiting_verification ?? 0) + (counts.reopened ?? 0);
+  const siteOptions = ["All sites", ...(sites_res.data?.sites ?? []).map((site) => site.name).sort((a, b) => a.localeCompare(b))];
 
   const renderSelect = (kind: "site" | "priority", value: string, options: string[], onChange: (next: string) => void) => <div className={styles.selectWrap} ref={openMenu === kind ? menuRef : undefined}>
     <button className={styles.selectButton} type="button" aria-haspopup="listbox" aria-expanded={openMenu === kind} onClick={() => setOpenMenu((current) => current === kind ? null : kind)}>{value}<Icon name="chevron-down" size={16} /></button>
@@ -153,44 +154,30 @@ export function IssuesList({ role = "admin" }: { role?: IssueRole }) {
   return <main className={shell.page}>
     <AdminSidebar role={role} />
     <section className={shell.main}>
-      <header className={shell.topbar}><p className={shell.breadcrumb}>Issues</p><label className={shell.search}><Icon name="search" size={17} /><input placeholder="Search sites, evidence, issues…" aria-label="Search sites, evidence, issues" /></label><button className={shell.notification} type="button" aria-label="Notifications"><Icon name="bell" size={18} /></button></header>
+      <header className={shell.topbar}><p className={shell.breadcrumb}>Issues</p><GlobalSearch className={shell.search} /><NotificationBell /></header>
       <div className={styles.content}>
         {loading ? <DemoSkeleton variant="issues" /> : <>
           <header className={styles.mobileIssuesHeader}>
             <span className={styles.mobileHeaderSpacer} aria-hidden="true" />
             <h1>Issues</h1>
-            <button type="button" aria-label="More issue options"><Icon name="more" size={20} /></button>
+            <button type="button" aria-label="Report an issue" onClick={() => set_report_open(true)}><Icon name="plus" size={20} /></button>
           </header>
 
-          <div className={styles.pageHeader}><div><h1>Issues &amp; corrective actions</h1><p>Track problems from report to verified fix.</p></div><div className={styles.headerActions}><button className={styles.exportButton} type="button"><Icon name="export" size={18} />Export</button><button className={styles.reportButton} type="button"><Icon name="plus" size={18} />Report issue</button></div></div>
-          <div className={styles.summaryGrid}>{statusSummary.map((item) => <article className={styles.summaryCard} key={item.label}><span className={`${styles.statusSummary} ${styles[`summary${item.tone[0].toUpperCase()}${item.tone.slice(1)}`]}`}><i />{item.label}</span><strong>{item.value}</strong></article>)}</div>
-
-          <section className={styles.mobilePeriodSection} aria-label="Last 30 days">
-            <h2 className={styles.mobilePeriodTitle}>Last 30 days</h2>
-            <div className={styles.mobilePeriodGrid}>
-              {mobilePeriodStats.map((stat) => (
-                <article className={styles.mobilePeriodCard} key={stat.label}>
-                  <span>{stat.label}</span>
-                  <strong>{stat.value}</strong>
-                  <small>{stat.note}</small>
-                </article>
-              ))}
-            </div>
-          </section>
+          <div className={styles.pageHeader}><div><h1>Issues &amp; corrective actions</h1><p>Track problems from report to verified fix.</p></div><div className={styles.headerActions}><button className={styles.exportButton} type="button" onClick={() => void download_file("/api/exports/issues?format=csv", token, "issues.csv")}><Icon name="export" size={18} />Export</button><button className={styles.reportButton} type="button" onClick={() => set_report_open(true)}><Icon name="plus" size={18} />Report issue</button></div></div>
+          <div className={styles.summaryGrid}>{statusSummary.map((item) => <article className={styles.summaryCard} key={item.label}><span className={`${styles.statusSummary} ${styles[`summary${item.tone[0].toUpperCase()}${item.tone.slice(1)}`]}`}><i />{item.label}</span><strong>{fmt_count(item.value)}</strong></article>)}</div>
 
           <div className={styles.mobileFilterChips}>
-            <button className={`${styles.mobileFilterChip} ${activeFilter === "active" ? styles.mobileFilterChipActive : ""}`} type="button" onClick={() => setActiveFilter("active")}>Active · 7</button>
-            <button className={`${styles.mobileFilterChip} ${activeFilter === "overdue" ? styles.mobileFilterChipActive : ""}`} type="button" onClick={() => setActiveFilter("overdue")}>Overdue · 2</button>
-            <button className={`${styles.mobileFilterChip} ${activeFilter === "unassigned" ? styles.mobileFilterChipActive : ""}`} type="button" onClick={() => setActiveFilter("unassigned")}>Unassigned · 2</button>
-            <button className={`${styles.mobileFilterChip} ${activeFilter === "closed" ? styles.mobileFilterChipActive : ""}`} type="button" onClick={() => setActiveFilter("closed")}>Closed</button>
+            <button className={`${styles.mobileFilterChip} ${activeFilter === "active" ? styles.mobileFilterChipActive : ""}`} type="button" onClick={() => setActiveFilter("active")}>Active · {fmt_count(active_total)}</button>
+            <button className={`${styles.mobileFilterChip} ${activeFilter === "overdue" ? styles.mobileFilterChipActive : ""}`} type="button" onClick={() => setActiveFilter("overdue")}>Overdue · {fmt_count(counts.overdue ?? 0)}</button>
+            <button className={`${styles.mobileFilterChip} ${activeFilter === "unassigned" ? styles.mobileFilterChipActive : ""}`} type="button" onClick={() => setActiveFilter("unassigned")}>Unassigned · {fmt_count(counts.unassigned ?? 0)}</button>
+            <button className={`${styles.mobileFilterChip} ${activeFilter === "closed" ? styles.mobileFilterChipActive : ""}`} type="button" onClick={() => setActiveFilter("closed")}>Closed · {fmt_count(counts.resolved ?? 0)}</button>
           </div>
 
           <div className={styles.filtersRow}>
             <div className={styles.filterChips}>
-              <button className={`${styles.filterChip} ${activeFilter === "active" ? styles.filterChipActive : ""}`} type="button" onClick={() => setActiveFilter("active")}>Active · 7</button>
-              <button className={`${styles.filterChip} ${activeFilter === "overdue" ? styles.filterChipActive : ""}`} type="button" onClick={() => setActiveFilter("overdue")}>Overdue · 2</button>
-              <button className={`${styles.filterChip} ${activeFilter === "assigned" ? styles.filterChipActive : ""}`} type="button" onClick={() => setActiveFilter("assigned")}>Assigned to me · 3</button>
-              <button className={`${styles.filterChip} ${activeFilter === "closed" ? styles.filterChipActive : ""}`} type="button" onClick={() => setActiveFilter("closed")}>Closed</button>
+              <button className={`${styles.filterChip} ${activeFilter === "active" ? styles.filterChipActive : ""}`} type="button" onClick={() => setActiveFilter("active")}>Active · {fmt_count(active_total)}</button>
+              <button className={`${styles.filterChip} ${activeFilter === "overdue" ? styles.filterChipActive : ""}`} type="button" onClick={() => setActiveFilter("overdue")}>Overdue · {fmt_count(counts.overdue ?? 0)}</button>
+              <button className={`${styles.filterChip} ${activeFilter === "closed" ? styles.filterChipActive : ""}`} type="button" onClick={() => setActiveFilter("closed")}>Closed · {fmt_count(counts.resolved ?? 0)}</button>
             </div>
             <span className={styles.filterSpacer} />
             {renderSelect("site", siteFilter, siteOptions, setSiteFilter)}
@@ -199,7 +186,7 @@ export function IssuesList({ role = "admin" }: { role?: IssueRole }) {
           </div>
 
           <section className={styles.issueTable}>
-            <div className={`${styles.issueTableRow} ${styles.issueTableHeader}`}>
+            {visibleIssues.length > 0 ? <div className={`${styles.issueTableRow} ${styles.issueTableHeader}`}>
               <span className={styles.idCell}>ID</span>
               <span className={styles.issueCell}>Issue</span>
               <span className={styles.priorityCell}>Priority</span>
@@ -207,26 +194,26 @@ export function IssuesList({ role = "admin" }: { role?: IssueRole }) {
               <span className={styles.dueCell}>Due</span>
               <span className={styles.statusCell}>Status</span>
               <span className={styles.ageCell}>Age</span>
-            </div>
+            </div> : null}
             {visibleIssues.map((issue) => (
-              <Link className={styles.issueTableRow} href={routes.issue(issue.id)} key={issue.id}>
-                <span className={styles.idCell}>{issue.id}</span>
+              <Link prefetch={false} className={styles.issueTableRow} href={routes.issue(issue.id)} key={issue.id}>
+                <span className={styles.idCell}>{short_ref("IS", issue.id)}</span>
                 <span className={styles.issueCell}><span className={styles.issueCopy}><strong>{issue.title}</strong><small>{issue.location}</small></span></span>
                 <span className={styles.priorityCell}><Badge tone={`priority-${issue.priority.toLowerCase()}`}>{issue.priority}</Badge></span>
-                <span className={styles.assigneeCell}>{issue.assignee === "Unassigned" ? <span className={styles.unassigned}>{issue.assignee}</span> : <span className={styles.assignee}><span className={styles.avatar}>{issue.initials}</span>{issue.assignee}</span>}</span>
-                <span className={`${styles.dueCell} ${issue.due.startsWith("Overdue") ? styles.overdue : ""}`}>{issue.due}</span>
+                <span className={styles.assigneeCell}>{issue.assignee === "Unassigned" ? <span className={styles.unassigned}>{issue.assignee}</span> : <span className={styles.assignee}>{issue.assignee}</span>}</span>
+                <span className={styles.dueCell}>{issue.due.startsWith("Overdue") ? <><span className={styles.overdue}>Overdue</span><small>{issue.due.replace("Overdue · ", "")}</small></> : issue.due}</span>
                 <span className={styles.statusCell}><Badge tone={`status-${statusTone(issue.status)}`}>{issue.status}</Badge></span>
                 <span className={styles.ageCell}>{issue.age}</span>
               </Link>
             ))}
-            {visibleIssues.length === 0 ? <div className={styles.emptyState}>No issues match these filters.</div> : null}
+            {visibleIssues.length === 0 ? <EmptyBasket title={paging.total === 0 && !search && siteFilter === "All sites" && priorityFilter === "All priorities" && activeFilter === "active" ? "No issues yet" : "No issues match"} copy={paging.total === 0 && !search && siteFilter === "All sites" && priorityFilter === "All priorities" && activeFilter === "active" ? "Issues raised on site will appear here." : "Try different filters."} /> : null}
           </section>
 
           <div className={styles.mobileIssueList}>
             {visibleIssues.map((issue) => (
-              <Link className={styles.mobileIssueCard} href={routes.issue(issue.id)} key={`mobile-${issue.id}`}>
+              <Link prefetch={false} className={styles.mobileIssueCard} href={routes.issue(issue.id)} key={`mobile-${issue.id}`}>
                 <div className={styles.mobileIssueMeta}>
-                  <span className={styles.mobileIssueId}>{issue.id}</span>
+                  <span className={styles.mobileIssueId}>{short_ref("IS", issue.id)}</span>
                   <Badge tone={`priority-${issue.priority.toLowerCase()}`}>{issue.priority}</Badge>
                   <Badge tone={`status-${statusTone(issue.status)}`}>{issue.status}</Badge>
                 </div>
@@ -238,17 +225,19 @@ export function IssuesList({ role = "admin" }: { role?: IssueRole }) {
                   {issue.assignee === "Unassigned" ? (
                     <span className={styles.mobileUnassigned}><Icon name="unassigned" size={16} />Unassigned</span>
                   ) : (
-                    <span className={styles.mobileAssignee}><span className={styles.avatar}>{issue.initials}</span>{issue.shortName ?? issue.assignee}</span>
+                    <span className={styles.mobileAssignee}>{issue.shortName ?? issue.assignee}</span>
                   )}
                   <span className={`${styles.mobileDue} ${issue.mobileDue.startsWith("Overdue") ? styles.overdue : ""}`}>{issue.mobileDue}</span>
                 </div>
               </Link>
             ))}
-            {visibleIssues.length === 0 ? <div className={styles.emptyState}>No issues match these filters.</div> : null}
+            {visibleIssues.length === 0 ? <EmptyBasket title={paging.total === 0 && !search && siteFilter === "All sites" && priorityFilter === "All priorities" && activeFilter === "active" ? "No issues yet" : "No issues match"} copy={paging.total === 0 && !search && siteFilter === "All sites" && priorityFilter === "All priorities" && activeFilter === "active" ? "Issues raised on site will appear here." : "Try different filters."} /> : null}
           </div>
+          <Pagination state={paging} noun="issues" />
         </>}
       </div>
     </section>
     <MobileFooter role={role} />
+    {report_open ? <ReportIssueModal on_close={() => set_report_open(false)} on_created={(issue_id) => router.push(routes.issue(issue_id))} /> : null}
   </main>;
 }

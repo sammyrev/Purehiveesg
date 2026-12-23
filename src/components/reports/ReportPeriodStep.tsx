@@ -1,11 +1,13 @@
 /* eslint-disable @next/next/no-img-element -- The app shell uses local Figma-exported SVG assets. */
 "use client";
 
-import { useState, type ReactNode } from "react";
-import { useRouter } from "next/navigation";
+import { NotificationBell } from "@/components/NotificationBell";
+import { GlobalSearch } from "@/components/GlobalSearch";
+import { Suspense, type ReactNode, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { AdminSidebar } from "@/components/AdminSidebar";
 import DemoSkeleton from "@/components/DemoSkeleton";
-import { useDemoLoading } from "@/lib/use-demo-loading";
+import { period_presets, show_date } from "./reportParams";
 import shell from "@/app/admin/dashboard/page.module.css";
 import { reportsRoot, type ReportRole } from "./reportRoutes";
 import styles from "./ReportGenerator.module.css";
@@ -36,26 +38,22 @@ function Icon({ name, size = 18 }: { name: IconName; size?: number }) {
 }
 
 const periodOptions: PeriodKey[] = ["This week", "Last month", "This month", "Last quarter", "Custom"];
-const presetDates: Partial<Record<PeriodKey, [string, string]>> = {
-  "This week": ["1 Dec 2025", "7 Dec 2025"],
-  "Last month": ["1 Nov 2025", "30 Nov 2025"],
-  "This month": ["1 Dec 2025", "31 Dec 2025"],
-  "Last quarter": ["1 Oct 2025", "31 Dec 2025"],
-};
+const presetDates = (): Partial<Record<PeriodKey, [string, string]>> => period_presets(new Date());
 
 function SummaryRow({ label, value, complete }: { label: string; value: string; complete?: boolean }) {
   return <div className={styles.summaryRow}><span className={`${styles.summaryMark} ${complete ? styles.summaryMarkComplete : ""}`}>{complete ? <Icon name="check" size={12} /> : null}</span><span className={styles.summaryCopy}><small>{label}</small><strong className={!complete ? styles.summaryMuted : ""}>{value}</strong></span></div>;
 }
 
-export function ReportPeriodStep({ role = "admin" }: { role?: ReportRole }) {
+function ReportPeriodStepInner({ role = "admin" }: { role?: ReportRole }) {
   const reportsPath = reportsRoot(role);
-  const loading = useDemoLoading();
+  const loading = false;
   const router = useRouter();
-  const [selectedSite] = useState(() => typeof window === "undefined" ? "Canary Wharf Tower" : new URLSearchParams(window.location.search).get("site") ?? "Canary Wharf Tower");
-  const [selectedContract] = useState(() => typeof window === "undefined" ? "Office cleaning 2025–27" : new URLSearchParams(window.location.search).get("contract") ?? "Office cleaning 2025–27");
+  const search_params = useSearchParams();
+  const selectedSite = search_params.get("site") ?? "All sites on a contract";
+  const selectedContract = search_params.get("contract") ?? "";
   const [selectedPeriod, setSelectedPeriod] = useState<PeriodKey>("Last month");
-  const [from, setFrom] = useState("1 Nov 2025");
-  const [to, setTo] = useState("30 Nov 2025");
+  const [from, setFrom] = useState(() => presetDates()["Last month"]?.[0] ?? show_date(new Date()));
+  const [to, setTo] = useState(() => presetDates()["Last month"]?.[1] ?? show_date(new Date()));
   const [notice, setNotice] = useState("");
   const periodLabel = (() => {
     const fromParts = from.split(" ");
@@ -66,7 +64,7 @@ export function ReportPeriodStep({ role = "admin" }: { role?: ReportRole }) {
 
   const choosePeriod = (period: PeriodKey) => {
     setSelectedPeriod(period);
-    const dates = presetDates[period];
+    const dates = presetDates()[period];
     if (dates) {
       setFrom(dates[0]);
       setTo(dates[1]);
@@ -81,7 +79,7 @@ export function ReportPeriodStep({ role = "admin" }: { role?: ReportRole }) {
   return <main className={shell.page}>
     <AdminSidebar role={role} />
     <section className={shell.main}>
-      <header className={shell.topbar}><p className={shell.breadcrumb}>Reports / Generate report</p><label className={shell.search}><img src="/assets/dashboard/topbar-search.svg" alt="" /><input placeholder="Search sites, evidence, issues…" aria-label="Search sites, evidence, issues" /></label><button className={shell.notification} type="button" aria-label="Notifications"><img src="/assets/dashboard/topbar-bell.svg" alt="" /></button></header>
+      <header className={shell.topbar}><p className={shell.breadcrumb}>Reports / Generate report</p><GlobalSearch className={shell.search} icon="/assets/dashboard/topbar-search.svg" /><NotificationBell /></header>
       <div className={styles.content}>
         {loading ? <DemoSkeleton variant="reportSelectPeriod" /> : <>
           <header className={styles.mobileReportHeader}><button type="button" aria-label="Back to contract selection" onClick={() => router.push(`${reportsPath}/new/contract?site=${encodeURIComponent(selectedSite)}`)}><Icon name="chevron-left" size={18} /></button><h1>Generate report</h1><span aria-hidden="true" /></header>
@@ -97,7 +95,7 @@ export function ReportPeriodStep({ role = "admin" }: { role?: ReportRole }) {
             <div className={styles.stepIntro}><h1><span className={styles.desktopCopy}>Choose the reporting period</span><span className={styles.mobileCopy}>Which period?</span></h1><p><span className={styles.desktopCopy}>Defaults to the contract&apos;s reporting frequency (monthly).</span><span className={styles.mobileCopy}>Defaults to monthly for this contract.</span></p></div>
             <div className={styles.periodChips} role="group" aria-label="Reporting period presets">{periodOptions.map((period) => <button className={`${styles.periodChip} ${selectedPeriod === period ? styles.periodChipActive : ""} ${period === "Custom" ? styles.customPeriodChip : ""}`} key={period} type="button" aria-pressed={selectedPeriod === period} onClick={() => choosePeriod(period)}><span className={styles.desktopCopy}>{period}</span><span className={styles.mobileCopy}>{period === "Last quarter" ? "Quarter" : period}</span></button>)}</div>
             <div className={styles.dateRow}><div className={styles.dateField}><label htmlFor="report-from">From</label><input id="report-from" value={from} onChange={(event) => { setFrom(event.target.value); setSelectedPeriod("Custom"); setNotice(""); }} /></div><div className={styles.dateField}><label htmlFor="report-to">To</label><input id="report-to" value={to} onChange={(event) => { setTo(event.target.value); setSelectedPeriod("Custom"); setNotice(""); }} /></div></div>
-            <div className={styles.periodAlert}><img src="/assets/dashboard/drawer-shield.svg" alt="" width="20" height="20" /><div className={styles.periodAlertCopy}><strong><span className={styles.desktopCopy}>November: 96% of required evidence is verified</span><span className={styles.mobileCopy}>96% verified in November</span></strong><p><span className={styles.desktopCopy}>2 gaps have explanations and will be shown in the report as “Not required — site closed”.</span><span className={styles.mobileCopy}>2 gaps have explanations and will be shown.</span></p></div></div>
+            <div className={styles.periodAlert}><img src="/assets/dashboard/drawer-shield.svg" alt="" width="20" height="20" /><div className={styles.periodAlertCopy}><strong>Only verified records are counted</strong><p>Gaps with an explanation or exemption are shown in the report with your reason.</p></div></div>
             <div className={styles.mobileSelectedContext}><Icon name="file" size={13} />Canary Wharf · {selectedContract}</div>
             <div className={styles.contractActions}><button className={styles.backButton} type="button" onClick={() => router.push(`${reportsPath}/new/contract?site=${encodeURIComponent(selectedSite)}`)}>Back</button><button className={styles.continueButton} type="button" onClick={continueToNextStep}>Continue</button></div>
             {notice ? <p className={styles.notice} role="status">{notice}</p> : null}
@@ -109,4 +107,9 @@ export function ReportPeriodStep({ role = "admin" }: { role?: ReportRole }) {
       </div>
     </section>
   </main>;
+}
+
+/** Reads the report options from the address, which needs a Suspense boundary so the server and browser render the same first paint. */
+export function ReportPeriodStep({ role = "admin" }: { role?: ReportRole }) {
+  return <Suspense fallback={null}><ReportPeriodStepInner role={role} /></Suspense>;
 }

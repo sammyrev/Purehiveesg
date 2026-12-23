@@ -1,13 +1,22 @@
 /* eslint-disable @next/next/no-img-element -- local dashboard assets are used for evidence thumbnails and icons. */
 "use client";
 
+import { NotificationBell } from "@/components/NotificationBell";
+import { GlobalSearch } from "@/components/GlobalSearch";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { AdminSidebar } from "@/components/AdminSidebar";
 import DemoSkeleton from "@/components/DemoSkeleton";
 import { MobileFooter } from "@/components/MobileFooter";
-import { useDemoLoading } from "@/lib/use-demo-loading";
+import { FileImg } from "@/components/FilePhoto";
+import { ApiError } from "@/lib/api";
+import { when_label, type ApiRecord } from "@/lib/work_types";
+import { useAction, useResource } from "@/store/useResource";
 import styles from "./page.module.css";
+import { EmptyBasket } from "@/components/EmptyBasket";
+import { Pagination } from "@/components/Pagination";
+import { usePagination } from "@/lib/use_pagination";
+import { fmt_count } from "@/lib/format";
 
 type IconName = "check" | "chevron-down" | "chevron-left" | "more";
 
@@ -22,7 +31,7 @@ function Icon({ name, size = 16 }: { name: IconName; size?: number }) {
   return <svg aria-hidden="true" className={styles.icon} width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">{iconPaths[name]}</svg>;
 }
 
-type QueueSite = "Canary Wharf" | "One Riverside" | "Kingsway" | "Elm Court";
+type QueueSite = string;
 
 type QueueRow = {
   id: string;
@@ -36,38 +45,36 @@ type QueueRow = {
   initials: string;
   time: string;
   age: number;
-  photoSrc: string;
+  photo_url: string | null;
+  revision: number;
 };
 
-// `age` is the list position used by "Oldest first" (matches the Figma order).
-const queue: QueueRow[] = [
-  { id: "ev-20481", title: "Washroom inspection — L2", site: "Canary Wharf Tower", siteKey: "Canary Wharf", detail: "4 photos · 7/8", mobileDetail: "4 photos · 7/8", mapped: "Daily washroom inspection", person: "Joseph Bello", initials: "JB", time: "Today 08:42", age: 1, photoSrc: "/assets/dashboard/review-washroom.png" },
-  { id: "ev-20482", title: "Spill cleared — lobby", site: "One Riverside", siteKey: "One Riverside", detail: "2 photos", mobileDetail: "2 photos", mapped: "Reactive cleaning", person: "Grace Kowalski", initials: "GK", time: "Today 07:15", age: 2, photoSrc: "/assets/dashboard/review-lobby.png" },
-  { id: "ev-20483", title: "Kitchen deep clean — L6", site: "Canary Wharf Tower", siteKey: "Canary Wharf", detail: "6 photos", mobileDetail: "6 photos", mapped: "Not mapped", person: "Grace Kowalski", initials: "GK", time: "Fri 16:20", age: 3, photoSrc: "/assets/dashboard/review-lobby.png" },
-  { id: "ev-20484", title: "Bins emptied — Block C", site: "Elm Court Housing", siteKey: "Elm Court", detail: "2 photos", mobileDetail: "2 photos", mapped: "Daily waste removal", person: "Marcus Reid", initials: "MR", time: "Fri 15:02", age: 4, photoSrc: "/assets/dashboard/review-waste-station.png" },
-  { id: "ev-20485", title: "Glass partitions polished", site: "Kingsway Offices", siteKey: "Kingsway", detail: "3 photos", mobileDetail: "3 photos", mapped: "Not mapped", person: "Grace Kowalski", initials: "GK", time: "Thu 11:30", age: 5, photoSrc: "/assets/dashboard/review-lobby.png" },
-];
+/** The queue row for a server record. */
+const to_row = (record: ApiRecord): QueueRow => {
+  const photos = record.photo_count ?? 0;
+  const detail = `${photos} photo${photos === 1 ? "" : "s"}`;
+  const person = record.submitter_name ?? "Operative";
+  return {
+    id: record.record_id, title: record.activity_name ?? "Inspection", site: record.site_name ?? "", siteKey: record.site_name ?? "", detail, mobileDetail: detail,
+    mapped: record.mapped ? record.contract_reference ?? "Mapped" : "Not mapped", person, initials: person.split(" ").map((part) => part[0]).join("").slice(0, 2).toUpperCase(),
+    time: when_label(record.submitted_at), age: new Date(record.submitted_at ?? 0).getTime(), photo_url: record.first_file_url, revision: record.current_revision,
+  };
+};
 
-const siteFilters: Array<{ key: "all" | QueueSite; label: string; mobileLabel: string; total: number }> = [
-  { key: "all", label: "All my sites", mobileLabel: "All", total: 18 },
-  { key: "Canary Wharf", label: "Canary Wharf", mobileLabel: "Canary Wharf", total: 8 },
-  { key: "One Riverside", label: "One Riverside", mobileLabel: "One Riverside", total: 5 },
-  { key: "Kingsway", label: "Kingsway", mobileLabel: "Kingsway", total: 3 },
-  { key: "Elm Court", label: "Elm Court", mobileLabel: "Elm Court", total: 2 },
-];
-
-const NOT_MAPPED_TOTAL = 3;
 const sortOptions = ["Oldest first", "Newest first"] as const;
 type SortOption = (typeof sortOptions)[number];
 
 export default function SupervisorVerifyEvidencePage() {
-  const loading = useDemoLoading();
+  const act = useAction();
+  const queue_res = useResource<{ records: ApiRecord[] }>("evidence:queue", "/api/evidence?state=pending&page_size=100");
+  const loading = queue_res.loading && !queue_res.data;
+  const queue = useMemo(() => (queue_res.data?.records ?? []).map(to_row), [queue_res.data]);
   const [siteFilter, setSiteFilter] = useState<"all" | QueueSite>("all");
   const [notMappedOnly, setNotMappedOnly] = useState(false);
   const [sort, setSort] = useState<SortOption>("Oldest first");
   const [sortOpen, setSortOpen] = useState(false);
   const [selected, setSelected] = useState<string[]>([]);
-  const [handled, setHandled] = useState<string[]>([]);
+  const [problem, setProblem] = useState<string | null>(null);
   const sortRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -90,22 +97,35 @@ export default function SupervisorVerifyEvidencePage() {
     };
   }, [sortOpen]);
 
-  const remaining = useMemo(() => queue.filter((row) => !handled.includes(row.id)), [handled]);
-  const waitingTotal = 18 - handled.length;
+  const waitingTotal = queue.length;
+  const site_names = useMemo(() => [...new Set(queue.map((row) => row.siteKey))], [queue]);
+  const siteFilters = [{ key: "all", label: "All my sites", mobileLabel: "All" }, ...site_names.map((name) => ({ key: name, label: name, mobileLabel: name }))];
+  const matches = (row: QueueRow, key: string) => key === "all" || row.siteKey === key;
+  const countFor = (key: string) => queue.filter((row) => matches(row, key)).length;
+  const notMappedCount = queue.filter((row) => row.mapped === "Not mapped").length;
 
   const rows = useMemo(() => {
-    const filtered = remaining.filter((row) => (siteFilter === "all" || row.siteKey === siteFilter) && (!notMappedOnly || row.mapped === "Not mapped"));
+    const filtered = queue.filter((row) => matches(row, siteFilter) && (!notMappedOnly || row.mapped === "Not mapped"));
     return [...filtered].sort((a, b) => (sort === "Oldest first" ? a.age - b.age : b.age - a.age));
-  }, [remaining, siteFilter, notMappedOnly, sort]);
+  }, [queue, siteFilter, notMappedOnly, sort]);
 
-  const countFor = (key: "all" | QueueSite, total: number) => total - handled.filter((id) => key === "all" || queue.find((row) => row.id === id)?.siteKey === key).length;
-  const notMappedCount = NOT_MAPPED_TOTAL - handled.filter((id) => queue.find((row) => row.id === id)?.mapped === "Not mapped").length;
+  const paging = usePagination(rows, `${siteFilter}|${notMappedOnly}|${sort}`);
+  const visibleSelected = paging.rows.filter((row) => selected.includes(row.id)).map((row) => row.id);
 
-  const visibleSelected = rows.filter((row) => selected.includes(row.id)).map((row) => row.id);
-
-  const resolve = (ids: string[]) => {
-    setHandled((current) => [...current, ...ids.filter((id) => !current.includes(id))]);
-    setSelected((current) => current.filter((id) => !ids.includes(id)));
+  /** Approves each chosen record in turn using the revision on screen; the server's refusal (stale, blocked, own work) is shown. Rejecting needs a reason, so it opens the record. */
+  const approve = async (ids: string[]) => {
+    setProblem(null);
+    for (const id of ids) {
+      const row = queue.find((item) => item.id === id);
+      if (!row) continue;
+      try {
+        await act({ method: "POST", path: `/api/evidence/${id}/review`, body: { revision_number: row.revision, decision: "approve", reason: null }, invalidate: ["evidence", "dashboard"] });
+        setSelected((current) => current.filter((item) => item !== id));
+      } catch (error) {
+        setProblem(`${row.title}: ${error instanceof ApiError ? error.message : "could not be approved."}`);
+        return;
+      }
+    }
   };
   const toggle = (id: string) => setSelected((current) => (current.includes(id) ? current.filter((item) => item !== id) : [...current, id]));
 
@@ -113,7 +133,7 @@ export default function SupervisorVerifyEvidencePage() {
     <AdminSidebar role="supervisor" />
 
     <section className={styles.main}>
-      <header className={styles.topbar}><p className={styles.breadcrumb}>Verify evidence</p><label className={styles.globalSearch}><img src="/assets/site-detail/search.svg" alt="" /><input placeholder="Search sites, evidence, issues…" aria-label="Search sites, evidence, issues" /></label><button className={styles.notification} type="button" aria-label="Notifications"><img src="/assets/site-detail/bell.svg" alt="" /></button></header>
+      <header className={styles.topbar}><p className={styles.breadcrumb}>Verify evidence</p><GlobalSearch className={styles.globalSearch} icon="/assets/site-detail/search.svg" /><NotificationBell /></header>
 
       <div className={styles.content}>
         {loading ? <DemoSkeleton variant="evidence" /> : <>
@@ -129,27 +149,26 @@ export default function SupervisorVerifyEvidencePage() {
 
           <div className={styles.filterRow}>
             <div className={styles.siteChips}>
-              {siteFilters.map((filter) => <button className={`${styles.chip} ${siteFilter === filter.key ? styles.chipActive : ""}`} key={filter.key} type="button" aria-pressed={siteFilter === filter.key} onClick={() => setSiteFilter(filter.key)}><span className={styles.desktopOnly}>{filter.label}</span><span className={styles.mobileOnly}>{filter.mobileLabel}</span> · {countFor(filter.key, filter.total)}</button>)}
-              <button className={`${styles.chip} ${styles.mobileOnly} ${notMappedOnly ? styles.chipActive : ""}`} type="button" aria-pressed={notMappedOnly} onClick={() => setNotMappedOnly((on) => !on)}>Not mapped · {notMappedCount}</button>
+              {siteFilters.map((filter) => <button className={`${styles.chip} ${siteFilter === filter.key ? styles.chipActive : ""}`} key={filter.key} type="button" aria-pressed={siteFilter === filter.key} onClick={() => setSiteFilter(filter.key)}><span className={styles.desktopOnly}>{filter.label}</span><span className={styles.mobileOnly}>{filter.mobileLabel}</span> · {countFor(filter.key)}</button>)}
+              <button className={`${styles.chip} ${styles.mobileOnly} ${notMappedOnly ? styles.chipActive : ""}`} type="button" aria-pressed={notMappedOnly} onClick={() => setNotMappedOnly((on) => !on)}>Not mapped · {fmt_count(notMappedCount)}</button>
             </div>
-            <button className={`${styles.chip} ${styles.notMappedChip} ${notMappedOnly ? styles.chipActive : ""}`} type="button" aria-pressed={notMappedOnly} onClick={() => setNotMappedOnly((on) => !on)}>Not mapped · {notMappedCount}</button>
+            <button className={`${styles.chip} ${styles.notMappedChip} ${notMappedOnly ? styles.chipActive : ""}`} type="button" aria-pressed={notMappedOnly} onClick={() => setNotMappedOnly((on) => !on)}>Not mapped · {fmt_count(notMappedCount)}</button>
           </div>
 
           {visibleSelected.length > 0 ? <div className={styles.bulkBar} role="region" aria-label="Bulk actions">
-            <label className={styles.bulkSelect}><input className={styles.checkbox} type="checkbox" checked onChange={() => setSelected([])} aria-label="Clear selection" /><span>{visibleSelected.length} selected</span></label>
+            <label className={styles.bulkSelect}><input className={styles.checkbox} type="checkbox" checked onChange={() => setSelected([])} aria-label="Clear selection" /><span>{fmt_count(visibleSelected.length)} selected</span></label>
             <div className={styles.bulkActions}>
-              <button className={styles.bulkReject} type="button" onClick={() => resolve(visibleSelected)}>Reject</button>
-              <button className={styles.bulkApprove} type="button" onClick={() => resolve(visibleSelected)}><Icon name="check" size={14} />Approve {visibleSelected.length}</button>
+              <button className={styles.bulkApprove} type="button" onClick={() => void approve(visibleSelected)}><Icon name="check" size={14} />Approve {fmt_count(visibleSelected.length)}</button>
             </div>
           </div> : null}
 
           <section className={styles.list} aria-label="Evidence awaiting verification">
-            {rows.map((row) => {
+            {paging.rows.map((row) => {
               const isSelected = selected.includes(row.id);
               return <article className={`${styles.row} ${isSelected ? styles.rowSelected : ""}`} key={row.id}>
                 <input className={`${styles.checkbox} ${styles.rowCheckbox}`} type="checkbox" checked={isSelected} onChange={() => toggle(row.id)} aria-label={`Select ${row.title}`} />
                 <Link className={styles.record} href={`/supervisor/evidence/${row.id}`}>
-                  <span className={styles.photo}><img src={row.photoSrc} alt={`${row.title} evidence`} /></span>
+                  <span className={styles.photo}><FileImg src={row.photo_url} alt={`${row.title} evidence`} /></span>
                   <span className={styles.recordCopy}>
                     <strong>{row.title}</strong>
                     <small className={styles.desktopOnly}>{row.site} · {row.detail}</small>
@@ -161,13 +180,15 @@ export default function SupervisorVerifyEvidencePage() {
                 <span className={styles.person}><span className={styles.avatar}>{row.initials}</span>{row.person}</span>
                 <span className={styles.time}>{row.time}</span>
                 <span className={styles.actions}>
-                  <button className={styles.rejectButton} type="button" onClick={() => resolve([row.id])}>Reject</button>
-                  <button className={styles.approveButton} type="button" onClick={() => resolve([row.id])}><Icon name="check" size={14} />Approve</button>
+                  <Link className={styles.rejectButton} href={`/supervisor/evidence/${row.id}`}>Review</Link>
+                  <button className={styles.approveButton} type="button" onClick={() => void approve([row.id])}><Icon name="check" size={14} />Approve</button>
                 </span>
               </article>;
             })}
-            {rows.length === 0 ? <div className={styles.emptyState}>{remaining.length === 0 ? "All caught up — nothing left to verify." : "No records match this filter."}</div> : null}
+            {problem ? <div className={styles.emptyState} role="alert">{problem}</div> : null}
+            {rows.length === 0 ? <EmptyBasket title={queue.length === 0 ? "All caught up" : "No records match"} copy={queue.length === 0 ? "Nothing is waiting for you to verify." : "Try a different filter."} /> : null}
           </section>
+          {rows.length > 0 ? <Pagination state={paging} noun="records" /> : null}
         </>}
       </div>
     </section>

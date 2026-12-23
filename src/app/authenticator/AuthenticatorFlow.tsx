@@ -178,7 +178,7 @@ function VerifyFlow({ name: name_from_url, role }: { name: string; role: AuthRol
         role === "supervisor"
           ? "/supervisor/dashboard"
           : role === "operator"
-            ? "/operator/dashboard"
+            ? "/operative/dashboard"
             : user.onboarding_step === "complete"
               ? "/admin/dashboard"
               : "/admin/onboarding",
@@ -198,7 +198,7 @@ function VerifyFlow({ name: name_from_url, role }: { name: string; role: AuthRol
     inputRefs.current[0]?.focus();
   };
 
-  const switchAccountPath = role === "supervisor" ? "/supervisor/login" : role === "operator" ? "/operator/login" : "/login";
+  const switchAccountPath = role === "supervisor" ? "/supervisor/login" : role === "operator" ? "/operative/login" : "/login";
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -320,7 +320,7 @@ function VerifyFlow({ name: name_from_url, role }: { name: string; role: AuthRol
 /** Where someone lands once their authenticator is connected: invited people skip company onboarding. */
 function home_path_for(user: AuthUser | null): string {
   if (user?.role === "supervisor") return "/supervisor/dashboard";
-  if (user?.role === "operator") return "/operator/dashboard";
+  if (user?.role === "operator") return "/operative/dashboard";
   return user?.onboarding_step === "complete" ? "/admin/dashboard" : "/admin/onboarding?step=1";
 }
 
@@ -350,7 +350,7 @@ function SetupFlow({ role }: { role: AuthRole }) {
   useEffect(() => {
     if (!is_hydrated) return;
     if (!session_token) {
-      router.replace(role === "supervisor" ? "/supervisor/login" : role === "operator" ? "/operator/login" : "/signup");
+      router.replace(role === "supervisor" ? "/supervisor/login" : role === "operator" ? "/operative/login" : "/signup");
       return;
     }
     if (is_connected) {

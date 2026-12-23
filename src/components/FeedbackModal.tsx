@@ -1,8 +1,10 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import styles from "@/app/admin/dashboard/page.module.css";
+import { ApiError, api_request, new_idempotency_key, upload_private_file } from "@/lib/api";
+import { useAppSelector } from "@/store/hooks";
 
 type IconName = "check" | "chevron-down" | "chevron-left" | "message" | "x";
 
@@ -33,6 +35,8 @@ function sectionForPath(pathname: string) {
   return sections.find(([pattern]) => pattern.test(pathname))?.[1] ?? "Dashboard";
 }
 
+const type_to_category: Record<string, string> = { Broken: "bug", Confusing: "confusing", "Missing feature": "idea", Idea: "idea" };
+
 export function FeedbackModal({ onClose }: { onClose: () => void }) {
   const detected = sectionForPath(usePathname() ?? "");
   const detectedLabel = `${detected} (detected automatically)`;
@@ -41,9 +45,28 @@ export function FeedbackModal({ onClose }: { onClose: () => void }) {
   const [type, setType] = useState("Confusing");
   const [location, setLocation] = useState(detectedLabel);
   const [locationOpen, setLocationOpen] = useState(false);
-  const [message, setMessage] = useState("Not sure if Resolve notifies the operative.");
-  const [attachScreenshot, setAttachScreenshot] = useState(true);
-  const [contactMe, setContactMe] = useState(true);
+  const [message, setMessage] = useState("");
+  const [screenshot, setScreenshot] = useState<File | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
+  const [sent, setSent] = useState(false);
+  const token = useAppSelector((state) => state.auth.token);
+  const picker = useRef<HTMLInputElement>(null);
+
+  /** Sends the feedback; a chosen screenshot is uploaded first and its link goes in the body. */
+  const send = async () => {
+    setBusy(true);
+    setProblem(null);
+    try {
+      const screenshot_url = screenshot ? await upload_private_file(screenshot, "feedback_screenshot", token) : null;
+      await api_request("/api/feedback", { method: "POST", token, headers: { "Idempotency-Key": new_idempotency_key() }, body: { rating, category: type_to_category[type] ?? "other", message: message.trim(), screen: location.split(" (")[0], device: navigator.userAgent.slice(0, 200), screenshot_url } });
+      setSent(true);
+    } catch (error) {
+      setProblem(error instanceof ApiError ? error.message : "We couldn't send that. Please try again.");
+    } finally {
+      setBusy(false);
+    }
+  };
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -64,10 +87,12 @@ export function FeedbackModal({ onClose }: { onClose: () => void }) {
         <fieldset className={styles.feedbackGroup}><legend>What kind of feedback?</legend><div className={styles.feedbackChips}>{["Broken", "Confusing", "Missing feature", "Idea"].map((option) => <button key={option} className={`${styles.feedbackChip} ${type === option ? styles.feedbackChipSelected : ""}`} type="button" onClick={() => setType(option)}>{option}</button>)}</div></fieldset>
         <div className={styles.feedbackField}><label htmlFor="feedback-location">Where were you?</label><div className={styles.feedbackSelectWrap}><button id="feedback-location" className={styles.feedbackSelect} type="button" aria-haspopup="listbox" aria-expanded={locationOpen} onClick={() => setLocationOpen((current) => !current)}><span className={styles.feedbackLocationDesktop}>{location}</span><span className={styles.feedbackLocationMobile}>{location.replace("(detected automatically)", "(detected)")}</span><Icon name="chevron-down" size={18} /></button>{locationOpen ? <div className={styles.feedbackSelectMenu} role="listbox">{locationOptions.map((option) => <button key={option} type="button" role="option" aria-selected={location === option} onClick={() => { setLocation(option); setLocationOpen(false); }}>{option}</button>)}</div> : null}</div></div>
         <div className={styles.feedbackField}><label htmlFor="feedback-message">Tell us more</label><textarea className={styles.feedbackMessageDesktop} id="feedback-message" value={message} placeholder="What happened, and what did you expect?" onChange={(event) => setMessage(event.target.value)} /><textarea className={styles.feedbackMessageMobile} aria-label="Tell us more" value={message} placeholder="What happened?" onChange={(event) => setMessage(event.target.value)} /></div>
-        <label className={styles.feedbackToggleRow}><button className={`${styles.feedbackCheckbox} ${attachScreenshot ? styles.feedbackCheckboxChecked : ""}`} type="button" role="checkbox" aria-checked={attachScreenshot} onClick={() => setAttachScreenshot((current) => !current)}>{attachScreenshot ? <Icon name="check" size={14} /> : null}</button><span>Attach a screenshot</span></label>
-        <label className={`${styles.feedbackToggleRow} ${styles.feedbackContactRow}`}><button className={`${styles.feedbackToggle} ${contactMe ? styles.feedbackToggleOn : ""}`} type="button" role="switch" aria-checked={contactMe} onClick={() => setContactMe((current) => !current)}><span /></button><span>OK to contact me about this</span></label>
+        <input ref={picker} type="file" accept="image/*" hidden onChange={(event) => { setScreenshot(event.target.files?.[0] ?? null); event.target.value = ""; }} />
+        <label className={styles.feedbackToggleRow}><button className={`${styles.feedbackCheckbox} ${screenshot ? styles.feedbackCheckboxChecked : ""}`} type="button" role="checkbox" aria-checked={Boolean(screenshot)} onClick={() => (screenshot ? setScreenshot(null) : picker.current?.click())}>{screenshot ? <Icon name="check" size={14} /> : null}</button><span>{screenshot ? `Attached: ${screenshot.name}` : "Attach a screenshot"}</span></label>
+        {problem ? <p role="alert">{problem}</p> : null}
+        {sent ? <p role="status">Thank you. Your feedback has been sent to the PureHive team.</p> : null}
       </div>
-      <footer className={styles.feedbackFooter}><span /><button className={styles.feedbackCancel} type="button" onClick={onClose}>Cancel</button><button className={styles.feedbackSubmit} type="button" onClick={onClose}><Icon name="message" size={18} />Send feedback</button></footer>
+      <footer className={styles.feedbackFooter}><span /><button className={styles.feedbackCancel} type="button" onClick={onClose}>Cancel</button><button className={styles.feedbackSubmit} type="button" disabled={busy || message.trim().length < 3} onClick={() => (sent ? onClose() : void send())}><Icon name="message" size={18} />{sent ? "Close" : busy ? "Sending…" : "Send feedback"}</button></footer>
     </section>
   </div>;
 }
