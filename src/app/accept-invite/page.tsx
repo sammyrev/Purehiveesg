@@ -9,6 +9,7 @@ import styles from "../signup/page.module.css";
 import invite_styles from "../supervisor/page.module.css";
 import { useInvite } from "./useInvite";
 import { on_submit } from "@/lib/background";
+import InviteSkeleton from "@/components/InviteSkeleton";
 
 const role_copy = {
   admin: { title: "Join as an admin", copy: "You'll help manage the company, sites, contracts, users and reports." },
@@ -41,9 +42,7 @@ export default function AcceptInvitePage() {
           </div>
         ) : !state ? (
           <div className={styles.form} role="status" aria-busy="true">
-            <div className={styles.formHeader}>
-              <h2>Opening your invite…</h2>
-            </div>
+            <InviteSkeleton />
           </div>
         ) : state.status === "ready" ? (
           <form className={styles.form} onSubmit={on_submit(handleSubmit)}>
@@ -72,7 +71,7 @@ export default function AcceptInvitePage() {
 
               <label className={styles.field} htmlFor="invite-email">
                 <span>Work email</span>
-                <input id="invite-email" name="email" type="email" value={state.preview.email} readOnly autoComplete="email" />
+                <input id="invite-email" name="email" type="email" value={state.preview.email} disabled />
               </label>
 
               <label className={styles.field} htmlFor="invite-password">

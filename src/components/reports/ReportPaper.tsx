@@ -266,8 +266,8 @@ export function ReportPaper({ snapshot }: { snapshot: PaperSnapshot }) {
                 <div className={styles.photoGrid}>
                   {group.photos.map((photo, index) => (
                     <figure key={`${photo.record_id}-${index}`}>
-                      {/* eslint-disable-next-line @next/next/no-img-element -- photos come from S3 at their own URLs. */}
                       {photo.file_url ? (
+                        // eslint-disable-next-line @next/next/no-img-element -- photos come from S3 at their own URLs.
                         <img src={photo.file_url} alt={`${group.reference} on ${day_text(photo.work_date)}`} loading="lazy" />
                       ) : (
                         <span className={styles.photoMissing}>Photo not available</span>

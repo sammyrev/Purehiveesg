@@ -4,6 +4,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import styles from "@/app/admin/dashboard/page.module.css";
+import bell_styles from "./NotificationBell.module.css";
 import { when_label } from "@/lib/work_types";
 import { useAppSelector } from "@/store/hooks";
 import { useAction, useResource } from "@/store/useResource";
@@ -18,6 +19,9 @@ type Notice = {
   created_at: string;
 };
 
+/** How often the bell shakes while there are unread notices. */
+const BELL_SHAKE_INTERVAL_MS = 25_000;
+
 /** The bell in the top bar: unread count, the latest notices, and "mark all read". Opening a notice marks it read and goes to what it is about. */
 export function NotificationBell() {
   const router = useRouter();
@@ -30,6 +34,26 @@ export function NotificationBell() {
   );
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
+  const [ringing, setRinging] = useState(false);
+  const unread_count = list.data?.unread_count ?? 0;
+
+  // With unread notices and the list closed, the bell shakes now and then to catch the eye.
+  useEffect(() => {
+    if (unread_count === 0 || open) return;
+    let stop: number | undefined;
+    const ring = () => {
+      setRinging(true);
+      stop = window.setTimeout(() => setRinging(false), 1000);
+    };
+    const first = window.setTimeout(ring, 3000);
+    const every = window.setInterval(ring, BELL_SHAKE_INTERVAL_MS);
+    return () => {
+      window.clearTimeout(first);
+      window.clearInterval(every);
+      window.clearTimeout(stop);
+      setRinging(false);
+    };
+  }, [unread_count, open]);
 
   useEffect(() => {
     if (!open) return;
@@ -58,14 +82,14 @@ export function NotificationBell() {
   return (
     <div ref={root} style={{ position: "relative" }}>
       <button
-        className={styles.notification}
+        className={`${styles.notification} ${bell_styles.hoverable}`}
         type="button"
         aria-label={unread ? `Notifications, ${unread} unread` : "Notifications"}
         aria-haspopup="menu"
         aria-expanded={open}
         onClick={() => setOpen((current) => !current)}
       >
-        <img src="/assets/dashboard/topbar-bell.svg" alt="" />
+        <img className={ringing ? bell_styles.ring : undefined} src="/assets/dashboard/topbar-bell.svg" alt="" />
         {unread ? (
           <span
             aria-hidden="true"

@@ -91,7 +91,13 @@ export class ApiError extends Error {
   /** Field-level validation messages when the status is 422. */
   field_errors: { field: string; message: string }[];
 
-  constructor(message: string, status: number, code: string | null = null, details: unknown = undefined, field_errors: { field: string; message: string }[] = []) {
+  constructor(
+    message: string,
+    status: number,
+    code: string | null = null,
+    details: unknown = undefined,
+    field_errors: { field: string; message: string }[] = [],
+  ) {
     super(message);
     this.name = "ApiError";
     this.status = status;
@@ -114,7 +120,8 @@ type ApiRequestOptions = {
 /** Calls the PureHive API and returns `data`; throws ApiError with a readable message otherwise. A File/Blob body is sent as-is with its own type. */
 export async function api_request<T>(path: string, options: ApiRequestOptions = {}): Promise<T> {
   const { method = "GET", body, token, headers = {} } = options;
-  const workspace_id = options.workspace_id === undefined && typeof window !== "undefined" ? read_stored_workspace_id() : options.workspace_id;
+  const workspace_id =
+    options.workspace_id === undefined && typeof window !== "undefined" ? read_stored_workspace_id() : options.workspace_id;
   const is_file = body instanceof Blob;
   let response: Response;
 
@@ -138,14 +145,21 @@ export async function api_request<T>(path: string, options: ApiRequestOptions = 
 
   if (!response.ok) {
     const body_errors = (payload as { errors?: { field: string; message: string }[] }).errors ?? [];
-    throw new ApiError(payload.message || "Something went wrong. Please try again.", response.status, (payload as { code?: string }).code ?? null, (payload as { details?: unknown }).details, body_errors);
+    throw new ApiError(
+      payload.message || "Something went wrong. Please try again.",
+      response.status,
+      (payload as { code?: string }).code ?? null,
+      (payload as { details?: unknown }).details,
+      body_errors,
+    );
   }
 
   return payload.data as T;
 }
 
 /** A new random key for one user action. Reuse the same key when retrying that action so the server never repeats it. */
-export const new_idempotency_key = (): string => (typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(16).slice(2)}`);
+export const new_idempotency_key = (): string =>
+  typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(16).slice(2)}`;
 
 export type PrivateFilePurpose = "evidence_photo" | "issue_proof" | "contract_document" | "feedback_screenshot";
 
@@ -153,7 +167,12 @@ export type PrivateFilePurpose = "evidence_photo" | "issue_proof" | "contract_do
  * Sends a file to the server, which stores it (images in the public S3 folder, documents privately) and returns the URL to put in the next request body.
  * The browser never talks to the storage bucket directly.
  */
-export async function upload_private_file(file: File, purpose: PrivateFilePurpose, token: string | null, site_id?: string): Promise<string> {
+export async function upload_private_file(
+  file: File,
+  purpose: PrivateFilePurpose,
+  token: string | null,
+  site_id?: string,
+): Promise<string> {
   const query = new URLSearchParams({ purpose, file_name: file.name, ...(site_id ? { site_id } : {}) });
   const data = await api_request<{ file: { file_url: string } }>(`/api/files?${query.toString()}`, { method: "POST", body: file, token });
   return data.file.file_url;
@@ -168,7 +187,10 @@ export async function get_private_file_link(file_id: string, token: string | nul
 /** Downloads a file response (CSV, Excel, PDF) and hands it to the browser as a save-as download. */
 export async function download_file(path: string, token: string | null, fallback_name: string): Promise<void> {
   const workspace_id = read_stored_workspace_id();
-  const response = await fetch(`${apiUrl}${path}`, { headers: { ...(token ? { Authorization: `Bearer ${token}` } : {}), ...(workspace_id ? { "X-Workspace-Id": workspace_id } : {}) }, cache: "no-store" });
+  const response = await fetch(`${apiUrl}${path}`, {
+    headers: { ...(token ? { Authorization: `Bearer ${token}` } : {}), ...(workspace_id ? { "X-Workspace-Id": workspace_id } : {}) },
+    cache: "no-store",
+  });
   if (!response.ok) {
     const payload = (await response.json().catch(() => ({}))) as { message?: string };
     throw new ApiError(payload.message || "The download failed. Please try again.", response.status);
@@ -178,6 +200,9 @@ export async function download_file(path: string, token: string | null, fallback
   const link = document.createElement("a");
   link.href = url;
   link.download = name;
+  document.body.appendChild(link);
   link.click();
-  URL.revokeObjectURL(url);
+  link.remove();
+  // Revoking straight away cancels the download in some browsers, so give it a moment first.
+  window.setTimeout(() => URL.revokeObjectURL(url), 10_000);
 }

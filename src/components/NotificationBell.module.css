@@ -1,0 +1,45 @@
+.ring {
+  transform-origin: 50% 12%;
+  animation: bell-shake 900ms ease-in-out;
+}
+
+/* The bell also shakes whenever the pointer moves onto it. */
+.hoverable:hover img {
+  transform-origin: 50% 12%;
+  animation: bell-shake 900ms ease-in-out;
+}
+
+@keyframes bell-shake {
+  0%,
+  100% {
+    transform: rotate(0);
+  }
+  10% {
+    transform: rotate(16deg);
+  }
+  22% {
+    transform: rotate(-14deg);
+  }
+  34% {
+    transform: rotate(11deg);
+  }
+  46% {
+    transform: rotate(-8deg);
+  }
+  58% {
+    transform: rotate(5deg);
+  }
+  70% {
+    transform: rotate(-3deg);
+  }
+  82% {
+    transform: rotate(1.5deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ring,
+  .hoverable:hover img {
+    animation: none;
+  }
+}

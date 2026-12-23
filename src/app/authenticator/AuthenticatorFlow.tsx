@@ -7,7 +7,8 @@ import { useEffect, useRef, useState, type ClipboardEvent, type FormEvent, type 
 import { useRouter } from "next/navigation";
 import AuthBrandPanel, { MobileAuthHeader } from "@/components/AuthBrandPanel";
 import { home_path_for } from "@/lib/home_path";
-import { clear_auth_error, confirm_authenticator, login_cancelled, verify_login } from "@/store/auth_slice";
+import { consume_page_reload } from "@/lib/page_reload";
+import { clear_auth_error, confirm_authenticator, log_out, login_cancelled, verify_login } from "@/store/auth_slice";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { load_authenticator_setup } from "@/store/onboarding_slice";
 import styles from "./page.module.css";
@@ -369,8 +370,17 @@ function SetupFlow() {
   const [thumb, setThumb] = useState({ height: 40, top: 0, visible: false });
   const canContinue = downloadedCodes && savedCodes && Boolean(authenticator_setup) && /^\d{6}$/.test(confirm_code);
 
+  // Reloading this page sends the person back to the login page. The setup code is shown once; a reload must not quietly make a new one.
+  const reloaded = useRef<boolean | null>(null);
+
   useEffect(() => {
     if (!is_hydrated) return;
+    reloaded.current ??= consume_page_reload();
+    if (reloaded.current) {
+      if (session_token) run_in_background(dispatch(log_out()));
+      router.replace("/login");
+      return;
+    }
     if (!session_token) {
       router.replace("/login");
       return;

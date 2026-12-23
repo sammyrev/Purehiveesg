@@ -163,6 +163,7 @@ function ReportPreviewInner({ role = "admin" }: { role?: ReportRole }) {
   const [generated, setGenerated] = useState(false);
   const [busy, setBusy] = useState(false);
   const [sending, setSending] = useState(false);
+  const [exporting, setExporting] = useState<"generate" | "download" | null>(null);
   const started = useRef(false);
   const search_params = useSearchParams();
   const selectedSite = search_params.get("site") ?? "";
@@ -189,21 +190,36 @@ function ReportPreviewInner({ role = "admin" }: { role?: ReportRole }) {
       period_start,
       period_end,
       contents,
-      ...(site ? { site_ids: [site.site_id] } : { all_sites: true }),
     };
-    api_request<{ report: { report_id: string } }>("/api/reports", {
-      method: "POST",
-      token,
-      body,
-      headers: { "Idempotency-Key": new_idempotency_key() },
-    })
+    // "All sites" means every site on the contract for an admin, but only the sites a supervisor is assigned to on it.
+    const choose_sites = async (): Promise<{ site_ids: string[] } | { all_sites: true }> => {
+      if (site) return { site_ids: [site.site_id] };
+      if (role === "admin") return { all_sites: true };
+      const detail = await api_request<{ contract: { sites: { site_id: string }[] } }>(`/api/contracts/${contract.contract_id}`, { token });
+      return { site_ids: detail.contract.sites.map((item) => item.site_id) };
+    };
+    choose_sites()
+      .then((scope) =>
+        api_request<{ report: { report_id: string } }>("/api/reports", {
+          method: "POST",
+          token,
+          body: { ...body, ...scope },
+          headers: { "Idempotency-Key": new_idempotency_key() },
+        }),
+      )
       .then((created) => {
         setReportId(created.report.report_id);
         return api_request<{ snapshot: Snapshot }>(`/api/reports/${created.report.report_id}/preview`, { token });
       })
       .then((preview) => setSnapshot(preview.snapshot))
       .catch((error) => setProblem(error instanceof ApiError ? error.message : "We couldn't build the preview."));
-  }, [sites.data, contracts.data, selectedContract, selectedSite, from, to, contents_text, token]);
+  }, [sites.data, contracts.data, selectedContract, selectedSite, from, to, contents_text, token, role]);
+
+  /** Closing the "Report ready" dialog (X, outside click or Done) returns to the reports list. */
+  const close_export_modal = () => {
+    setExportModalOpen(false);
+    router.push(reportsPath);
+  };
 
   const editOptions = () =>
     router.push(
@@ -214,6 +230,7 @@ function ReportPreviewInner({ role = "admin" }: { role?: ReportRole }) {
   const generate_and_download = async () => {
     if (!report_id) return;
     setBusy(true);
+    setExporting(generated ? "download" : "generate");
     setProblem(null);
     try {
       if (!generated) {
@@ -224,12 +241,14 @@ function ReportPreviewInner({ role = "admin" }: { role?: ReportRole }) {
         });
         setGenerated(true);
       }
+      setExporting("download");
       await download_file(`/api/reports/${report_id}/download?format=pdf`, token, "report.pdf");
       setExportModalOpen(true);
     } catch (error) {
       setProblem(error instanceof ApiError ? error.message : "We couldn't generate the report. Your draft is kept; please try again.");
     } finally {
       setBusy(false);
+      setExporting(null);
     }
   };
 
@@ -317,10 +336,17 @@ function ReportPreviewInner({ role = "admin" }: { role?: ReportRole }) {
                     className={`${styles.exportAction} ${styles.exportPrimary}`}
                     type="button"
                     disabled={busy}
+                    aria-busy={exporting !== null}
                     onClick={() => run_in_background(generate_and_download())}
                   >
-                    <Icon name="download" size={20} />
-                    {generated ? "Download PDF" : "Generate & download PDF"}
+                    {exporting !== null ? <span className={styles.buttonSpinner} aria-hidden="true" /> : <Icon name="download" size={20} />}
+                    {exporting === "generate"
+                      ? "Generating report…"
+                      : exporting === "download"
+                        ? "Preparing PDF…"
+                        : generated
+                          ? "Download PDF"
+                          : "Generate & download PDF"}
                   </button>
                 </section>
                 <section className={styles.exportCard}>
@@ -367,7 +393,7 @@ function ReportPreviewInner({ role = "admin" }: { role?: ReportRole }) {
         </div>
       </section>
       {exportModalOpen ? (
-        <div className={styles.modalScrim} role="presentation" onMouseDown={() => setExportModalOpen(false)}>
+        <div className={styles.modalScrim} role="presentation" onMouseDown={close_export_modal}>
           <section
             className={styles.exportModal}
             role="dialog"
@@ -380,12 +406,7 @@ function ReportPreviewInner({ role = "admin" }: { role?: ReportRole }) {
                 <h2 id="report-ready-title">Report ready</h2>
                 <p>Saved to Reports. The report is locked: it keeps showing exactly what was generated.</p>
               </div>
-              <button
-                className={styles.modalClose}
-                type="button"
-                aria-label="Close export dialog"
-                onClick={() => setExportModalOpen(false)}
-              >
+              <button className={styles.modalClose} type="button" aria-label="Close export dialog" onClick={close_export_modal}>
                 <Icon name="x" size={18} />
               </button>
             </header>
@@ -423,7 +444,7 @@ function ReportPreviewInner({ role = "admin" }: { role?: ReportRole }) {
             </div>
             <footer className={styles.modalFooter}>
               <span className={styles.modalFooterSpacer} />{" "}
-              <button className={styles.doneButton} type="button" onClick={() => router.push(reportsPath)}>
+              <button className={styles.doneButton} type="button" onClick={close_export_modal}>
                 Done
               </button>
             </footer>

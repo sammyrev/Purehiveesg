@@ -6,7 +6,7 @@ import { GlobalSearch } from "@/components/GlobalSearch";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
-import { ApiError, download_file } from "@/lib/api";
+import { ApiError } from "@/lib/api";
 import { FileImg } from "@/components/FilePhoto";
 import { useAppSelector } from "@/store/hooks";
 import { useAction, useResource } from "@/store/useResource";
@@ -14,6 +14,7 @@ import type { ApiRecord } from "@/lib/work_types";
 import { AdminSidebar } from "@/components/AdminSidebar";
 import DemoSkeleton from "@/components/DemoSkeleton";
 import { MobileFooter } from "@/components/MobileFooter";
+import { SiteQrCard } from "./SiteQrCard";
 import { SiteTabs } from "./SiteTabs";
 import { useSiteRoutes, type SiteRole } from "./siteRoutes";
 import type { ApiRequirementRow, ApiSiteDetail } from "./siteTypes";
@@ -626,26 +627,7 @@ export function SiteOverview({ role = "admin" }: { role?: SiteRole }) {
                       {team.length > 0 ? <Pagination state={team_paging} noun="people" /> : null}
                     </div>
                   </section>
-                  <section className={`${styles.card} ${styles.qrCard}`}>
-                    <div className={styles.qrCode} aria-hidden="true">
-                      {Array.from({ length: 36 }, (_, index) => (
-                        <i className={index % 3 === 0 || index % 5 === 0 || index % 7 === 0 ? styles.qrDark : styles.qrLight} key={index} />
-                      ))}
-                    </div>
-                    <div>
-                      <h2>Site QR code</h2>
-                      <p>Operatives scan this to open the site and start recording.</p>
-                      <button
-                        className={styles.textLink}
-                        type="button"
-                        disabled={role !== "admin"}
-                        onClick={() => run_in_background(download_file(`/api/sites/${site_id}/qr.pdf`, token, "site-qr.pdf"))}
-                      >
-                        Download PDF
-                        <img src="/assets/site-detail/chevron-right-small.svg" alt="" />
-                      </button>
-                    </div>
-                  </section>
+                  <SiteQrCard site_id={site_id ?? ""} qr_locator={site?.qr_locator ?? null} token={token} can_download={role === "admin"} />
                 </div>
               </div>
             </>

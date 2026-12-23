@@ -7,6 +7,7 @@ import { AdminSidebar } from "@/components/AdminSidebar";
 import { CheckText } from "@/components/CheckText";
 import { MobileFooter } from "@/components/MobileFooter";
 import { time_label, type ApiRecord } from "@/lib/work_types";
+import { FileImg } from "@/components/FilePhoto";
 import { useResource } from "@/store/useResource";
 import shell from "@/app/admin/dashboard/page.module.css";
 import { useSiteRoutes, type SiteRole } from "./siteRoutes";
@@ -92,7 +93,9 @@ const initials_of = (name: string): string =>
     .join("")
     .toUpperCase();
 
-function PhotoThumb() {
+/** The record's first photo; the picture icon only shows when the record has no photo to show. */
+function PhotoThumb({ src }: { src: string | null }) {
+  if (src) return <FileImg className={`${styles.photoThumb} ${styles.photoThumbImage}`} src={src} alt="" />;
   return (
     <span className={styles.photoThumb}>
       <Icon name="image" size={22} />
@@ -186,6 +189,7 @@ function RequirementDetails({ role }: { role: SiteRole }) {
     return {
       day: new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short" }).format(date),
       record_id: record?.record_id ?? "",
+      photo_url: record?.first_file_url ?? null,
       id: record ? `EV-${record.record_id.slice(0, 6).toUpperCase()}` : "",
       detail: record ? `${fmt_count(record.photo_count)} photo${record.photo_count === 1 ? "" : "s"}` : "",
       mobileDetail: record ? `${person} · ${time_label(record.submitted_at)}` : "Nothing recorded",
@@ -275,8 +279,7 @@ function RequirementDetails({ role }: { role: SiteRole }) {
         <div className={styles.calendar} aria-label={`${window_dates.month} coverage calendar`}>
           {calendarDays.map(({ day, status }) => (
             <button
-              className={`${styles.calendarDay} ${styles[`calendar${status[0].toUpperCase()}${status.slice(1)}`] ?? ""} ${selectedDay === day ? styles.calendarSelected : ""}`}
-              style={day === 1 ? { gridColumnStart: window_dates.first_column } : undefined}
+              className={`${styles.calendarDay} ${styles[`calendar${status[0].toUpperCase()}${status.slice(1)}`] ?? ""} ${selectedDay === day ? styles.calendarSelected : ""} ${day === 1 ? styles[`weekdayStart${window_dates.first_column}`] : ""}`}
               type="button"
               key={day}
               aria-label={`${window_dates.month} ${day}, ${status}`}
@@ -319,7 +322,7 @@ function RequirementDetails({ role }: { role: SiteRole }) {
                 {item.id ? (
                   <Link className={styles.evidenceCell} href={routes.evidenceRecord(item.record_id)}>
                     <span className={styles.evidenceInner}>
-                      <PhotoThumb />
+                      <PhotoThumb src={item.photo_url} />
                       <span>
                         <strong>{item.id}</strong>
                         <small>{item.detail}</small>
@@ -351,7 +354,7 @@ function RequirementDetails({ role }: { role: SiteRole }) {
             {paging.rows.map((item) => (
               <article className={styles.mobileEvidenceRow} key={item.day}>
                 <span className={`${styles.mobileEvidenceIcon} ${item.tone === "missing" ? styles.mobileEvidenceMissing : ""}`}>
-                  {item.id ? <PhotoThumb /> : <Icon name="alert" size={24} />}
+                  {item.id ? <PhotoThumb src={item.photo_url} /> : <Icon name="alert" size={24} />}
                 </span>
                 <span className={styles.mobileEvidenceCopy}>
                   <strong>

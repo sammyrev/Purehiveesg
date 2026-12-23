@@ -27,7 +27,9 @@ const read_token = () => new URLSearchParams(window.location.hash.replace(/^#/, 
 export function useInvite(expected_role: InviteRole) {
   const router = useRouter();
   const dispatch = useAppDispatch();
-  const is_submitting = useAppSelector((state) => state.auth.status === "loading");
+  const is_loading = useAppSelector((state) => state.auth.status === "loading");
+  const [is_redirecting, set_redirecting] = useState(false);
+  const is_submitting = is_loading || is_redirecting;
   const invite_token = useSyncExternalStore(subscribe_to_hash, read_token, () => "");
   const [loaded, set_loaded] = useState<PreviewState | null>(null);
   const [form_message, set_form_message] = useState("");
@@ -70,6 +72,7 @@ export function useInvite(expected_role: InviteRole) {
   /** `accepted_terms` is passed by screens that show the checkbox; the others show the terms as a notice. */
   const submit = async (event: FormEvent<HTMLFormElement>, accepted_terms = true) => {
     event.preventDefault();
+    if (is_submitting) return;
     set_form_message("");
     if (!accepted_terms) {
       set_form_message("Please accept the pilot terms and privacy notice to continue.");
@@ -85,6 +88,7 @@ export function useInvite(expected_role: InviteRole) {
     const full_name = form_text(form_data, "name").trim();
     const result = await dispatch(accept_invite({ invite_token, input: { full_name, password, confirmation, accepted_terms: true } }));
     if (accept_invite.fulfilled.match(result)) {
+      set_redirecting(true);
       // Drop the one-time token from the address bar before moving on.
       window.history.replaceState(null, "", window.location.pathname);
       router.push(`/authenticator?mode=setup&name=${encodeURIComponent(full_name.split(" ")[0])}&role=${result.payload.user.role}`);

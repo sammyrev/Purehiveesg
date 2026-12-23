@@ -7,6 +7,7 @@ import { useInvite } from "@/app/accept-invite/useInvite";
 import { role_labels } from "@/lib/team_roles";
 import styles from "../page.module.css";
 import { on_submit } from "@/lib/background";
+import InviteSkeleton from "@/components/InviteSkeleton";
 
 export default function SupervisorInvitePage() {
   const { state, problem, is_submitting, form_message, set_form_message, submit } = useInvite("supervisor");
@@ -31,9 +32,7 @@ export default function SupervisorInvitePage() {
           </div>
         ) : !state ? (
           <div className={styles.form} role="status" aria-busy="true">
-            <div className={styles.formHeader}>
-              <h1>Opening your invite…</h1>
-            </div>
+            <InviteSkeleton />
           </div>
         ) : state.status === "ready" ? (
           <form className={styles.form} onSubmit={on_submit(submit)}>
@@ -62,7 +61,7 @@ export default function SupervisorInvitePage() {
 
               <label className={styles.field} htmlFor="supervisor-email">
                 <span>Work email</span>
-                <input id="supervisor-email" name="email" type="email" value={state.preview.email} readOnly autoComplete="email" />
+                <input id="supervisor-email" name="email" type="email" value={state.preview.email} disabled />
               </label>
 
               <label className={styles.field} htmlFor="supervisor-password">

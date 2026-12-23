@@ -27,6 +27,7 @@ type IconName =
   | "chevron-left"
   | "chevron-right"
   | "clock"
+  | "contract"
   | "dash"
   | "grip"
   | "image"
@@ -43,6 +44,7 @@ const iconPaths: Record<IconName, ReactNode> = {
   "chevron-left": <path d="m15 6-6 6 6 6" />,
   "chevron-right": <path d="m9 6 6 6-6 6" />,
   clock: <path d="M12 7v5l3 2m6-2a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />,
+  contract: <path d="M7 3h7l4 4v14H7V3Zm7 0v5h4M10 12h5m-5 4h5" />,
   dash: <path d="M7 12h10" />,
   grip: (
     <>
@@ -213,13 +215,14 @@ export default function EvidenceMapping({
   const [weekPick, setWeekPick] = useState<string | null>(null);
   const [selectedPick, setSelectedPick] = useState<Target | null>(null);
   const [pickedRecord, setPickedRecord] = useState<string | null>(null);
-  const [siteOpen, setSiteOpen] = useState(false);
+  const [openMenu, setOpenMenu] = useState<"contract" | "site" | null>(null);
   const [dragId, setDragId] = useState<string | null>(null);
   const [dropKey, setDropKey] = useState<string | null>(null);
   const [showUnmapped, setShowUnmapped] = useState(false);
   const [exempting, setExempting] = useState(false);
   const [exemptReason, setExemptReason] = useState("");
   const [message, setMessage] = useState<string | null>(null);
+  const contractRef = useRef<HTMLDivElement>(null);
   const siteRef = useRef<HTMLDivElement>(null);
 
   const contracts = useResource<{ contracts: ContractLite[] }>("contracts:active", contractId ? null : "/api/contracts?status=active");
@@ -314,14 +317,15 @@ export default function EvidenceMapping({
   });
 
   useEffect(() => {
-    if (!siteOpen) return;
+    if (!openMenu) return;
+    const menuRef = openMenu === "contract" ? contractRef : siteRef;
     const handlePointerDown = (event: MouseEvent | TouchEvent) => {
       const target = event.target as Node | null;
-      if (target && siteRef.current?.contains(target)) return;
-      setSiteOpen(false);
+      if (target && menuRef.current?.contains(target)) return;
+      setOpenMenu(null);
     };
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setSiteOpen(false);
+      if (event.key === "Escape") setOpenMenu(null);
     };
     document.addEventListener("mousedown", handlePointerDown);
     document.addEventListener("touchstart", handlePointerDown);
@@ -331,7 +335,7 @@ export default function EvidenceMapping({
       document.removeEventListener("touchstart", handlePointerDown);
       document.removeEventListener("keydown", handleKeyDown);
     };
-  }, [siteOpen]);
+  }, [openMenu]);
 
   const refresh = ["contract", "coverage", "gaps", "evidence", "dashboard"];
   const fail = (error: unknown, fallback: string) => setMessage(error instanceof ApiError ? error.message : fallback);
@@ -500,30 +504,52 @@ export default function EvidenceMapping({
                 </div>
                 <div className={styles.controls}>
                   {!contractId && (contracts.data?.contracts.length ?? 0) > 1 ? (
-                    <select
-                      aria-label="Contract"
-                      value={contract_id}
-                      onChange={(event) => {
-                        setContractPick(event.target.value);
-                        setSitePick(null);
-                        setSelectedPick(null);
-                      }}
-                      style={{ height: 40, borderRadius: 8, padding: "0 10px" }}
-                    >
-                      {contracts.data?.contracts.map((item) => (
-                        <option key={item.contract_id} value={item.contract_id}>
-                          {item.name}
-                        </option>
-                      ))}
-                    </select>
+                    <div className={`${styles.sitePicker} ${styles.contractPicker}`} ref={contractRef}>
+                      <button
+                        className={styles.siteButton}
+                        type="button"
+                        aria-label="Contract"
+                        aria-haspopup="listbox"
+                        aria-expanded={openMenu === "contract"}
+                        onClick={() => setOpenMenu((open) => (open === "contract" ? null : "contract"))}
+                      >
+                        <span className={styles.contractLabel}>
+                          <Icon name="contract" size={16} strokeWidth={1.8} />
+                          <span>
+                            {contracts.data?.contracts.find((item) => item.contract_id === contract_id)?.name ?? "Select contract"}
+                          </span>
+                        </span>
+                        <Icon name="chevron-down" size={14} />
+                      </button>
+                      {openMenu === "contract" ? (
+                        <div className={styles.siteMenu} role="listbox" aria-label="Contract">
+                          {contracts.data?.contracts.map((item) => (
+                            <button
+                              key={item.contract_id}
+                              type="button"
+                              role="option"
+                              aria-selected={item.contract_id === contract_id}
+                              onClick={() => {
+                                setContractPick(item.contract_id);
+                                setSitePick(null);
+                                setSelectedPick(null);
+                                setOpenMenu(null);
+                              }}
+                            >
+                              {item.name}
+                            </button>
+                          ))}
+                        </div>
+                      ) : null}
+                    </div>
                   ) : null}
                   <div className={styles.sitePicker} ref={siteRef}>
                     <button
                       className={styles.siteButton}
                       type="button"
                       aria-haspopup="listbox"
-                      aria-expanded={siteOpen}
-                      onClick={() => setSiteOpen((open) => !open)}
+                      aria-expanded={openMenu === "site"}
+                      onClick={() => setOpenMenu((open) => (open === "site" ? null : "site"))}
                     >
                       <span className={styles.siteLabel}>
                         <Icon name="building" size={16} strokeWidth={1.8} />
@@ -534,7 +560,7 @@ export default function EvidenceMapping({
                       </span>
                       <Icon name="chevron-down" size={14} />
                     </button>
-                    {siteOpen ? (
+                    {openMenu === "site" ? (
                       <div className={styles.siteMenu} role="listbox">
                         {(contract?.sites ?? []).map((option) => (
                           <button
@@ -545,7 +571,7 @@ export default function EvidenceMapping({
                             onClick={() => {
                               setSitePick(option.site_id);
                               setSelectedPick(null);
-                              setSiteOpen(false);
+                              setOpenMenu(null);
                             }}
                           >
                             {option.name}

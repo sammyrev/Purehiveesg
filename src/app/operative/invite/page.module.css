@@ -67,7 +67,11 @@
   border-radius: 10px;
   background: #407bff;
   color: #fff;
-  font: 600 12px/14px "Helvetica Neue", Helvetica, Arial, sans-serif;
+  font:
+    600 12px/14px "Helvetica Neue",
+    Helvetica,
+    Arial,
+    sans-serif;
 }
 
 .inviteCopy {
@@ -197,13 +201,28 @@
   outline: 0;
   background: #fff;
   color: #120048;
-  font: 400 12px/18px "Helvetica Neue", Helvetica, Arial, sans-serif;
-  transition: border-color 160ms ease, box-shadow 160ms ease;
+  font:
+    400 12px/18px "Helvetica Neue",
+    Helvetica,
+    Arial,
+    sans-serif;
+  transition:
+    border-color 160ms ease,
+    box-shadow 160ms ease;
 }
 
 .field input:focus {
   border-color: #407bff;
   box-shadow: 0 0 0 3px rgb(64 123 255 / 18%);
+}
+
+.field input:disabled {
+  border-color: #e7e4e0;
+  background: #f0eff4;
+  color: #55516a;
+  -webkit-text-fill-color: #55516a;
+  opacity: 1;
+  cursor: not-allowed;
 }
 
 .field small {
@@ -221,7 +240,11 @@
   background: transparent;
   color: #2f66e8;
   cursor: pointer;
-  font: 500 12px/16px "Helvetica Neue", Helvetica, Arial, sans-serif;
+  font:
+    500 12px/16px "Helvetica Neue",
+    Helvetica,
+    Arial,
+    sans-serif;
 }
 
 .showPasswordsButton:hover {
@@ -245,7 +268,9 @@
   font-weight: 500;
   line-height: 16px;
   cursor: pointer;
-  transition: background-color 160ms ease, transform 160ms ease;
+  transition:
+    background-color 160ms ease,
+    transform 160ms ease;
 }
 
 .submitButton:hover {
@@ -254,6 +279,13 @@
 
 .submitButton:active {
   transform: translateY(1px);
+}
+
+.submitButton:disabled,
+.submitButton:disabled:hover {
+  background: #cfccda;
+  cursor: not-allowed;
+  transform: none;
 }
 
 .submitButton:focus-visible {

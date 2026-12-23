@@ -10,7 +10,7 @@ import type {
   Workspace,
   WorkspaceInput,
 } from "@/lib/api_types";
-import { get_error_message } from "./auth_slice";
+import { get_error_message, log_in, log_out } from "./auth_slice";
 import type { RootState } from "./types";
 
 export type OnboardingState = {
@@ -190,6 +190,10 @@ const onboarding_slice = createSlice({
       .addCase(finish_onboarding.fulfilled, (state) => {
         if (state.data) state.data.onboarding_step = "complete";
       })
+      // Everything here belongs to one person. Starting a new sign-in or signing out must not leave
+      // the previous person's authenticator QR code, backup codes or company details behind.
+      .addCase(log_in.pending, () => initial_state)
+      .addCase(log_out.fulfilled, () => initial_state)
       .addMatcher(
         (action: UnknownAction) => /^onboarding\/save_|^onboarding\/finish_/.test(action.type) && action.type.endsWith("/pending"),
         (state) => {

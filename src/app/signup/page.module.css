@@ -355,7 +355,9 @@
   font-size: 14px;
   font-weight: 400;
   line-height: 20px;
-  transition: border-color 160ms ease, box-shadow 160ms ease;
+  transition:
+    border-color 160ms ease,
+    box-shadow 160ms ease;
 }
 
 .field input::placeholder {
@@ -367,6 +369,15 @@
 .field input:focus {
   border-color: #407bff;
   box-shadow: 0 0 0 3px rgb(64 123 255 / 18%);
+}
+
+.field input:disabled {
+  border-color: #e7e4e0;
+  background: #f0eff4;
+  color: #55516a;
+  -webkit-text-fill-color: #55516a;
+  opacity: 1;
+  cursor: not-allowed;
 }
 
 .field small {
@@ -398,7 +409,11 @@
   background: transparent;
   color: #2f66e8;
   cursor: pointer;
-  font: 500 14px/18px "Helvetica Neue", Helvetica, Arial, sans-serif;
+  font:
+    500 14px/18px "Helvetica Neue",
+    Helvetica,
+    Arial,
+    sans-serif;
 }
 
 .showPasswordsButton:hover {
@@ -476,7 +491,9 @@
   font-weight: 500;
   line-height: 20px;
   cursor: pointer;
-  transition: background-color 160ms ease, transform 160ms ease;
+  transition:
+    background-color 160ms ease,
+    transform 160ms ease;
 }
 
 .submitButton:hover {
@@ -722,9 +739,7 @@
   position: relative;
   flex-basis: 620px;
   padding: 42px 56px 44px;
-  background:
-    radial-gradient(circle at 86% 22%, rgb(70 96 212 / 56%), transparent 23%),
-    linear-gradient(145deg, #151a5b 0%, #080d42 100%);
+  background: radial-gradient(circle at 86% 22%, rgb(70 96 212 / 56%), transparent 23%), linear-gradient(145deg, #151a5b 0%, #080d42 100%);
 }
 
 .brandPanel::before {
