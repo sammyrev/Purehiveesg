@@ -91,6 +91,7 @@ function ReportPreviewInner({ role = "admin" }: { role?: ReportRole }) {
   const [snapshot, setSnapshot] = useState<Snapshot | null>(null);
   const [generated, setGenerated] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [sending, setSending] = useState(false);
   const started = useRef(false);
   const search_params = useSearchParams();
   const selectedSite = search_params.get("site") ?? "";
@@ -144,7 +145,9 @@ function ReportPreviewInner({ role = "admin" }: { role?: ReportRole }) {
   const share = async (send_email: boolean) => {
     if (!report_id) return;
     setBusy(true);
+    setSending(send_email);
     setProblem(null);
+    setNotice("");
     try {
       const result = await api_request<ShareResult>(`/api/reports/${report_id}/shares`, { method: "POST", token, body: { expires_in_days: 30, ...(send_email ? { send_email: true, recipient_email: clientEmail } : {}) }, headers: { "Idempotency-Key": new_idempotency_key() } });
       const link = result.url;
@@ -154,6 +157,7 @@ function ReportPreviewInner({ role = "admin" }: { role?: ReportRole }) {
       setProblem(error instanceof ApiError ? error.message : "We couldn't create the link.");
     } finally {
       setBusy(false);
+      setSending(false);
     }
   };
 
@@ -191,7 +195,7 @@ function ReportPreviewInner({ role = "admin" }: { role?: ReportRole }) {
         </header>
         <div className={styles.modalBody}>
           <div className={styles.successRow}><Icon name="check-circle" size={20} /><span>Your file was saved. You can send the client a secure link below.</span></div>
-          <div className={styles.shareStack}><strong>Send to client</strong><div className={styles.shareRow}><label className={styles.emailField}><span>Client email</span><input type="email" value={clientEmail} onChange={(event) => setClientEmail(event.target.value)} placeholder="client@example.com" /></label><button className={styles.sendButton} type="button" disabled={busy || !clientEmail.includes("@")} onClick={() => void share(true)}><Icon name="send" size={18} /><span>Send</span></button></div></div>
+          <div className={styles.shareStack}><strong>Send to client</strong><div className={styles.shareRow}><label className={styles.emailField}><span>Client email</span><input type="email" value={clientEmail} onChange={(event) => setClientEmail(event.target.value)} placeholder="client@example.com" /></label><button className={styles.sendButton} type="button" aria-busy={sending} disabled={busy || !clientEmail.includes("@")} onClick={() => void share(true)}>{sending ? <i className={styles.buttonSpinner} aria-hidden="true" /> : <Icon name="send" size={18} />}<span>{sending ? "Sending…" : "Send"}</span></button></div></div>
           {notice ? <p role="status">{notice}</p> : null}
           {problem ? <p role="alert">{problem}</p> : null}
         </div>

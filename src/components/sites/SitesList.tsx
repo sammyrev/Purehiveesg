@@ -97,7 +97,7 @@ export function SitesList({ role = "admin" }: { role?: SiteRole }) {
     const tags = [site.status === "archived" ? "archived" : "", row && row.attention !== "ok" ? "attention" : ""].filter(Boolean);
     return {
       id: site.site_id, name: site.name, address: site.address, client: site.client?.name ?? "—", supervisor,
-      coverage: combined_percent(cover.rows, site.site_id).percent, issues: open ? `${open} open` : "—",
+      coverage: combined_percent(cover.rows, site.site_id).percent, issues: open ? `${fmt_count(open)} open` : "—",
       issueTone: (row?.overdue_issues ?? 0) > 0 ? "danger" : open ? "warning" : "none", last: site.status === "archived" ? "Archived" : last_label(last_by_site.get(site.site_id)), tags,
     };
   });

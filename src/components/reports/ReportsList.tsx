@@ -4,13 +4,13 @@
 import { NotificationBell } from "@/components/NotificationBell";
 import { GlobalSearch } from "@/components/GlobalSearch";
 import Link from "next/link";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { AdminSidebar } from "@/components/AdminSidebar";
 import DemoSkeleton from "@/components/DemoSkeleton";
 import { MobileFooter } from "@/components/MobileFooter";
-import { download_file } from "@/lib/api";
+import { ApiError, download_file, new_idempotency_key } from "@/lib/api";
 import { useAppSelector } from "@/store/hooks";
-import { useResource } from "@/store/useResource";
+import { useAction, useResource } from "@/store/useResource";
 import shell from "@/app/admin/dashboard/page.module.css";
 import { reportsRoot, type ReportRole } from "./reportRoutes";
 import styles from "./ReportsList.module.css";
@@ -89,20 +89,23 @@ export function ReportsList({ role = "admin" }: { role?: ReportRole }) {
     return { title: `${due.reference} report`, client: "", mobileMeta: `Due ${short(due.next_report_due.due_date)}`, due: `due ${short(due.next_report_due.due_date)}`, ready: percent == null ? "—" : `${Math.round(percent)}%`, tone: days <= 7 ? "urgent" : "normal", href: `${reportsPath}/new` };
   });
   const [filter, setFilter] = useState<ReportFilter>("all");
-  const [openMenu, setOpenMenu] = useState<string | null>(null);
-  const [notice] = useState("");
-  const actionRef = useRef<HTMLDivElement | null>(null);
+  const act = useAction();
+  const [busy_id, set_busy_id] = useState<string | null>(null);
+  const [notice, set_notice] = useState("");
 
-  useEffect(() => {
-    if (!openMenu) return;
-    const handlePointerDown = (event: PointerEvent) => {
-      if (event.target instanceof Node && actionRef.current?.contains(event.target)) return;
-      setOpenMenu(null);
-    };
-    document.addEventListener("pointerdown", handlePointerDown);
-    return () => document.removeEventListener("pointerdown", handlePointerDown);
-  }, [openMenu]);
-
+  /** WHAT: downloads a report as a PDF. A draft is generated first (that is what finalises it), then downloaded. */
+  const download_pdf = async (report: ReportRow) => {
+    set_busy_id(report.id);
+    set_notice("");
+    try {
+      if (report.status === "Draft") await act({ method: "POST", path: `/api/reports/${report.id}/generate`, idempotency_key: new_idempotency_key(), invalidate: ["reports", "dashboard", "audit"] });
+      await download_file(`/api/reports/${report.id}/download?format=pdf`, token, "report.pdf");
+    } catch (error) {
+      set_notice(error instanceof ApiError ? error.message : "The PDF could not be downloaded. Please try again.");
+    } finally {
+      set_busy_id(null);
+    }
+  };
 
   const visibleReports = filter === "all" ? reports : reports.filter((report) => report.filter === filter);
   const paging = usePagination(visibleReports, filter);
@@ -118,7 +121,7 @@ export function ReportsList({ role = "admin" }: { role?: ReportRole }) {
           <section className={styles.dueSoon}><span className={styles.sectionLabel}>Due soon</span><div className={styles.dueGrid}>{dueSoon.map((report) => <article className={`${styles.dueCard} ${report.tone === "urgent" ? styles.dueCardUrgent : ""}`} key={report.title}><span className={`${styles.dueIcon} ${report.tone === "urgent" ? styles.dueIconUrgent : ""}`}><Icon name="calendar" size={17} /></span><div className={styles.dueCopy}><strong>{report.title}</strong><small className={styles.desktopDueMeta}>{report.due}</small><small className={styles.mobileDueMeta}>{report.mobileMeta}</small></div><div className={styles.dueReady}><strong>{report.ready}</strong><small>ready</small></div><Link className={styles.buildButton} href={report.href}>Build</Link></article>)}</div></section>
           <div className={styles.filters}>{filters.map((item) => <button className={`${styles.filterChip} ${filter === item.key ? styles.filterChipActive : ""}`} type="button" key={item.key} onClick={() => setFilter(item.key)}>{filterTotals[item.key] === undefined ? item.label : `${item.label} · ${filterTotals[item.key]}`}</button>)}</div>
           {notice ? <div className={styles.notice} role="status">{notice}</div> : null}
-          <section className={styles.reportsTable} aria-label="Reports history">{visibleReports.length > 0 ? <div className={styles.tableHeader}><span>Report</span><span>Sites</span><span>Period</span><span>Created</span><span>Status</span><span aria-hidden="true" /></div> : null}{paging.rows.map((report) => <div className={styles.tableRow} key={report.id}><div className={styles.reportCell}><span className={styles.reportIcon}><Icon name="file" size={17} /></span><span><strong>{report.title}</strong><small>{report.subtitle}</small></span></div><span>{report.sites}</span><span>{report.period}</span><span className={styles.createdCell}><i>{report.initials}</i>{report.created}</span><span className={`${styles.statusBadge} ${report.status === "Shared" ? styles.statusShared : report.status === "Generated" ? styles.statusGenerated : styles.statusDraft}`}><i />{report.status}</span><div className={styles.rowActions} ref={openMenu === report.id ? actionRef : undefined}><button className={styles.pdfButton} type="button" disabled={report.status !== "Generated"} onClick={() => void download_file(`/api/reports/${report.id}/download?format=pdf`, token, "report.pdf")}><Icon name="download" size={15} />PDF</button><button className={styles.moreButton} type="button" aria-label={`Actions for ${report.title}`} aria-expanded={openMenu === report.id} onClick={() => setOpenMenu((current) => current === report.id ? null : report.id)}><Icon name="more" size={18} /></button>{openMenu === report.id ? <div className={styles.actionMenu} role="menu"><button type="button" disabled={report.status !== "Generated"} onClick={() => void download_file(`/api/reports/${report.id}/download?format=pdf`, token, "report.pdf")}>Download PDF</button></div> : null}</div></div>)}{visibleReports.length === 0 ? <EmptyBasket title={reports.length === 0 ? "No reports yet" : "No reports match"} copy={reports.length === 0 ? "Reports you build will appear here." : "Try a different filter."} /> : null}</section>
+          <section className={styles.reportsTable} aria-label="Reports history">{visibleReports.length > 0 ? <div className={styles.tableHeader}><span>Report</span><span>Sites</span><span>Period</span><span>Created</span><span>Status</span><span aria-hidden="true" /></div> : null}{paging.rows.map((report) => <div className={styles.tableRow} key={report.id}><div className={styles.reportCell}><span className={styles.reportIcon}><Icon name="file" size={17} /></span><span><strong>{report.title}</strong><small>{report.subtitle}</small></span></div><span>{report.sites}</span><span>{report.period}</span><span className={styles.createdCell}><i>{report.initials}</i>{report.created}</span><span className={`${styles.statusBadge} ${report.status === "Shared" ? styles.statusShared : report.status === "Generated" ? styles.statusGenerated : styles.statusDraft}`}><i />{report.status}</span><div className={styles.rowActions}><button className={styles.pdfButton} type="button" disabled={busy_id === report.id} onClick={() => void download_pdf(report)}><Icon name="download" size={15} />{busy_id === report.id ? (report.status === "Draft" ? "Generating…" : "Preparing…") : "PDF"}</button></div></div>)}{visibleReports.length === 0 ? <EmptyBasket title={reports.length === 0 ? "No reports yet" : "No reports match"} copy={reports.length === 0 ? "Reports you build will appear here." : "Try a different filter."} /> : null}</section>
           <section className={styles.mobileReportsList} aria-label="Reports history">{paging.rows.map((report) => <article className={styles.mobileReportCard} key={`mobile-${report.id}`}><span className={styles.mobileReportIcon}><Icon name="file" size={16} /></span><span className={styles.mobileReportCopy}><strong>{report.mobileTitle}</strong><small>{report.mobileMeta}</small></span><span className={`${styles.statusBadge} ${report.status === "Shared" ? styles.statusShared : report.status === "Generated" ? styles.statusGenerated : styles.statusDraft}`}><i />{report.status}</span></article>)}{visibleReports.length === 0 ? <EmptyBasket title={reports.length === 0 ? "No reports yet" : "No reports match"} copy={reports.length === 0 ? "Reports you build will appear here." : "Try a different filter."} /> : null}</section>
         {visibleReports.length > 0 ? <Pagination state={paging} noun="reports" /> : null}
         </>}

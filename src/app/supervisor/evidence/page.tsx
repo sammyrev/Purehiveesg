@@ -52,7 +52,7 @@ type QueueRow = {
 /** The queue row for a server record. */
 const to_row = (record: ApiRecord): QueueRow => {
   const photos = record.photo_count ?? 0;
-  const detail = `${photos} photo${photos === 1 ? "" : "s"}`;
+  const detail = `${fmt_count(photos)} photo${photos === 1 ? "" : "s"}`;
   const person = record.submitter_name ?? "Operative";
   return {
     id: record.record_id, title: record.activity_name ?? "Inspection", site: record.site_name ?? "", siteKey: record.site_name ?? "", detail, mobileDetail: detail,
@@ -140,7 +140,7 @@ export default function SupervisorVerifyEvidencePage() {
           <header className={styles.mobileHeader}><Link className={styles.mobileBack} href="/supervisor/dashboard" aria-label="Back to dashboard"><Icon name="chevron-left" size={20} /></Link><h1>Verify evidence</h1><button type="button" aria-label="More options"><Icon name="more" size={20} /></button></header>
 
           <div className={styles.pageHeader}>
-            <div><h1>Verify evidence</h1><p>{waitingTotal} records waiting · {sort === "Oldest first" ? "oldest" : "newest"} first. Approved records count towards contract requirements.</p></div>
+            <div><h1>Verify evidence</h1><p>{fmt_count(waitingTotal)} records waiting · {sort === "Oldest first" ? "oldest" : "newest"} first. Approved records count towards contract requirements.</p></div>
             <div className={styles.sortPicker} ref={sortRef}>
               <button className={styles.sortButton} type="button" aria-haspopup="listbox" aria-expanded={sortOpen} onClick={() => setSortOpen((open) => !open)}>{sort}<Icon name="chevron-down" size={14} /></button>
               {sortOpen ? <div className={styles.sortMenu} role="listbox">{sortOptions.map((option) => <button key={option} type="button" role="option" aria-selected={option === sort} onClick={() => { setSort(option); setSortOpen(false); }}>{option}</button>)}</div> : null}

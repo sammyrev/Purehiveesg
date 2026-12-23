@@ -201,7 +201,7 @@ export function SettingsPage({ role }: { role: Role }) {
   return <main className={shell.page}>
     <AdminSidebar role={role} />
     <section className={shell.main}>
-      <header className={shell.topbar}><p className={shell.breadcrumb}>Workspace / Settings</p><GlobalSearch /><NotificationBell /></header>
+      <header className={shell.topbar}><p className={shell.breadcrumb}>Workspace / Settings</p><GlobalSearch className={shell.search} icon="/assets/dashboard/topbar-search.svg" /><NotificationBell /></header>
       <div className={styles.content}>
         <div className={styles.pageHeader}><h1>Settings</h1><p>Your details, password and the emails you get.</p></div>
         {!data && !settings.error ? <DemoSkeleton variant="list" /> : null}

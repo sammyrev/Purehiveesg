@@ -99,7 +99,9 @@
 .emailField input { width: 100%; height: 44px; padding: 0 14px; border: 1px solid #cfccda; border-radius: 10px; outline: 0; background: #fff; color: #120048; font: 400 14px/20px inherit; }
 .emailField input:focus { border-color: #407bff; box-shadow: 0 0 0 3px rgb(64 123 255 / 16%); }
 .sendButton { display: inline-flex; height: 40px; align-items: center; justify-content: center; gap: 8px; padding: 0 18px; border: 0; border-radius: 999px; background: #407bff; color: #fff; cursor: pointer; font: 500 14px/18px inherit; }
-.sendButton:hover { background: #2f66e8; }
+.sendButton:hover:not(:disabled) { background: #2f66e8; }
+.sendButton:disabled { cursor: not-allowed; opacity: 0.6; }
+.buttonSpinner { width: 16px; height: 16px; flex: 0 0 16px; border: 2px solid rgb(255 255 255 / 40%); border-top-color: #fff; border-radius: 999px; animation: build-spin 800ms linear infinite; }
 .sendButton svg { width: 18px; height: 18px; }
 .toggleRow { display: flex; min-width: 0; align-items: center; gap: 10px; color: #55516a; cursor: pointer; font-size: 12px; line-height: 16px; }
 .toggle { position: relative; width: 40px; height: 24px; flex: 0 0 40px; padding: 0; border: 0; border-radius: 999px; background: #cfccda; cursor: pointer; transition: background 160ms ease; }
@@ -225,4 +227,4 @@
 @keyframes build-pulse { 50% { box-shadow: 0 0 0 4px rgba(47, 102, 232, 0.18); } }
 @keyframes build-shimmer { to { background-position: -200% 0; } }
 @media (max-width: 900px) { .building { grid-template-columns: minmax(0, 1fr); } .ghostPaper { display: none; } }
-@media (prefers-reduced-motion: reduce) { .spinner, .stepNow span, .ghostPaper i { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .spinner, .buttonSpinner, .stepNow span, .ghostPaper i { animation: none; } }

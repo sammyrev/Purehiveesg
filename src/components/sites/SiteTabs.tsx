@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { fmt_count } from "@/lib/format";
 import { useResource } from "@/store/useResource";
 import { useSiteRoutes, type SiteRole } from "./siteRoutes";
 import styles from "./SiteTabs.module.css";
@@ -15,8 +16,8 @@ export function SiteTabs({ current, role = "admin" }: { current: SiteTab; role?:
   const issue_total = issues.data?.pagination.total;
   const tabs: Array<{ id: SiteTab; href: string; desktop: string; mobile: string }> = [
     { id: "overview", href: routes.site, desktop: "Overview", mobile: "Overview" },
-    { id: "evidence", href: routes.siteEvidence, desktop: evidence_total === undefined ? "Evidence" : `Evidence (${evidence_total})`, mobile: evidence_total === undefined ? "Evidence" : `Evidence ${evidence_total}` },
-    { id: "issues", href: routes.siteIssues, desktop: issue_total === undefined ? "Issues" : `Issues (${issue_total})`, mobile: issue_total === undefined ? "Issues" : `Issues ${issue_total}` },
+    { id: "evidence", href: routes.siteEvidence, desktop: evidence_total === undefined ? "Evidence" : `Evidence (${fmt_count(evidence_total)})`, mobile: evidence_total === undefined ? "Evidence" : `Evidence ${fmt_count(evidence_total)}` },
+    { id: "issues", href: routes.siteIssues, desktop: issue_total === undefined ? "Issues" : `Issues (${fmt_count(issue_total)})`, mobile: issue_total === undefined ? "Issues" : `Issues ${fmt_count(issue_total)}` },
     { id: "requirements", href: routes.siteRequirements, desktop: "Contract requirements", mobile: "Requirements" },
   ];
   return (

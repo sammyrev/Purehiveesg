@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { fmt_count } from "@/lib/format";
 import { page_size_options, type PaginationState } from "@/lib/use_pagination";
 import styles from "./Pagination.module.css";
 
@@ -74,7 +75,7 @@ export function Pagination({ state, noun = "items" }: { state: PaginationState; 
       <p className={styles.range} aria-live="polite">{total === 0 ? `No ${noun}` : `Showing ${from}–${to} of ${total.toLocaleString("en-GB")}`}</p>
       <div className={styles.buttons}>
         <button type="button" disabled={page <= 1} onClick={() => state.set_page(page - 1)}>Previous</button>
-        <span>Page {page} of {page_count}</span>
+        <span>Page {fmt_count(page)} of {fmt_count(page_count)}</span>
         <button type="button" disabled={page >= page_count} onClick={() => state.set_page(page + 1)}>Next</button>
       </div>
     </nav>

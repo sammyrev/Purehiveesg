@@ -108,7 +108,7 @@ export default function ContractsPage() {
   };
   const filterLabel = (option: { key: "active" | "draft" | "ended"; label: string }) => {
     const total = statusTotals[option.key];
-    return total === undefined ? option.label : `${option.label} · ${total}`;
+    return total === undefined ? option.label : `${option.label} · ${fmt_count(total)}`;
   };
   const contracts = useMemo(() => (list.data?.contracts ?? []).map((contract) => to_card(contract, dash.data?.coverage.by_contract.find((row) => row.contract_id === contract.contract_id))), [list.data, dash.data]);
   const visibleContracts = useMemo(() => {

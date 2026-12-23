@@ -47,7 +47,7 @@ const issue_view: Record<string, { status: string; tone: string; action: string 
 /** The four headline cards. */
 const build_stats = (d: Dashboard | null) => [
   { label: "My sites", mobileLabel: undefined, value: fmt_count(d?.scope.site_count ?? 0), copy: (d?.sites ?? []).slice(0, 2).map((site) => site.name).join(", ") || "None yet", mobileCopy: undefined, icon: "/assets/dashboard/sites-building.svg", tone: "brand", mobileHidden: true },
-  { label: "Awaiting verification", mobileLabel: undefined, value: fmt_count(d?.evidence.pending ?? 0), copy: d?.evidence.oldest_pending_age_hours != null ? `Oldest ${d.evidence.oldest_pending_age_hours} hrs` : "Nothing waiting", mobileCopy: undefined, icon: "/assets/dashboard/awaiting-verification.svg", tone: "brand", mobileHidden: true },
+  { label: "Awaiting verification", mobileLabel: undefined, value: fmt_count(d?.evidence.pending ?? 0), copy: d?.evidence.oldest_pending_age_hours != null ? `Oldest ${fmt_count(d.evidence.oldest_pending_age_hours)} hrs` : "Nothing waiting", mobileCopy: undefined, icon: "/assets/dashboard/awaiting-verification.svg", tone: "brand", mobileHidden: true },
   { label: "Open issues", mobileLabel: undefined, value: fmt_count(d?.issues.open_work ?? 0), copy: `${fmt_count(d?.issues.overdue ?? 0)} overdue`, mobileCopy: undefined, icon: "/assets/dashboard/outstanding-issues.svg", tone: "danger", mobileHidden: false },
   { label: "Missing evidence", mobileLabel: "Missing", value: fmt_count(d?.coverage.totals.missing ?? 0), copy: "This month", mobileCopy: "this month", icon: "/assets/dashboard/missing-contract.svg", tone: "warning", mobileHidden: false },
 ];
@@ -80,7 +80,7 @@ export default function SupervisorDashboardPage() {
           </header>
 
           <div className={styles.mobileVerifyCta}>
-            <span>TO VERIFY</span><strong>{fmt_count(d?.evidence.pending ?? 0)} records</strong><small>{d?.evidence.oldest_pending_age_hours != null ? `Oldest ${d.evidence.oldest_pending_age_hours}h` : "All clear"}</small>
+            <span>TO VERIFY</span><strong>{fmt_count(d?.evidence.pending ?? 0)} records</strong><small>{d?.evidence.oldest_pending_age_hours != null ? `Oldest ${fmt_count(d.evidence.oldest_pending_age_hours)}h` : "All clear"}</small>
             <Link href="/supervisor/evidence"><Icon name="check" size={14} />Start verifying</Link>
           </div>
 
