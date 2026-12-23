@@ -12,14 +12,7 @@ export const metadata: Metadata = {
   title: siteTitle,
   description: siteDescription,
   applicationName: siteName,
-  keywords: [
-    "PureHive ESG",
-    "ESG evidence",
-    "cleaning compliance",
-    "audit-ready evidence",
-    "social value",
-    "facilities management",
-  ],
+  keywords: ["PureHive ESG", "ESG evidence", "cleaning compliance", "audit-ready evidence", "social value", "facilities management"],
   authors: [{ name: siteName, url: siteUrl }],
   creator: siteName,
   publisher: siteName,
@@ -60,16 +53,11 @@ export const viewport: Viewport = {
   themeColor: "#F8F6F4",
 };
 
-export default function RootLayout({
-  children,
-}: Readonly<{ children: React.ReactNode }>) {
+export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="en-GB">
       <body>
-        <Script
-          src={`https://www.googletagmanager.com/gtag/js?id=${GA_MEASUREMENT_ID}`}
-          strategy="afterInteractive"
-        />
+        <Script src={`https://www.googletagmanager.com/gtag/js?id=${GA_MEASUREMENT_ID}`} strategy="afterInteractive" />
         <Script id="google-analytics" strategy="afterInteractive">
           {`
             window.dataLayer = window.dataLayer || [];

@@ -14,6 +14,7 @@ import { session_started } from "@/store/auth_slice";
 import { useAction, useResource } from "@/store/useResource";
 import shell from "@/app/admin/dashboard/page.module.css";
 import styles from "./SettingsPage.module.css";
+import { open_intro } from "@/store/intro_slice";
 import { run_in_background } from "@/lib/background";
 import { on_submit } from "@/lib/background";
 
@@ -338,6 +339,24 @@ function EmailCard({ data }: { data: SettingsData }) {
   );
 }
 
+/** A way back to the "How PureHive works" guide. */
+function GuideCard() {
+  const dispatch = useAppDispatch();
+  return (
+    <Card title="How PureHive works" copy="A short guide to what you can do in your role.">
+      <div className={styles.guideRow}>
+        <span>
+          <strong>Show the guide again</strong>
+          <small>Steps for getting started in your role.</small>
+        </span>
+        <button type="button" className={styles.link} onClick={() => dispatch(open_intro())}>
+          Show guide
+        </button>
+      </div>
+    </Card>
+  );
+}
+
 /** The Settings page for every role: your details, the business, your password and your email choices. */
 export function SettingsPage({ role }: { role: Role }) {
   const settings = useResource<SettingsData>("settings", "/api/settings");
@@ -369,6 +388,7 @@ export function SettingsPage({ role }: { role: Role }) {
             <div className={styles.stack}>
               <DetailsCard data={data} role={data.profile.role} />
               <BusinessCard data={data} />
+              <GuideCard />
               <PasswordCard />
               <EmailCard data={data} />
             </div>

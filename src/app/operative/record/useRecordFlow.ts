@@ -1,7 +1,8 @@
 "use client";
 
 import { useCallback, useRef, useState } from "react";
-import { ApiError, new_idempotency_key, upload_private_file } from "@/lib/api";
+import { new_idempotency_key, upload_private_file } from "@/lib/api";
+import { check_site_location, type LocationState } from "@/lib/site_location";
 import { useAppSelector } from "@/store/hooks";
 import { query_string, useAction, useResource } from "@/store/useResource";
 
@@ -25,24 +26,9 @@ export type EligibleContract = {
 };
 export type ContractChoice = { contract_id: string | null; requirement_id: string | null };
 
-export type LocationState =
-  | { status: "idle" }
-  | { status: "checking" }
-  | { status: "verified"; distance_m: number | null }
-  | { status: "unverified"; message: string };
+export type { LocationState };
 
 export type SubmittedRecord = { record_id: string; submitted_at: string | null; work_date: string; gps_unverified: boolean };
-
-const geo_reason = (error: GeolocationPositionError): "permission_denied" | "unavailable" | "timeout" =>
-  error.code === error.PERMISSION_DENIED ? "permission_denied" : error.code === error.TIMEOUT ? "timeout" : "unavailable";
-
-const unverified_message = (reason: string | null): string => {
-  if (reason === "permission_denied")
-    return "Location is switched off for this site. You can still submit; your supervisor will see it was not confirmed.";
-  if (reason === "outside_radius")
-    return "You look to be away from the site. You can still submit; your supervisor will see it was not confirmed.";
-  return "We couldn't confirm your location. You can still submit; your supervisor will see it was not confirmed.";
-};
 
 /** All the server work behind the record-work flow: lists, location check, draft, photo upload, submit and issue reports. */
 export function useRecordFlow(selected_site_id: string) {
@@ -66,39 +52,7 @@ export function useRecordFlow(selected_site_id: string) {
   const check_location = useCallback(async (): Promise<void> => {
     if (!site_id) return;
     setLocation({ status: "checking" });
-    const request_id = new_idempotency_key();
-    const send = async (body: Record<string, unknown>) =>
-      act<{ attempt: { gps_status: string; reason: string | null; distance_m: number | null } }>({
-        method: "POST",
-        path: `/api/sites/${site_id}/gps-checks`,
-        body: { request_id, ...body },
-      });
-    try {
-      const position = await new Promise<GeolocationPosition>((resolve, reject) => {
-        if (!navigator.geolocation)
-          reject(Object.assign(new Error("This device cannot share its location."), { code: 2, PERMISSION_DENIED: 1, TIMEOUT: 3 }));
-        else navigator.geolocation.getCurrentPosition(resolve, reject, { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 });
-      });
-      const { attempt } = await send({
-        latitude: position.coords.latitude,
-        longitude: position.coords.longitude,
-        accuracy_m: position.coords.accuracy,
-        observed_at: new Date(position.timestamp).toISOString(),
-      });
-      setLocation(
-        attempt.gps_status === "verified"
-          ? { status: "verified", distance_m: attempt.distance_m }
-          : { status: "unverified", message: unverified_message(attempt.reason) },
-      );
-    } catch (error) {
-      if (error instanceof ApiError) {
-        setLocation({ status: "unverified", message: error.message });
-        return;
-      }
-      const reason = geo_reason(error as GeolocationPositionError);
-      await send({ failure_reason: reason }).catch(() => undefined);
-      setLocation({ status: "unverified", message: unverified_message(reason) });
-    }
+    setLocation(await check_site_location(act, site_id));
   }, [act, site_id]);
 
   /** Starts (or re-finds) the draft inspection so issues can be linked to it before submission. */

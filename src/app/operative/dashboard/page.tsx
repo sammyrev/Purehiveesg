@@ -1,14 +1,16 @@
 "use client";
 
 import Link from "next/link";
-import { type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { AdminSidebar } from "@/components/AdminSidebar";
 import { EmptyBasket } from "@/components/EmptyBasket";
 import { DashboardTopbar } from "@/components/DashboardTopbar";
 import { MobileFooter } from "@/components/MobileFooter";
 import { time_label, type ApiIssue } from "@/lib/work_types";
 import { useAppSelector } from "@/store/hooks";
-import { useResource } from "@/store/useResource";
+import { useAction, useResource } from "@/store/useResource";
+import { check_site_location, type LocationState } from "@/lib/site_location";
+import { run_in_background } from "@/lib/background";
 import styles from "./page.module.css";
 import { fmt_count } from "@/lib/format";
 
@@ -49,34 +51,51 @@ type Check = {
   mobileDetail: string;
   done: boolean;
   due?: string;
+  site_id?: string | null;
 };
 
 type Home = {
   today: string;
   sites: { site_id: string; name: string; timezone: string }[];
-  due_checks: { occurrence_key: string; requirement: { reference: string; wording: string } | null; due_date: string }[];
+  due_checks: {
+    occurrence_key: string;
+    requirement: { reference: string; wording: string } | null;
+    due_date: string;
+    site_id: string | null;
+  }[];
   assigned_fixes: ApiIssue[];
-  recent_submissions: { record_id: string; state: string; submitted_at: string | null; work_date: string; activity_id: string | null }[];
+  recent_submissions: {
+    record_id: string;
+    site_id: string;
+    state: string;
+    submitted_at: string | null;
+    work_date: string;
+    activity_id: string | null;
+    activity_name: string | null;
+  }[];
   rejected_awaiting_redo: { record_id: string }[];
   week: { records: number; verified: number; to_redo: number };
 };
 
 /** Today's checks: what is still due, then what has already been sent today. */
-const build_checks = (home: Home | null): Check[] => {
+const build_checks = (home: Home | null, only_site: string | null): Check[] => {
   if (!home) return [];
-  const waiting = home.due_checks.map((due) => ({
-    title: due.requirement?.wording || "Check due",
-    mobileTitle: due.requirement?.wording || "Check due",
-    detail: due.requirement?.reference ?? "From your contract",
-    mobileDetail: due.requirement?.reference ?? "From your contract",
-    done: false,
-    due: "Due today",
-  }));
+  const waiting = home.due_checks
+    .filter((due) => !only_site || due.site_id === only_site)
+    .map((due) => ({
+      title: due.requirement?.wording || "Check due",
+      mobileTitle: due.requirement?.wording || "Check due",
+      detail: due.requirement?.reference ?? "From your contract",
+      mobileDetail: due.requirement?.reference ?? "From your contract",
+      done: false,
+      due: "Due today",
+      site_id: due.site_id,
+    }));
   const sent = home.recent_submissions
-    .filter((record) => record.work_date === home.today)
+    .filter((record) => record.work_date === home.today && (!only_site || record.site_id === only_site))
     .map((record) => ({
-      title: "Inspection sent",
-      mobileTitle: "Inspection sent",
+      title: record.activity_name ?? "Inspection sent",
+      mobileTitle: record.activity_name ?? "Inspection sent",
       detail: `Submitted ${time_label(record.submitted_at)}`,
       mobileDetail: `Submitted ${time_label(record.submitted_at)}`,
       done: true,
@@ -93,11 +112,60 @@ function SyncStatus({ className = "" }: { className?: string }) {
   );
 }
 
+/** Which site the operative said they are at today, kept for the day in this browser tab. */
+type Presence = { user_id: string; date: string; site_id: string; verified: boolean };
+const presence_storage_key = "purehive:operative_site";
+const day_stamp = (): string => new Date().toDateString();
+const read_presence = (): Presence | null => {
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = window.sessionStorage.getItem(presence_storage_key);
+    return raw ? (JSON.parse(raw) as Presence) : null;
+  } catch {
+    return null;
+  }
+};
+
 export default function OperatorDashboardPage() {
   const user = useAppSelector((state) => state.auth.user);
   const home_res = useResource<Home>("home:me", "/api/dashboard/home");
   const home = home_res.data;
-  const checks = build_checks(home);
+  const act = useAction();
+  const [stored, setStored] = useState<Presence | null>(read_presence);
+  const [attempt, setAttempt] = useState<{ site_id: string; state: LocationState } | null>(null);
+  // Someone assigned to several sites is not assumed to be at any of them: they choose, and the server checks their location.
+  const sites = home?.sites ?? [];
+  const multi = sites.length > 1;
+  const presence = stored && stored.user_id === user?.user_id && stored.date === day_stamp() ? stored : null;
+  const site = multi ? sites.find((item) => item.site_id === presence?.site_id) : sites[0];
+  const needs_choice = multi && !site;
+  const checks = needs_choice ? [] : build_checks(home, multi && site ? site.site_id : null);
+  // Checks due at the operative's other sites, so "nothing due" here never hides work waiting elsewhere.
+  const elsewhere = multi && site ? (home?.due_checks ?? []).filter((due) => due.site_id && due.site_id !== site.site_id) : [];
+  const elsewhere_names = Array.from(
+    new Set(elsewhere.map((due) => sites.find((item) => item.site_id === due.site_id)?.name).filter(Boolean)),
+  );
+  const confirm_site = (site_id: string, verified: boolean) => {
+    const next: Presence = { user_id: user?.user_id ?? "", date: day_stamp(), site_id, verified };
+    window.sessionStorage.setItem(presence_storage_key, JSON.stringify(next));
+    setStored(next);
+    setAttempt(null);
+  };
+  const choose_site = (site_id: string) => {
+    setAttempt({ site_id, state: { status: "checking" } });
+    run_in_background(
+      check_site_location(act, site_id).then((state) => {
+        if (state.status === "verified") confirm_site(site_id, true);
+        else setAttempt({ site_id, state });
+      }),
+    );
+  };
+  const change_site = () => {
+    window.sessionStorage.removeItem(presence_storage_key);
+    setStored(null);
+    setAttempt(null);
+  };
+  const site_query = multi && site ? `site=${site.site_id}` : "";
   const done = checks.filter((check) => check.done).length;
   const first_name = user?.full_name.split(" ")[0] ?? "";
   const initials = (user?.full_name ?? "")
@@ -106,7 +174,6 @@ export default function OperatorDashboardPage() {
     .join("")
     .slice(0, 2)
     .toUpperCase();
-  const site = home?.sites[0];
   const fix = home?.assigned_fixes[0];
   // A brand-new operative has no site yet, so there is nothing to check or record: show a welcome instead of empty cards.
   const is_new = home !== null && home.sites.length === 0;
@@ -178,25 +245,77 @@ export default function OperatorDashboardPage() {
             </section>
           ) : (
             <>
-              <section className={styles.siteHero} aria-label="Current site">
-                <span className={styles.heroPin}>
-                  <Icon name="pin" size={20} />
-                </span>
-                <div className={styles.heroCopy}>
-                  <span>You&apos;re at</span>
-                  <strong>{site?.name ?? (home_res.loading ? "Loading…" : "No site assigned yet")}</strong>
-                </div>
-                <div className={styles.heroActions}>
-                  <Link className={styles.reportButton} href="/operative/record?report=1">
-                    <Icon name="alert" size={18} />
-                    Report an issue
-                  </Link>
-                  <Link className={styles.recordButton} href="/operative/record">
-                    <Icon name="camera" size={18} />
-                    Record work
-                  </Link>
-                </div>
-              </section>
+              {needs_choice ? (
+                <section className={`${styles.siteHero} ${styles.siteChoose}`} aria-label="Choose your site">
+                  <span className={styles.heroPin}>
+                    <Icon name="pin" size={20} />
+                  </span>
+                  <div className={styles.heroCopy}>
+                    <span>Where are you working?</span>
+                    <strong>Choose your site</strong>
+                    <small>We&apos;ll check your phone&apos;s location to confirm you&apos;re there.</small>
+                  </div>
+                  <div className={styles.siteChoices}>
+                    {sites.map((item) => {
+                      const trying = attempt?.site_id === item.site_id;
+                      return (
+                        <button
+                          className={`${styles.siteChoice} ${trying ? styles.siteChoiceOn : ""}`}
+                          type="button"
+                          key={item.site_id}
+                          disabled={attempt?.state.status === "checking"}
+                          onClick={() => choose_site(item.site_id)}
+                        >
+                          <Icon name="pin" size={16} />
+                          {item.name}
+                          {trying && attempt.state.status === "checking" ? <em>Checking your location…</em> : null}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  {attempt?.state.status === "unverified" ? (
+                    <div className={styles.siteChoiceNote} role="alert">
+                      <p>{attempt.state.message}</p>
+                      <div>
+                        <button type="button" onClick={() => choose_site(attempt.site_id)}>
+                          Try again
+                        </button>
+                        <button type="button" onClick={() => confirm_site(attempt.site_id, false)}>
+                          Continue anyway
+                        </button>
+                      </div>
+                    </div>
+                  ) : null}
+                </section>
+              ) : (
+                <section className={styles.siteHero} aria-label="Current site">
+                  <span className={styles.heroPin}>
+                    <Icon name="pin" size={20} />
+                  </span>
+                  <div className={styles.heroCopy}>
+                    <span>You&apos;re at</span>
+                    <strong>{site?.name ?? (home_res.loading ? "Loading…" : "No site assigned yet")}</strong>
+                    {multi ? (
+                      <small>
+                        {presence?.verified ? "Location confirmed" : "Location not confirmed"} ·{" "}
+                        <button type="button" onClick={change_site}>
+                          Change site
+                        </button>
+                      </small>
+                    ) : null}
+                  </div>
+                  <div className={styles.heroActions}>
+                    <Link className={styles.reportButton} href={`/operative/record?report=1${site_query ? `&${site_query}` : ""}`}>
+                      <Icon name="alert" size={18} />
+                      Report an issue
+                    </Link>
+                    <Link className={styles.recordButton} href={`/operative/record${site_query ? `?${site_query}` : ""}`}>
+                      <Icon name="camera" size={18} />
+                      Record work
+                    </Link>
+                  </div>
+                </section>
+              )}
 
               <div className={styles.grid}>
                 <section className={`${styles.card} ${styles.checksCard}`}>
@@ -217,8 +336,22 @@ export default function OperatorDashboardPage() {
                         ) : (
                           <EmptyBasket
                             compact
-                            title="Nothing is due right now"
-                            copy="Checks from your site's contract will show up here when they're due."
+                            title={needs_choice ? "Choose your site first" : "Nothing is due right now"}
+                            copy={
+                              needs_choice
+                                ? "Pick where you're working above and today's checks for that site will appear here."
+                                : elsewhere.length
+                                  ? `${elsewhere_names.join(" and ")} ${elsewhere_names.length > 1 ? "have" : "has"} ${fmt_count(elsewhere.length)} ${elsewhere.length === 1 ? "check" : "checks"} due today. Change site to see ${elsewhere.length === 1 ? "it" : "them"}.`
+                                  : "Checks from your site's contract will show up here when they're due."
+                            }
+                            action={
+                              elsewhere.length ? (
+                                <button type="button" className={styles.changeSite} onClick={change_site}>
+                                  <Icon name="pin" size={16} />
+                                  Change site
+                                </button>
+                              ) : undefined
+                            }
                           />
                         )}
                       </li>
@@ -244,7 +377,10 @@ export default function OperatorDashboardPage() {
                               <i />
                               {check.due}
                             </span>
-                            <Link className={`${styles.startButton} ${styles.desktopOnly}`} href="/operative/record">
+                            <Link
+                              className={`${styles.startButton} ${styles.desktopOnly}`}
+                              href={check.site_id ? `/operative/record?site=${check.site_id}` : "/operative/record"}
+                            >
                               Start
                             </Link>
                           </>
@@ -289,12 +425,18 @@ export default function OperatorDashboardPage() {
                         </div>
                       ))}
                     </div>
+                    <Link className={styles.reportLink} href="/operative/reports">
+                      View my full report
+                    </Link>
                   </section>
                 </aside>
               </div>
             </>
           )}
 
+          <Link className={`${styles.reportLink} ${styles.reportLinkMobile}`} href="/operative/reports">
+            View my activity report
+          </Link>
           <SyncStatus className={styles.mobileSync} />
         </div>
       </section>

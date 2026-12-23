@@ -1,5 +1,6 @@
 import { configureStore } from "@reduxjs/toolkit";
 import auth_reducer from "./auth_slice";
+import intro_reducer from "./intro_slice";
 import onboarding_reducer from "./onboarding_slice";
 import resource_reducer from "./resource_slice";
 import team_reducer from "./team_slice";
@@ -10,6 +11,7 @@ export const make_store = () => {
     reducer: {
       auth: auth_reducer,
       onboarding: onboarding_reducer,
+      intro: intro_reducer,
       team: team_reducer,
       workspace: workspace_reducer,
       resource: resource_reducer,

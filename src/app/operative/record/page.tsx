@@ -267,7 +267,9 @@ function OperatorRecordFlow() {
   const redo_id = search_params.get("redo");
   const fileInput = useRef<HTMLInputElement>(null);
   const nextPhotoId = useRef(4);
-  const [step, setStep] = useState<Step>(standaloneReport ? "report" : redo_id ? "checklist" : "site");
+  // A site passed in the link (from a due check or the dashboard's chosen site) means there is nothing left to pick.
+  const site_from_link = search_params.get("site");
+  const [step, setStep] = useState<Step>(standaloneReport ? "report" : redo_id ? "checklist" : site_from_link ? "activity" : "site");
   const person = useAppSelector((state) => state.auth.user?.full_name ?? "You");
   const [siteId, setSiteId] = useState(search_params.get("site") ?? "");
   const [otherWork, setOtherWork] = useState(false);
@@ -341,6 +343,15 @@ function OperatorRecordFlow() {
   const passed = checklist.filter((item) => answerFor(item.id) === "pass").length;
   const failedItems = checklist.filter((item) => answerFor(item.id) === "fail");
   const flowIndex = flowSteps.indexOf(step);
+
+  // Arriving with the site already chosen skips the picker, so the location check that the picker would start runs here.
+  const arrived_with_site = useRef(Boolean(site_from_link) && !standaloneReport && !redo_id);
+  const check_on_arrival = flow.check_location;
+  useEffect(() => {
+    if (!arrived_with_site.current) return;
+    arrived_with_site.current = false;
+    run_in_background(check_on_arrival());
+  }, [check_on_arrival]);
 
   const go = (next: Step) => {
     if (next === "activity") run_in_background(flow.check_location());

@@ -747,3 +747,139 @@
   color: #8b879a;
   font-size: 14px;
 }
+
+/* Someone on several sites picks where they are; the server then checks their location. */
+.siteChoose {
+  grid-template-columns: 44px minmax(0, 1fr);
+}
+.siteChoices {
+  display: flex;
+  grid-column: 1 / -1;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.siteChoice {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  gap: 8px;
+  padding: 0 18px;
+  border: 1px solid rgb(255 255 255 / 28%);
+  border-radius: 999px;
+  background: rgb(255 255 255 / 8%);
+  color: #fff;
+  cursor: pointer;
+  font:
+    500 14px/18px "Helvetica Neue",
+    Helvetica,
+    Arial,
+    sans-serif;
+}
+.siteChoice:hover:not(:disabled) {
+  background: rgb(255 255 255 / 16%);
+}
+.siteChoice:disabled {
+  cursor: progress;
+  opacity: 0.6;
+}
+.siteChoiceOn {
+  border-color: #407bff;
+  background: #407bff;
+  opacity: 1 !important;
+}
+.siteChoice em {
+  color: #c2d5ff;
+  font-size: 12px;
+  font-style: normal;
+}
+.siteChoiceNote {
+  display: flex;
+  grid-column: 1 / -1;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+  border-radius: 12px;
+  background: rgb(255 255 255 / 10%);
+}
+.siteChoiceNote p {
+  margin: 0;
+  max-width: 620px;
+  color: #ffe3c2;
+  font-size: 13px;
+  line-height: 18px;
+}
+.siteChoiceNote div {
+  display: flex;
+  gap: 8px;
+}
+.siteChoiceNote button {
+  height: 34px;
+  padding: 0 14px;
+  border: 1px solid rgb(255 255 255 / 40%);
+  border-radius: 999px;
+  background: transparent;
+  color: #fff;
+  cursor: pointer;
+  font:
+    500 13px/16px "Helvetica Neue",
+    Helvetica,
+    Arial,
+    sans-serif;
+}
+.siteChoiceNote button:hover {
+  background: rgb(255 255 255 / 14%);
+}
+
+.reportLink {
+  display: inline-flex;
+  width: fit-content;
+  margin-top: 12px;
+  color: #2f66e8;
+  font-size: 14px;
+  font-weight: 500;
+  text-decoration: none;
+}
+.reportLink:hover {
+  text-decoration: underline;
+}
+.reportLinkMobile {
+  display: none;
+  margin: 0 auto;
+}
+@media (max-width: 700px) {
+  .reportLinkMobile {
+    display: inline-flex;
+  }
+}
+
+.changeSite {
+  display: inline-flex;
+  height: 42px;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+  padding: 0 20px;
+  border: 1px solid #cfdcfb;
+  border-radius: 999px;
+  background: #eff4ff;
+  color: #2f66e8;
+  cursor: pointer;
+  font:
+    500 14px/18px "Helvetica Neue",
+    Helvetica,
+    Arial,
+    sans-serif;
+  transition:
+    background 0.15s,
+    border-color 0.15s;
+}
+.changeSite:hover {
+  border-color: #407bff;
+  background: #e2ebff;
+}
+.changeSite:focus-visible {
+  outline: 2px solid #407bff;
+  outline-offset: 2px;
+}
