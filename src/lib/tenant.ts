@@ -34,3 +34,53 @@ export const is_app_path = (pathname: string): boolean => /^\/(admin|supervisor|
 /** Only a path inside this site is a safe place to send someone after signing in. */
 export const safe_next_path = (value: string | null | undefined): string =>
   value && value.startsWith("/") && !value.startsWith("//") && !value.includes("\\") ? value : "/";
+
+/** The workspace a person asked for on the main site's sign-in form. Kept for this tab only, until the sign-in finishes and moves them there. */
+const pending_workspace_key = "purehive:login_workspace";
+const last_workspace_key = "purehive:last_workspace";
+
+export const remember_pending_workspace = (slug: string): void => {
+  try {
+    window.sessionStorage.setItem(pending_workspace_key, slug);
+    window.localStorage.setItem(last_workspace_key, slug);
+  } catch {
+    // Storage can be blocked; the person is then taken to their first workspace instead.
+  }
+};
+
+export const read_pending_workspace = (): string | null => {
+  try {
+    return window.sessionStorage.getItem(pending_workspace_key);
+  } catch {
+    return null;
+  }
+};
+
+export const clear_pending_workspace = (): void => {
+  try {
+    window.sessionStorage.removeItem(pending_workspace_key);
+  } catch {
+    // Nothing to clear.
+  }
+};
+
+/** The workspace this browser last signed in to, to prefill the form. */
+export const read_last_workspace = (): string => {
+  try {
+    return window.localStorage.getItem(last_workspace_key) ?? "";
+  } catch {
+    return "";
+  }
+};
+
+/** What a person may type for a workspace: "Acme", "acme", or the whole address "acme.purehiveesg.com" all mean "acme". */
+export const normalise_workspace_input = (value: string): string => {
+  const lowered = value
+    .trim()
+    .toLowerCase()
+    .replace(/^https?:\/\//, "")
+    .replace(/\/.*$/, "");
+  const host_root = root_domain.replace(/:\d+$/, "");
+  const without_root = host_root && lowered.endsWith(`.${host_root}`) ? lowered.slice(0, -(host_root.length + 1)) : lowered;
+  return without_root.replace(/[^a-z0-9-]/g, "");
+};
