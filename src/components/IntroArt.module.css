@@ -1,0 +1,283 @@
+/* Looping motion for the walkthrough illustrations. Each loop ends where it starts, so the picture keeps playing like a short clip. */
+.s {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.float {
+  animation: float 3.4s ease-in-out infinite;
+}
+.floatSoft {
+  animation: float 4.6s ease-in-out infinite;
+}
+.bob {
+  animation: bob 2.4s ease-in-out infinite;
+}
+.pop {
+  animation: pop 4s ease-in-out infinite;
+}
+.pulse {
+  animation: pulse 2s ease-in-out infinite;
+}
+.sway {
+  transform-origin: 50% 100%;
+  animation: sway 2.6s ease-in-out infinite;
+}
+.wobble {
+  transform-origin: 50% 85%;
+  animation: wobble 2.8s ease-in-out infinite;
+}
+.rise {
+  transform-origin: 50% 100%;
+  animation: rise 5s ease-in-out infinite;
+}
+.grow {
+  transform-origin: 50% 100%;
+  animation: rise 4.2s ease-in-out infinite;
+}
+.blink {
+  animation: blink 2.4s ease-in-out infinite;
+}
+.drop {
+  animation: drop 2.4s cubic-bezier(0.3, 0, 0.3, 1) infinite;
+}
+.spin {
+  animation: spin 5s linear infinite;
+}
+.slide {
+  animation: slide 4.4s ease-in-out infinite;
+}
+.arrow {
+  animation: arrow 1.4s ease-in-out infinite;
+}
+.flash {
+  animation: flash 3s ease-in-out infinite;
+}
+.dash {
+  stroke-dasharray: 14 10;
+  animation: dash 1.2s linear infinite;
+}
+.donut {
+  stroke-dasharray: 100;
+  animation: donut 4s ease-in-out infinite;
+}
+.check {
+  stroke-dasharray: 30;
+  animation: check 3.6s ease-in-out infinite;
+}
+
+@keyframes float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-7px);
+  }
+}
+@keyframes bob {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-5px);
+  }
+}
+@keyframes pop {
+  0% {
+    transform: scale(0);
+    opacity: 0;
+  }
+  12% {
+    transform: scale(1.2);
+    opacity: 1;
+  }
+  20%,
+  86% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(0.6);
+    opacity: 0;
+  }
+}
+@keyframes pulse {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.14);
+  }
+}
+@keyframes sway {
+  0%,
+  100% {
+    transform: rotate(-12deg);
+  }
+  50% {
+    transform: rotate(8deg);
+  }
+}
+@keyframes wobble {
+  0%,
+  60%,
+  100% {
+    transform: rotate(0);
+  }
+  68% {
+    transform: rotate(-4deg);
+  }
+  76% {
+    transform: rotate(4deg);
+  }
+  84% {
+    transform: rotate(-3deg);
+  }
+  92% {
+    transform: rotate(2deg);
+  }
+}
+@keyframes rise {
+  0%,
+  4% {
+    transform: scaleY(0);
+  }
+  28%,
+  84% {
+    transform: scaleY(1);
+  }
+  100% {
+    transform: scaleY(0);
+  }
+}
+@keyframes blink {
+  0%,
+  100% {
+    opacity: 0.25;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+@keyframes drop {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  25% {
+    transform: translateY(-16px);
+  }
+  50% {
+    transform: translateY(0);
+  }
+  62% {
+    transform: translateY(-5px);
+  }
+  74% {
+    transform: translateY(0);
+  }
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes slide {
+  0%,
+  4% {
+    transform: translateX(-26px);
+    opacity: 0;
+  }
+  22%,
+  84% {
+    transform: translateX(0);
+    opacity: 1;
+  }
+  100% {
+    transform: translateX(26px);
+    opacity: 0;
+  }
+}
+@keyframes arrow {
+  0%,
+  100% {
+    transform: translateY(-3px);
+  }
+  50% {
+    transform: translateY(4px);
+  }
+}
+@keyframes flash {
+  0%,
+  70%,
+  100% {
+    opacity: 0;
+  }
+  76% {
+    opacity: 0.9;
+  }
+  90% {
+    opacity: 0;
+  }
+}
+@keyframes dash {
+  to {
+    stroke-dashoffset: -24;
+  }
+}
+@keyframes donut {
+  0%,
+  6% {
+    stroke-dashoffset: 100;
+  }
+  45%,
+  88% {
+    stroke-dashoffset: 28;
+  }
+  100% {
+    stroke-dashoffset: 100;
+  }
+}
+@keyframes check {
+  0%,
+  10% {
+    stroke-dashoffset: 30;
+  }
+  30%,
+  88% {
+    stroke-dashoffset: 0;
+  }
+  100% {
+    stroke-dashoffset: 30;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .float,
+  .floatSoft,
+  .bob,
+  .pop,
+  .pulse,
+  .sway,
+  .wobble,
+  .rise,
+  .grow,
+  .blink,
+  .drop,
+  .spin,
+  .slide,
+  .arrow,
+  .flash,
+  .dash,
+  .donut,
+  .check {
+    animation: none;
+    opacity: 1;
+    transform: none;
+  }
+  .flash {
+    opacity: 0;
+  }
+}
