@@ -4,7 +4,9 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { api_request } from "@/lib/api";
 import type { OnboardingData } from "@/lib/api_types";
+import { address_suffix } from "@/lib/tenant";
 import { role_from_label, role_labels } from "@/lib/team_roles";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import {
@@ -650,12 +652,20 @@ function OnboardingForm({ data }: { data: OnboardingData }) {
                 <Workspace
                   workspaceName={workspaceName}
                   workspaceSlug={workspaceSlug}
+                  savedSlug={data.workspace?.workspace_slug ?? ""}
                   region={region}
                   period={period}
                   busy={busy}
                   errors={field_errors}
                   onWorkspaceName={with_clear("workspace-name", setWorkspaceName)}
-                  onWorkspaceSlug={with_clear("workspace-address", (value) => setWorkspaceSlug(value.toLowerCase().replace(/\s+/g, "-")))}
+                  onWorkspaceSlug={with_clear("workspace-address", (value) =>
+                    setWorkspaceSlug(
+                      value
+                        .toLowerCase()
+                        .replace(/\s+/g, "-")
+                        .replace(/[^a-z0-9-]/g, ""),
+                    ),
+                  )}
                   onRegion={setRegion}
                   onPeriod={setPeriod}
                   onBack={() => goToStep(1)}
@@ -823,9 +833,36 @@ function CompanyProfile({
   );
 }
 
+type SlugState = { slug: string; status: "ok" | "taken"; reason: string | null };
+
+/** Asks the server, a moment after typing stops, whether a workspace address is free. Returns nothing for an address that was already saved. */
+function useSlugCheck(slug: string, saved_slug: string): SlugState | null {
+  const [result, setResult] = useState<SlugState | null>(null);
+  const checkable = slug.length >= 3 && slug !== saved_slug && /^[a-z0-9][a-z0-9-]{1,38}[a-z0-9]$/.test(slug);
+  useEffect(() => {
+    if (!checkable) return;
+    let cancelled = false;
+    const timer = window.setTimeout(() => {
+      api_request<{ available: boolean; reason: string | null }>(`/api/workspaces/availability?slug=${encodeURIComponent(slug)}`, {
+        workspace_id: null,
+      })
+        .then((data) => {
+          if (!cancelled) setResult({ slug, status: data.available ? "ok" : "taken", reason: data.reason });
+        })
+        .catch(() => undefined);
+    }, 350);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [slug, checkable]);
+  return checkable && result?.slug === slug ? result : null;
+}
+
 function Workspace({
   workspaceName,
   workspaceSlug,
+  savedSlug,
   region,
   period,
   busy,
@@ -838,6 +875,7 @@ function Workspace({
 }: {
   workspaceName: string;
   workspaceSlug: string;
+  savedSlug: string;
   region: string;
   period: string;
   busy: boolean;
@@ -848,6 +886,8 @@ function Workspace({
   onPeriod: (value: string) => void;
   onBack: () => void;
 }) {
+  const slug_check = useSlugCheck(workspaceSlug, savedSlug);
+  const suffix = address_suffix();
   return (
     <>
       <div className={styles.cardHeader}>
@@ -872,9 +912,16 @@ function Workspace({
           id="workspace-address"
           value={workspaceSlug}
           onChange={onWorkspaceSlug}
-          error={errors["workspace-address"]}
-          note={`Your team signs in at ${workspaceSlug || "workspace"}.purehive.app`}
-          mobileNote={`${workspaceSlug || "workspace"}.purehive.app`}
+          error={
+            errors["workspace-address"] ??
+            (slug_check?.status === "taken" ? (slug_check.reason ?? "That address is not available.") : undefined)
+          }
+          note={
+            slug_check?.status === "ok"
+              ? `✓ ${workspaceSlug}${suffix} is available. Your team signs in there.`
+              : `Your team signs in at ${workspaceSlug || "workspace"}${suffix}`
+          }
+          mobileNote={`${workspaceSlug || "workspace"}${suffix}`}
         />
         <SelectField
           label="Data storage region"

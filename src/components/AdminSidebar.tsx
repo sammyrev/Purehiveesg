@@ -8,6 +8,8 @@ import type { AuthUser } from "@/lib/api_types";
 import { log_out } from "@/store/auth_slice";
 import { clear_resources } from "@/store/resource_slice";
 import { workspace_selected } from "@/store/workspace_slice";
+import { tenancy_enabled } from "@/lib/tenant";
+import { go_to_workspace } from "@/lib/workspace_handoff";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { FeedbackModal } from "./FeedbackModal";
 import { OperatorFeedbackModal } from "./OperatorFeedbackModal";
@@ -156,6 +158,7 @@ export function AdminSidebar({ className = "", role = "admin" }: { className?: s
   const router = useRouter();
   const dispatch = useAppDispatch();
   const auth_user = useAppSelector((state) => state.auth.user);
+  const auth_token = useAppSelector((state) => state.auth.token);
   const workspaces = useAppSelector((state) => state.workspace.list);
   const active_workspace = useAppSelector((state) => state.workspace.active_id);
   const workspace_name = workspaces.find((workspace) => workspace.workspace_id === active_workspace)?.company_name ?? "Your workspace";
@@ -211,6 +214,12 @@ export function AdminSidebar({ className = "", role = "admin" }: { className?: s
             aria-label="Workspace"
             value={active_workspace ?? ""}
             onChange={(event) => {
+              const chosen = workspaces.find((workspace) => workspace.workspace_id === event.target.value);
+              if (tenancy_enabled && chosen?.workspace_slug && auth_token) {
+                // Each workspace has its own address, so switching opens that address, still signed in.
+                run_in_background(go_to_workspace(chosen.workspace_slug, "/login", auth_token));
+                return;
+              }
               dispatch(workspace_selected(event.target.value));
               dispatch(clear_resources());
               router.refresh();

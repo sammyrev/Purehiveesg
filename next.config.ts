@@ -4,6 +4,8 @@ import { withSentryConfig } from "@sentry/nextjs/config";
 const legacyAdminRoutes = ["dashboard", "onboarding", "sites", "reports", "contracts", "issues", "team", "audit-history"];
 
 const nextConfig: NextConfig = {
+  // Workspaces are served on their own subdomains (acme.localhost:3000 in development), which Next treats as other origins.
+  allowedDevOrigins: ["*.localhost"],
   async redirects() {
     return [
       ...legacyAdminRoutes.map((route) => ({

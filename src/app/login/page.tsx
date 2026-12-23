@@ -2,15 +2,46 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useEffect, useState } from "react";
 import AuthBrandPanel, { MobileAuthHeader } from "@/components/AuthBrandPanel";
+import { api_request } from "@/lib/api";
 import { home_path_for } from "@/lib/home_path";
+import { current_subdomain, root_origin, tenancy_enabled } from "@/lib/tenant";
 import { useAppSelector } from "@/store/hooks";
 import { useLogin } from "@/store/use_login";
 import authStyles from "./page.module.css";
 import sharedStyles from "../signup/page.module.css";
 import { on_submit } from "@/lib/background";
+
+/** On a workspace's own address the sign-in names the workspace; a person who was signed out of the wrong one is told why. */
+function WorkspaceBanner() {
+  const search = useSearchParams();
+  const [name, setName] = useState<string | null>(null);
+  const slug = typeof window === "undefined" ? null : current_subdomain();
+  useEffect(() => {
+    if (!slug) return;
+    let cancelled = false;
+    api_request<{ workspace_name: string }>(`/api/workspaces/public/${encodeURIComponent(slug)}`, { workspace_id: null })
+      .then((data) => {
+        if (!cancelled) setName(data.workspace_name);
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [slug]);
+  return (
+    <>
+      <p>{name ? `Log in to ${name}.` : "Log in to your company workspace."}</p>
+      {search.get("notice") === "wrong_workspace" ? (
+        <p role="alert" style={{ color: "#b42318" }}>
+          Your account doesn&apos;t belong to this workspace. Sign in with an account that does.
+        </p>
+      ) : null}
+    </>
+  );
+}
 
 export default function LoginPage() {
   const [rememberMe, setRememberMe] = useState(false);
@@ -35,7 +66,9 @@ export default function LoginPage() {
         <form className={sharedStyles.form} onSubmit={on_submit(submit_login)}>
           <div className={sharedStyles.formHeader}>
             <h2>Welcome back</h2>
-            <p>Log in to your company workspace.</p>
+            <Suspense fallback={<p>Log in to your company workspace.</p>}>
+              <WorkspaceBanner />
+            </Suspense>
           </div>
 
           <div className={sharedStyles.fields}>
@@ -95,7 +128,11 @@ export default function LoginPage() {
 
           <p className={authStyles.newAccount}>
             <span>New to PureHive?</span>
-            <Link href="/signup">Create a company account</Link>
+            {tenancy_enabled && typeof window !== "undefined" && current_subdomain() ? (
+              <a href={`${root_origin()}/signup`}>Create a company account</a>
+            ) : (
+              <Link href="/signup">Create a company account</Link>
+            )}
           </p>
         </form>
       </main>
