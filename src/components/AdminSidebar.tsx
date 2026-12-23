@@ -8,7 +8,6 @@ import type { AuthUser } from "@/lib/api_types";
 import { log_out } from "@/store/auth_slice";
 import { clear_resources } from "@/store/resource_slice";
 import { workspace_selected } from "@/store/workspace_slice";
-import { open_intro } from "@/store/intro_slice";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { FeedbackModal } from "./FeedbackModal";
 import { OperatorFeedbackModal } from "./OperatorFeedbackModal";
@@ -199,10 +198,6 @@ export function AdminSidebar({ className = "", role = "admin" }: { className?: s
           ))}
         </nav>
         <div className={styles.sidebarSpacer} />
-        <button className={styles.navItem} type="button" onClick={() => dispatch(open_intro())}>
-          <Icon name="message" size={20} />
-          <span>How PureHive works</span>
-        </button>
         <div className={styles.feedback}>
           <strong>Pilot programme</strong>
           <p>Something not working? Tell us in under a minute.</p>

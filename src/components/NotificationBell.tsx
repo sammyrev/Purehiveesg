@@ -9,6 +9,7 @@ import { when_label } from "@/lib/work_types";
 import { useAppSelector } from "@/store/hooks";
 import { useAction, useResource } from "@/store/useResource";
 import { run_in_background } from "@/lib/background";
+import { HelpButton } from "@/components/HelpButton";
 
 type Notice = {
   notification_id: string;
@@ -80,101 +81,104 @@ export function NotificationBell() {
 
   const unread = list.data?.unread_count ?? 0;
   return (
-    <div ref={root} style={{ position: "relative" }}>
-      <button
-        className={`${styles.notification} ${bell_styles.hoverable}`}
-        type="button"
-        aria-label={unread ? `Notifications, ${unread} unread` : "Notifications"}
-        aria-haspopup="menu"
-        aria-expanded={open}
-        onClick={() => setOpen((current) => !current)}
-      >
-        <img className={ringing ? bell_styles.ring : undefined} src="/assets/dashboard/topbar-bell.svg" alt="" />
-        {unread ? (
-          <span
-            aria-hidden="true"
-            style={{
-              position: "absolute",
-              top: 4,
-              right: 4,
-              minWidth: 16,
-              height: 16,
-              padding: "0 4px",
-              borderRadius: 8,
-              background: "#d92d20",
-              color: "#fff",
-              fontSize: 10,
-              lineHeight: "16px",
-              fontWeight: 700,
-            }}
-          >
-            {unread > 9 ? "9+" : unread}
-          </span>
-        ) : null}
-      </button>
-      {open ? (
-        <div
-          role="menu"
-          style={{
-            position: "absolute",
-            right: 0,
-            top: "calc(100% + 8px)",
-            width: 340,
-            maxHeight: 420,
-            overflowY: "auto",
-            background: "#fff",
-            border: "1px solid #e4e2eb",
-            borderRadius: 12,
-            boxShadow: "0 12px 32px rgba(16,24,40,.14)",
-            zIndex: 60,
-          }}
+    <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+      <HelpButton />
+      <div ref={root} style={{ position: "relative" }}>
+        <button
+          className={`${styles.notification} ${bell_styles.hoverable}`}
+          type="button"
+          aria-label={unread ? `Notifications, ${unread} unread` : "Notifications"}
+          aria-haspopup="menu"
+          aria-expanded={open}
+          onClick={() => setOpen((current) => !current)}
         >
-          <div
-            style={{
-              display: "flex",
-              justifyContent: "space-between",
-              alignItems: "center",
-              padding: "12px 14px",
-              borderBottom: "1px solid #eeecf3",
-            }}
-          >
-            <strong>Notifications</strong>
-            <button
-              type="button"
-              disabled={!unread}
-              onClick={() => run_in_background(read_all())}
-              style={{ border: 0, background: "none", color: "#5b3fd1", cursor: unread ? "pointer" : "default" }}
-            >
-              Mark all read
-            </button>
-          </div>
-          {(list.data?.notifications ?? []).length === 0 ? (
-            <p style={{ padding: 14, margin: 0 }}>{list.loading ? "Loading…" : "You're all caught up."}</p>
-          ) : null}
-          {(list.data?.notifications ?? []).map((notice) => (
-            <button
-              key={notice.notification_id}
-              type="button"
-              role="menuitem"
-              onClick={() => run_in_background(open_notice(notice))}
+          <img className={ringing ? bell_styles.ring : undefined} src="/assets/dashboard/topbar-bell.svg" alt="" />
+          {unread ? (
+            <span
+              aria-hidden="true"
               style={{
-                display: "block",
-                width: "100%",
-                textAlign: "left",
-                padding: "10px 14px",
-                border: 0,
-                borderBottom: "1px solid #f4f3f8",
-                background: notice.is_read ? "#fff" : "#f6f4ff",
-                cursor: "pointer",
+                position: "absolute",
+                top: 4,
+                right: 4,
+                minWidth: 16,
+                height: 16,
+                padding: "0 4px",
+                borderRadius: 8,
+                background: "#d92d20",
+                color: "#fff",
+                fontSize: 10,
+                lineHeight: "16px",
+                fontWeight: 700,
               }}
             >
-              <strong style={{ display: "block", fontSize: 13 }}>{notice.title}</strong>
-              {notice.body ? <span style={{ display: "block", fontSize: 12, color: "#4b4a58" }}>{notice.body}</span> : null}
-              <small style={{ color: "#7a7890" }}>{when_label(notice.created_at)}</small>
-            </button>
-          ))}
-        </div>
-      ) : null}
+              {unread > 9 ? "9+" : unread}
+            </span>
+          ) : null}
+        </button>
+        {open ? (
+          <div
+            role="menu"
+            style={{
+              position: "absolute",
+              right: 0,
+              top: "calc(100% + 8px)",
+              width: 340,
+              maxHeight: 420,
+              overflowY: "auto",
+              background: "#fff",
+              border: "1px solid #e4e2eb",
+              borderRadius: 12,
+              boxShadow: "0 12px 32px rgba(16,24,40,.14)",
+              zIndex: 60,
+            }}
+          >
+            <div
+              style={{
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+                padding: "12px 14px",
+                borderBottom: "1px solid #eeecf3",
+              }}
+            >
+              <strong>Notifications</strong>
+              <button
+                type="button"
+                disabled={!unread}
+                onClick={() => run_in_background(read_all())}
+                style={{ border: 0, background: "none", color: "#5b3fd1", cursor: unread ? "pointer" : "default" }}
+              >
+                Mark all read
+              </button>
+            </div>
+            {(list.data?.notifications ?? []).length === 0 ? (
+              <p style={{ padding: 14, margin: 0 }}>{list.loading ? "Loading…" : "You're all caught up."}</p>
+            ) : null}
+            {(list.data?.notifications ?? []).map((notice) => (
+              <button
+                key={notice.notification_id}
+                type="button"
+                role="menuitem"
+                onClick={() => run_in_background(open_notice(notice))}
+                style={{
+                  display: "block",
+                  width: "100%",
+                  textAlign: "left",
+                  padding: "10px 14px",
+                  border: 0,
+                  borderBottom: "1px solid #f4f3f8",
+                  background: notice.is_read ? "#fff" : "#f6f4ff",
+                  cursor: "pointer",
+                }}
+              >
+                <strong style={{ display: "block", fontSize: 13 }}>{notice.title}</strong>
+                {notice.body ? <span style={{ display: "block", fontSize: 12, color: "#4b4a58" }}>{notice.body}</span> : null}
+                <small style={{ color: "#7a7890" }}>{when_label(notice.created_at)}</small>
+              </button>
+            ))}
+          </div>
+        ) : null}
+      </div>
     </div>
   );
 }
