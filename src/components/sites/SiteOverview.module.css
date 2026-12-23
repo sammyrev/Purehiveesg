@@ -1980,3 +1980,192 @@
     font-size: 15px;
   }
 }
+
+/* Site team editor inside the Edit site drawer. */
+.teamEditor {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.teamEditorList {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  border: 1px solid #e4e2eb;
+  border-radius: 12px;
+  list-style: none;
+}
+.teamEditorList:empty {
+  display: none;
+}
+.teamEditorRow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+}
+.teamEditorRow + .teamEditorRow {
+  border-top: 1px solid #efedf3;
+}
+.teamEditorName {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+}
+.teamEditorName strong {
+  overflow: hidden;
+  color: #120048;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.teamEditorName small {
+  color: #8b879a;
+  font-size: 12px;
+  line-height: 16px;
+}
+.teamEditorRemoved .teamEditorName strong {
+  color: #8b879a;
+  text-decoration: line-through;
+}
+.teamEditorAction {
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #407bff;
+  cursor: pointer;
+  font:
+    500 13px/16px "Helvetica Neue",
+    Helvetica,
+    Arial,
+    sans-serif;
+}
+.teamEditorAction:hover {
+  background: #eff4ff;
+}
+.teamEditorDanger {
+  color: #c8321f;
+}
+.teamEditorDanger:hover {
+  background: #fdecea;
+}
+.teamEditorEmpty {
+  margin: 0;
+  color: #8b879a;
+  font-size: 13px;
+}
+.addPerson {
+  display: inline-flex;
+  height: 44px;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 1px dashed #b9c9f5;
+  border-radius: 10px;
+  background: #f6f9ff;
+  color: #2f66e8;
+  cursor: pointer;
+  font:
+    500 14px/18px "Helvetica Neue",
+    Helvetica,
+    Arial,
+    sans-serif;
+}
+.addPerson:hover {
+  border-style: solid;
+  background: #eff4ff;
+}
+.addPerson span {
+  font-size: 18px;
+  line-height: 18px;
+}
+.picker {
+  overflow: hidden;
+  border: 1px solid #407bff;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 0 0 3px rgb(64 123 255 / 14%);
+}
+.pickerHead {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 8px 8px 14px;
+  border-bottom: 1px solid #efedf3;
+}
+.pickerSearch {
+  min-width: 0;
+  flex: 1;
+  height: 32px;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: #120048;
+  font:
+    400 14px/20px "Helvetica Neue",
+    Helvetica,
+    Arial,
+    sans-serif;
+}
+.pickerSearch::placeholder {
+  color: #9b97ad;
+}
+.pickerList {
+  max-height: 220px;
+  margin: 0;
+  padding: 4px;
+  overflow-y: auto;
+  list-style: none;
+}
+.pickerRow {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  cursor: pointer;
+  text-align: left;
+}
+.pickerRow:hover,
+.pickerRow:focus-visible {
+  background: #eff4ff;
+  outline: 0;
+}
+.pickerAdd {
+  color: #407bff;
+  font-size: 13px;
+  font-weight: 500;
+  opacity: 0;
+}
+.pickerRow:hover .pickerAdd,
+.pickerRow:focus-visible .pickerAdd {
+  opacity: 1;
+}
+.pickerNote {
+  padding: 14px;
+  color: #8b879a;
+  font-size: 13px;
+  text-align: center;
+}
+.pickerRole {
+  flex: 0 0 auto;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: #f1ede8;
+  color: #55516a;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 16px;
+}
+.pickerAdd {
+  min-width: 44px;
+  text-align: right;
+}

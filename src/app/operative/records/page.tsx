@@ -25,11 +25,31 @@ const iconPaths: Record<IconName, ReactNode> = {
 };
 
 function Icon({ name, size = 18 }: { name: IconName; size?: number }) {
-  return <svg aria-hidden="true" className={styles.icon} width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">{iconPaths[name]}</svg>;
+  return (
+    <svg
+      aria-hidden="true"
+      className={styles.icon}
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      {iconPaths[name]}
+    </svg>
+  );
 }
 
 type FilterId = "all" | "pending" | "verified" | "rejected";
-const filters: { id: FilterId; label: string }[] = [{ id: "all", label: "All" }, { id: "pending", label: "Pending" }, { id: "verified", label: "Verified" }, { id: "rejected", label: "Rejected" }];
+const filters: { id: FilterId; label: string }[] = [
+  { id: "all", label: "All" },
+  { id: "pending", label: "Pending" },
+  { id: "verified", label: "Verified" },
+  { id: "rejected", label: "Rejected" },
+];
 
 function StatusPill({ status }: { status: RecordState }) {
   return <span className={`${styles.pill} ${styles[`pill_${status}`]}`}>{state_label[status]}</span>;
@@ -65,15 +85,32 @@ export default function OperatorRecordsPage() {
 
           <div className={styles.filters} role="tablist" aria-label="Filter records">
             {filters.map((item) => (
-              <button className={item.id === filter ? styles.filterOn : ""} type="button" role="tab" aria-selected={item.id === filter} key={item.id} onClick={() => setFilter(item.id)}>{item.label}</button>
+              <button
+                className={item.id === filter ? styles.filterOn : ""}
+                type="button"
+                role="tab"
+                aria-selected={item.id === filter}
+                key={item.id}
+                onClick={() => setFilter(item.id)}
+              >
+                {item.label}
+              </button>
             ))}
           </div>
 
           {rejected ? (
             <div className={`${styles.rejectedBanner} ${styles.desktopOnly}`}>
               <FileThumb className={styles.bannerThumb} src={rejected.first_file_url} alt="First photo" />
-              <span className={styles.bannerCopy}><strong>{rejected.activity_name ?? "Inspection"} was rejected · {day_label(rejected.submitted_at)}</strong><small>Your supervisor: “{rejected.decision_reason}”</small></span>
-              <Link className={styles.redoNow} href={`/operative/records/${rejected.record_id}`}><Icon name="refresh" size={14} />Redo now</Link>
+              <span className={styles.bannerCopy}>
+                <strong>
+                  {rejected.activity_name ?? "Inspection"} was rejected · {day_label(rejected.submitted_at)}
+                </strong>
+                <small>Your supervisor: “{rejected.decision_reason}”</small>
+              </span>
+              <Link className={styles.redoNow} href={`/operative/records/${rejected.record_id}`}>
+                <Icon name="refresh" size={14} />
+                Redo now
+              </Link>
             </div>
           ) : null}
 
@@ -84,15 +121,34 @@ export default function OperatorRecordsPage() {
                   <li key={record.record_id}>
                     <Link className={styles.row} href={`/operative/records/${record.record_id}`}>
                       <FileThumb className={styles.thumb} src={record.first_file_url} alt="First photo" />
-                      <span className={styles.rowCopy}><strong>{record.activity_name ?? "Inspection"}</strong><small>{fmt_count(record.photo_count)} photos · {short_ref("EV", record.record_id)}</small></span>
-                      <span className={styles.when}>{day_label(record.submitted_at)} {time_label(record.submitted_at)}</span>
+                      <span className={styles.rowCopy}>
+                        <strong>{record.activity_name ?? "Inspection"}</strong>
+                        <small>
+                          {fmt_count(record.photo_count)} photos · {short_ref("EV", record.record_id)}
+                        </small>
+                      </span>
+                      <span className={styles.when}>
+                        {day_label(record.submitted_at)} {time_label(record.submitted_at)}
+                      </span>
                       <StatusPill status={record.state} />
                       <Icon name="chevron-right" size={16} />
                     </Link>
                   </li>
                 ))}
               </ul>
-            ) : list.loading || list.error ? list.loading && !shown ? <div className={styles.desktopOnly}><DemoSkeleton variant="list" /></div> : <p className={`${styles.empty} ${styles.desktopOnly}`}>{list.error}</p> : <div className={styles.desktopOnly}><EmptyBasket title="No records yet" copy="Work you record will appear here." /></div>}
+            ) : list.loading || list.error ? (
+              list.loading && !shown ? (
+                <div className={styles.desktopOnly}>
+                  <DemoSkeleton variant="list" />
+                </div>
+              ) : (
+                <p className={`${styles.empty} ${styles.desktopOnly}`}>{list.error}</p>
+              )
+            ) : (
+              <div className={`${styles.emptyCard} ${styles.desktopOnly}`}>
+                <EmptyBasket title="No records yet" copy="Work you record will appear here." />
+              </div>
+            )}
           </div>
 
           <div className={styles.mobileList}>
@@ -100,25 +156,44 @@ export default function OperatorRecordsPage() {
               <section key={day} aria-label={day}>
                 <h2 className={styles.dayLabel}>{day}</h2>
                 <ul className={styles.cards}>
-                  {visible.filter((record) => day_label(record.submitted_at) === day).map((record) => (
-                    <li className={`${styles.card} ${record.state === "rejected" ? styles.cardRejected : ""}`} key={record.record_id}>
-                      <Link className={styles.cardMain} href={`/operative/records/${record.record_id}`}>
-                        <FileThumb className={styles.thumb} src={record.first_file_url} alt="First photo" />
-                        <span className={styles.rowCopy}><strong>{record.activity_name ?? "Inspection"}</strong><small>{fmt_count(record.photo_count)} photos · {time_label(record.submitted_at)}</small></span>
-                        <StatusPill status={record.state} />
-                      </Link>
-                      {record.state === "rejected" && record.decision_reason ? (
-                        <div className={styles.cardNote}>
-                          <span>Your supervisor: “{record.decision_reason}”</span>
-                          <Link className={styles.redoSmall} href={`/operative/records/${record.record_id}`}>Redo</Link>
-                        </div>
-                      ) : null}
-                    </li>
-                  ))}
+                  {visible
+                    .filter((record) => day_label(record.submitted_at) === day)
+                    .map((record) => (
+                      <li className={`${styles.card} ${record.state === "rejected" ? styles.cardRejected : ""}`} key={record.record_id}>
+                        <Link className={styles.cardMain} href={`/operative/records/${record.record_id}`}>
+                          <FileThumb className={styles.thumb} src={record.first_file_url} alt="First photo" />
+                          <span className={styles.rowCopy}>
+                            <strong>{record.activity_name ?? "Inspection"}</strong>
+                            <small>
+                              {fmt_count(record.photo_count)} photos · {time_label(record.submitted_at)}
+                            </small>
+                          </span>
+                          <StatusPill status={record.state} />
+                        </Link>
+                        {record.state === "rejected" && record.decision_reason ? (
+                          <div className={styles.cardNote}>
+                            <span>Your supervisor: “{record.decision_reason}”</span>
+                            <Link className={styles.redoSmall} href={`/operative/records/${record.record_id}`}>
+                              Redo
+                            </Link>
+                          </div>
+                        ) : null}
+                      </li>
+                    ))}
                 </ul>
               </section>
             ))}
-            {list.loading && !shown ? <DemoSkeleton variant="list" /> : list.error ? <p className={styles.empty} role="alert">{list.error}</p> : visible.length === 0 ? <EmptyBasket title="No records yet" copy="Work you record will appear here." /> : null}
+            {list.loading && !shown ? (
+              <DemoSkeleton variant="list" />
+            ) : list.error ? (
+              <p className={styles.empty} role="alert">
+                {list.error}
+              </p>
+            ) : visible.length === 0 ? (
+              <div className={styles.emptyCard}>
+                <EmptyBasket title="No records yet" copy="Work you record will appear here." />
+              </div>
+            ) : null}
           </div>
           {paging.total > 0 ? <Pagination state={paging} noun="records" /> : null}
         </div>

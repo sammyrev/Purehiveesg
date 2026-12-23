@@ -18,6 +18,7 @@ import { SiteQrCard } from "./SiteQrCard";
 import { SiteTabs } from "./SiteTabs";
 import { useSiteRoutes, type SiteRole } from "./siteRoutes";
 import type { ApiRequirementRow, ApiSiteDetail } from "./siteTypes";
+import { SiteTeamEditor, type SitePerson } from "./SiteTeamEditor";
 import { combined_percent, useContractCoverage } from "./useContractCoverage";
 import styles from "./SiteOverview.module.css";
 import { EmptyBasket } from "@/components/EmptyBasket";
@@ -90,7 +91,7 @@ function Icon({ name, size = 18 }: { name: IconName; size?: number }) {
 
 type Tone = "partial" | "covered" | "missing";
 type ClientRow = { client_id: string; name: string };
-type TeamMember = { user_id: string; full_name: string; role: string };
+type TeamMember = { user_id: string; full_name: string; role: string; email: string };
 
 const initials_of = (name: string): string =>
   name
@@ -145,12 +146,13 @@ export function SiteOverview({ role = "admin" }: { role?: SiteRole }) {
   const loading = detail.loading && !detail.data;
   const [editOpen, setEditOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
-  const [editDropdown, setEditDropdown] = useState<"client" | "siteType" | "supervisor" | null>(null);
+  const [editDropdown, setEditDropdown] = useState<"client" | "siteType" | null>(null);
   const [siteName, setSiteName] = useState("");
   const [client, setClient] = useState("");
   const [address, setAddress] = useState("");
   const [siteType, setSiteType] = useState("Commercial office");
-  const [supervisor, setSupervisor] = useState("");
+  const [team_removed, setTeamRemoved] = useState<string[]>([]);
+  const [team_added, setTeamAdded] = useState<SitePerson[]>([]);
   const [accessNotes, setAccessNotes] = useState("");
   const [editError, setEditError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -229,19 +231,25 @@ export function SiteOverview({ role = "admin" }: { role?: SiteRole }) {
   const req_paging = usePagination(requirements, site_id ?? "");
   const team_paging = usePagination(team, site_id ?? "");
   const members = team_list.data?.members ?? [];
-  const supervisors = members.filter((member) => member.role === "supervisor");
+  const assignable: SitePerson[] = members.flatMap((member) =>
+    member.role === "supervisor" || member.role === "operator"
+      ? [{ user_id: member.user_id, full_name: member.full_name, role: member.role, email: member.email }]
+      : [],
+  );
 
   /** Opens the edit drawer with the site's current values. */
-  const openEdit = () => {
+  const openEdit = (to_team = false) => {
     if (!site) return;
     setSiteName(site.name);
     setClient(site.client?.name ?? "");
     setAddress(site.address);
     setSiteType(site.site_type ?? "Commercial office");
-    setSupervisor(site.supervisors[0]?.full_name ?? "");
+    setTeamRemoved([]);
+    setTeamAdded([]);
     setAccessNotes(site.access_notes ?? "");
     setEditError(null);
     setEditOpen(true);
+    if (to_team) window.setTimeout(() => document.getElementById("site-team")?.scrollIntoView({ behavior: "smooth", block: "center" }), 80);
   };
   /** Saves the changed fields, then moves the supervisor assignment if it changed. */
   const saveEdit = async () => {
@@ -262,20 +270,20 @@ export function SiteOverview({ role = "admin" }: { role?: SiteRole }) {
           ...(chosen_client && chosen_client.client_id !== site.client?.client_id ? { client_id: chosen_client.client_id } : {}),
         },
       });
-      const next = supervisors.find((member) => member.full_name === supervisor);
-      if (next && next.user_id !== site.supervisors[0]?.user_id) {
+      for (const person of team_added) {
         await act({
           method: "POST",
           path: `/api/sites/${site.site_id}/assignments`,
-          body: { user_id: next.user_id, role: "supervisor" },
-          invalidate: ["site", "sites"],
+          body: { user_id: person.user_id, role: person.role },
+          invalidate: ["site", "sites", "dashboard"],
         });
-        if (site.supervisors[0])
-          await act({
-            method: "DELETE",
-            path: `/api/sites/${site.site_id}/assignments/${site.supervisors[0].user_id}`,
-            invalidate: ["site", "sites"],
-          });
+      }
+      for (const user_id of team_removed) {
+        await act({
+          method: "DELETE",
+          path: `/api/sites/${site.site_id}/assignments/${user_id}`,
+          invalidate: ["site", "sites", "dashboard"],
+        });
       }
       closeEdit();
     } catch (error) {
@@ -318,7 +326,7 @@ export function SiteOverview({ role = "admin" }: { role?: SiteRole }) {
     setEditDropdown(null);
   };
   const renderEditDropdown = (
-    id: "client" | "siteType" | "supervisor",
+    id: "client" | "siteType",
     label: string,
     value: string,
     options: string[],
@@ -470,7 +478,7 @@ export function SiteOverview({ role = "admin" }: { role?: SiteRole }) {
                 </div>
                 <div className={styles.siteActions}>
                   {role === "admin" ? (
-                    <button className={styles.secondaryButton} type="button" onClick={openEdit}>
+                    <button className={styles.secondaryButton} type="button" onClick={() => openEdit()}>
                       <img src="/assets/site-detail/edit.svg" alt="" />
                       Edit site
                     </button>
@@ -608,10 +616,10 @@ export function SiteOverview({ role = "admin" }: { role?: SiteRole }) {
                     <div className={styles.cardHeader}>
                       <h2>Team on site</h2>
                       {role === "admin" ? (
-                        <Link className={styles.textLink} href="/admin/team">
+                        <button className={styles.textLink} type="button" onClick={() => openEdit(true)}>
                           Manage
                           <img src="/assets/site-detail/chevron-right-small.svg" alt="" />
-                        </Link>
+                        </button>
                       ) : null}
                     </div>
                     <div className={styles.teamList}>
@@ -679,13 +687,18 @@ export function SiteOverview({ role = "admin" }: { role?: SiteRole }) {
                   setSiteType,
                 )}
               </div>
-              {renderEditDropdown(
-                "supervisor",
-                "Site supervisor",
-                supervisor || "Choose a supervisor",
-                supervisors.map((member) => member.full_name),
-                setSupervisor,
-              )}
+              <SiteTeamEditor
+                current={site?.team ?? []}
+                everyone={assignable}
+                removed={team_removed}
+                added={team_added}
+                loading={team_list.loading && !team_list.data}
+                on_remove={(user_id) => setTeamRemoved((list) => [...list, user_id])}
+                on_undo_remove={(user_id) => setTeamRemoved((list) => list.filter((id) => id !== user_id))}
+                on_add={(person) => setTeamAdded((list) => [...list, person])}
+                on_undo_add={(user_id) => setTeamAdded((list) => list.filter((person) => person.user_id !== user_id))}
+                styles={styles}
+              />
               <label className={styles.editFormGroup}>
                 <span className={styles.editFormLabel}>Access notes</span>
                 <textarea className={styles.editTextarea} value={accessNotes} onChange={(event) => setAccessNotes(event.target.value)} />

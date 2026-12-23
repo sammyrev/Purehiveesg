@@ -28,11 +28,28 @@ export default function OperatorIssuesPage() {
       <section className={styles.main}>
         <DashboardTopbar breadcrumb="My issues" className={styles.topbar} />
         <div className={styles.content}>
-          <header className={styles.pageHeader}><div className={styles.headerCopy}><h1>My issues</h1><p>Fixes assigned to you and problems you reported.</p></div></header>
-          {list.loading ? <DemoSkeleton variant="list" /> : list.error ? <p role="alert">{list.error}</p> : issues.length === 0 ? <EmptyBasket title="Nothing open" copy="Fixes assigned to you and problems you report will appear here." /> : (
+          <header className={styles.pageHeader}>
+            <div className={styles.headerCopy}>
+              <h1>My issues</h1>
+              <p>Fixes assigned to you and problems you reported.</p>
+            </div>
+          </header>
+          {list.loading ? (
+            <DemoSkeleton variant="list" />
+          ) : list.error ? (
+            <p role="alert">{list.error}</p>
+          ) : issues.length === 0 ? (
+            <div className={styles.emptyCard}>
+              <EmptyBasket title="Nothing open" copy="Fixes assigned to you and problems you report will appear here." />
+            </div>
+          ) : (
             <ul>
               {issues.map((issue) => (
-                <li key={issue.issue_id}><Link className={styles.backLink} href={`/operative/issues/${issue.issue_id}`}>{issue.title} · {short_ref("IS", issue.issue_id)} · due {when_label(issue.due_at)}</Link></li>
+                <li key={issue.issue_id}>
+                  <Link className={styles.backLink} href={`/operative/issues/${issue.issue_id}`}>
+                    {issue.title} · {short_ref("IS", issue.issue_id)} · due {when_label(issue.due_at)}
+                  </Link>
+                </li>
               ))}
             </ul>
           )}

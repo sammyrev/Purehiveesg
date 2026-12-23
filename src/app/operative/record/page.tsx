@@ -1,6 +1,7 @@
 "use client";
 
 import { Suspense, useEffect, useRef, useState, type DragEvent, type ReactNode } from "react";
+import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { AdminSidebar } from "@/components/AdminSidebar";
 import { ApiError, api_request } from "@/lib/api";
@@ -589,7 +590,34 @@ function OperatorRecordFlow() {
           ) : null}
           {flowIndex >= 0 ? <Stepper current={flowIndex} /> : null}
 
-          {step === "site" ? (
+          {step === "site" && !flow.sites.loading && sites.length === 0 ? (
+            <section className={styles.noSites} aria-label="No sites to record at">
+              {/* eslint-disable-next-line @next/next/no-img-element -- a small local illustration */}
+              <img className={styles.noSitesImage} src="/assets/dashboard/empty-dashboard.svg" alt="" width={240} height={163} />
+              <h2>You&apos;re not on a site yet</h2>
+              <p>
+                Work is recorded against a site, and you haven&apos;t been assigned to one. Ask your supervisor or admin to add you, then
+                come back here to record your first job.
+              </p>
+              <ul className={styles.noSitesSteps}>
+                <li>
+                  <span>
+                    <Icon name="building" size={16} />
+                  </span>
+                  Your supervisor assigns you to a site
+                </li>
+                <li>
+                  <span>
+                    <Icon name="camera" size={16} />
+                  </span>
+                  Pick it here and record your work
+                </li>
+              </ul>
+              <Link className={styles.noSitesButton} href="/operative/dashboard">
+                Back to home
+              </Link>
+            </section>
+          ) : step === "site" ? (
             <>
               <label className={styles.search}>
                 <Icon name="search" size={16} />
@@ -618,6 +646,7 @@ function OperatorRecordFlow() {
                 <Icon name="chevron-right" size={16} />
               </button>
 
+              {visibleSites.length === 0 ? <p className={styles.noMatch}>No sites match &ldquo;{search.trim()}&rdquo;.</p> : null}
               <div className={`${styles.siteGrid} ${styles.desktopOnly}`}>
                 {visibleSites.map((item) => (
                   <button
