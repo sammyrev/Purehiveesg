@@ -2,6 +2,7 @@
 "use client";
 
 import { NotificationBell } from "@/components/NotificationBell";
+import { GlobalSearch } from "@/components/GlobalSearch";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
@@ -367,20 +368,23 @@ export default function TeamPage() {
   const confirmation_copy = confirmation
     ? confirmation.kind === "remove"
       ? {
-          title: `Remove ${confirmation.row.name}?`,
+          title: "Remove this member?",
+          subject: `${confirmation.row.name} · ${confirmation.row.email}`,
           body: "They lose access straight away. You can invite them again later.",
           label: "Remove member",
           danger: true,
         }
       : confirmation.kind === "revoke"
         ? {
-            title: `Revoke the invite to ${confirmation.row.email}?`,
+            title: "Revoke this invite?",
+            subject: confirmation.row.email,
             body: "The link in their email stops working.",
             label: "Revoke invite",
             danger: true,
           }
         : {
-            title: `Make ${confirmation.row.name} an Admin?`,
+            title: "Make this person an Admin?",
+            subject: `${confirmation.row.name} · ${confirmation.row.email}`,
             body: "Admins can manage the company, sites, contracts, users and reports.",
             label: "Make admin",
             danger: false,
@@ -423,15 +427,7 @@ export default function TeamPage() {
         </header>
         <header className={shell.topbar}>
           <p className={shell.breadcrumb}>Workspace / Team &amp; roles</p>
-          <label className={shell.search}>
-            <img src="/assets/dashboard/topbar-search.svg" alt="" />
-            <input
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              placeholder="Search sites, evidence, issues…"
-              aria-label="Search sites, evidence, issues"
-            />
-          </label>
+          <GlobalSearch className={shell.search} icon="/assets/dashboard/topbar-search.svg" />
           <NotificationBell />
         </header>
         <div className={styles.content}>
@@ -489,7 +485,7 @@ export default function TeamPage() {
                   <span className={styles.mobileTabLabel}>Invites · {fmt_count(invites.length)}</span>
                 </button>
                 <button
-                  className={activeTab === "roles" ? styles.tabActive : styles.tab}
+                  className={`${activeTab === "roles" ? styles.tabActive : styles.tab} ${styles.rolesTab}`}
                   type="button"
                   role="tab"
                   aria-selected={activeTab === "roles"}
@@ -499,6 +495,17 @@ export default function TeamPage() {
                   <span className={styles.mobileTabLabel}>Roles</span>
                 </button>
               </div>
+              {activeTab !== "roles" ? (
+                <label className={styles.desktopSearch}>
+                  <Icon name="search" size={18} />
+                  <input
+                    value={query}
+                    onChange={(event) => setQuery(event.target.value)}
+                    placeholder={activeTab === "pending" ? "Search invites" : "Search people by name or email"}
+                    aria-label={activeTab === "pending" ? "Search invites" : "Search people"}
+                  />
+                </label>
+              ) : null}
               {activeTab === "members" ? (
                 <label className={styles.mobileSearch}>
                   <Icon name="search" size={20} />
@@ -811,6 +818,7 @@ export default function TeamPage() {
       {confirmation && confirmation_copy ? (
         <ConfirmDialog
           title={confirmation_copy.title}
+          subject={confirmation_copy.subject}
           body={confirmation_copy.body}
           confirm_label={confirmation_copy.label}
           danger={confirmation_copy.danger}

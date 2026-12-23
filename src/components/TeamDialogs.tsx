@@ -258,6 +258,7 @@ export function InviteDialog({ on_close, on_sent }: { on_close: () => void; on_s
 
 export function ConfirmDialog({
   title,
+  subject,
   body,
   confirm_label,
   danger = false,
@@ -267,6 +268,8 @@ export function ConfirmDialog({
   on_cancel,
 }: {
   title: string;
+  /** Who or what the action is about (an email, a name). Shown in its own box so long values wrap instead of running off the card. */
+  subject?: string;
   body: string;
   confirm_label: string;
   danger?: boolean;
@@ -288,9 +291,30 @@ export function ConfirmDialog({
         aria-labelledby="confirm-dialog-title"
         aria-describedby="confirm-dialog-body"
       >
-        <div className={styles.header}>
-          <h2 id="confirm-dialog-title">{title}</h2>
-          <p id="confirm-dialog-body">{body}</p>
+        <div className={styles.confirmHead}>
+          <span className={`${styles.confirmIcon} ${danger ? styles.confirmIconDanger : ""}`} aria-hidden="true">
+            <svg
+              width="22"
+              height="22"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              {danger ? (
+                <path d="M12 4 3 20h18L12 4Zm0 6v4m0 3h.01" />
+              ) : (
+                <path d="M12 3 4 6v6c0 4.5 3.2 7.6 8 9 4.8-1.4 8-4.5 8-9V6l-8-3Zm-3 9 2.2 2.2L15.5 10" />
+              )}
+            </svg>
+          </span>
+          <div className={styles.header}>
+            <h2 id="confirm-dialog-title">{title}</h2>
+            {subject ? <p className={styles.confirmSubject}>{subject}</p> : null}
+            <p id="confirm-dialog-body">{body}</p>
+          </div>
         </div>
         {error ? (
           <p className={styles.message} role="alert">
