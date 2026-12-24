@@ -1,5 +1,5 @@
 import { read_stored_workspace_id } from "./session";
-export const apiUrl = process.env.NEXT_PUBLIC_API_URL ?? "https://purehives-backend.onrender.com";
+export const apiUrl = process.env.NEXT_PUBLIC_API_URL || "https://purehives-backend.onrender.com";
 
 export const adminTokenStorageKey = "purehive-admin-token";
 
