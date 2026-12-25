@@ -5,7 +5,14 @@ import { useEffect, useRef } from "react";
 import { api_request } from "@/lib/api";
 import { run_in_background } from "@/lib/background";
 import type { WorkspaceSummary } from "@/lib/api_types";
-import { clear_pending_workspace, current_subdomain, is_app_path, read_pending_workspace, tenancy_enabled } from "@/lib/tenant";
+import {
+  clear_pending_workspace,
+  current_subdomain,
+  is_app_path,
+  read_last_workspace,
+  read_pending_workspace,
+  tenancy_enabled,
+} from "@/lib/tenant";
 import { go_to_workspace } from "@/lib/workspace_handoff";
 import { log_out } from "@/store/auth_slice";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
@@ -67,24 +74,33 @@ export function TenantHost() {
       return;
     }
     if (moving.current) return;
-    // Someone who named a workspace on the sign-in form goes to that one; anyone else goes to the workspace they last used.
+    // 1. A workspace named on the sign-in form. A typed one that isn't theirs signs them out; a remembered, untouched one is only a hint.
     const asked = read_pending_workspace();
-    const asked_match = asked ? workspaces.find((workspace) => workspace.workspace_slug === asked) : undefined;
-    if (asked) {
-      clear_pending_workspace();
-      if (!asked_match) {
-        moving.current = true;
-        run_in_background(
-          (async () => {
-            await dispatch(log_out());
-            router.replace("/login?notice=wrong_workspace");
-            moving.current = false;
-          })(),
-        );
-        return;
-      }
+    if (asked) clear_pending_workspace();
+    const asked_match = asked ? workspaces.find((workspace) => workspace.workspace_slug === asked.slug) : undefined;
+    if (asked?.strict && !asked_match) {
+      moving.current = true;
+      run_in_background(
+        (async () => {
+          await dispatch(log_out());
+          router.replace("/login?notice=wrong_workspace");
+          moving.current = false;
+        })(),
+      );
+      return;
     }
-    const target = asked_match ?? workspaces.find((workspace) => workspace.workspace_id === active_id) ?? workspaces[0];
+    // 2. Otherwise: their only workspace, or the one this browser opened last. With several and no clear answer, they choose.
+    const remembered = read_last_workspace();
+    const target =
+      asked_match ??
+      (workspaces.length === 1 ? workspaces[0] : undefined) ??
+      workspaces.find((workspace) => workspace.workspace_slug === remembered);
+    if (!target) {
+      moving.current = true;
+      router.replace(`/choose-workspace?next=${encodeURIComponent(`${pathname}${window.location.search}`)}`);
+      moving.current = false;
+      return;
+    }
     if (!target.workspace_slug) return;
     moving.current = true;
     run_in_background(

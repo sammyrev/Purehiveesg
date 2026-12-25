@@ -3,15 +3,12 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import type { AuthUser } from "@/lib/api_types";
 import { log_out } from "@/store/auth_slice";
-import { clear_resources } from "@/store/resource_slice";
-import { workspace_selected } from "@/store/workspace_slice";
-import { tenancy_enabled } from "@/lib/tenant";
-import { go_to_workspace } from "@/lib/workspace_handoff";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { FeedbackModal } from "./FeedbackModal";
+import { WorkspaceList, useDismiss } from "./WorkspaceMenu";
 import { OperatorFeedbackModal } from "./OperatorFeedbackModal";
 import styles from "./AdminSidebar.module.css";
 import { run_in_background } from "@/lib/background";
@@ -151,6 +148,9 @@ const get_initials = (full_name: string) =>
 
 export function AdminSidebar({ className = "", role = "admin" }: { className?: string; role?: "admin" | "supervisor" | "operator" }) {
   const [feedbackOpen, setFeedbackOpen] = useState(false);
+  const [menu_open, setMenuOpen] = useState(false);
+  const menu_ref = useRef<HTMLDivElement>(null);
+  useDismiss(menu_open, () => setMenuOpen(false), menu_ref);
   const pathname = usePathname() ?? "";
   const isActive = (href?: string) => Boolean(href && (pathname === href || pathname.startsWith(`${href}/`)));
   const primaryItems = role === "operator" ? operatorPrimaryNav : role === "supervisor" ? supervisorPrimaryNav : primaryNav;
@@ -158,7 +158,6 @@ export function AdminSidebar({ className = "", role = "admin" }: { className?: s
   const router = useRouter();
   const dispatch = useAppDispatch();
   const auth_user = useAppSelector((state) => state.auth.user);
-  const auth_token = useAppSelector((state) => state.auth.token);
   const workspaces = useAppSelector((state) => state.workspace.list);
   const active_workspace = useAppSelector((state) => state.workspace.active_id);
   const workspace_name = workspaces.find((workspace) => workspace.workspace_id === active_workspace)?.company_name ?? "Your workspace";
@@ -181,12 +180,31 @@ export function AdminSidebar({ className = "", role = "admin" }: { className?: s
           <img src="/assets/signup/logo-mark.svg" alt="" />
           <span>PureHive ESG</span>
         </Link>
-        <div className={styles.workspaceSwitcher}>
-          <span className={styles.workspaceAvatar}>{get_initials(workspace_name)}</span>
-          <span className={styles.workspaceCopy}>
-            <strong>{workspace_name}</strong>
-            <small>{role === "operator" ? "Operative" : "Company workspace"}</small>
-          </span>
+        <div className={styles.workspaceMenu} ref={menu_ref}>
+          <button
+            type="button"
+            className={styles.workspaceSwitcher}
+            aria-haspopup="listbox"
+            aria-expanded={menu_open}
+            aria-label={`Workspace: ${workspace_name}. Switch workspace`}
+            onClick={() => setMenuOpen((open) => !open)}
+          >
+            <span className={styles.workspaceAvatar}>{get_initials(workspace_name)}</span>
+            <span className={styles.workspaceCopy}>
+              <strong>{workspace_name}</strong>
+              <small>{role === "operator" ? "Operative" : "Company workspace"}</small>
+            </span>
+            <span className={`${styles.workspaceChevron} ${menu_open ? styles.workspaceChevronOpen : ""}`}>
+              <Icon name="chevron-down" size={20} />
+            </span>
+          </button>
+          {menu_open ? (
+            <div className={styles.workspacePopover}>
+              <span className={styles.popoverLabel}>{workspaces.length > 1 ? "Switch workspace" : "Your workspace"}</span>
+              <WorkspaceList onDone={() => setMenuOpen(false)} />
+              {workspaces.length === 1 ? <p className={styles.popoverNote}>Workspaces you&apos;re invited to will appear here.</p> : null}
+            </div>
+          ) : null}
         </div>
         <nav className={styles.navGroup} aria-label="Workflow">
           <span className={styles.navLabel}>Workflow</span>
@@ -209,38 +227,6 @@ export function AdminSidebar({ className = "", role = "admin" }: { className?: s
             Give feedback
           </button>
         </div>
-        {workspaces.length > 1 ? (
-          <select
-            aria-label="Workspace"
-            value={active_workspace ?? ""}
-            onChange={(event) => {
-              const chosen = workspaces.find((workspace) => workspace.workspace_id === event.target.value);
-              if (tenancy_enabled && chosen?.workspace_slug && auth_token) {
-                // Each workspace has its own address, so switching opens that address, still signed in.
-                run_in_background(go_to_workspace(chosen.workspace_slug, "/login", auth_token));
-                return;
-              }
-              dispatch(workspace_selected(event.target.value));
-              dispatch(clear_resources());
-              router.refresh();
-            }}
-            style={{
-              width: "100%",
-              margin: "0 0 8px",
-              padding: "8px 10px",
-              borderRadius: 8,
-              border: "1px solid #e4e2eb",
-              font: "inherit",
-              fontSize: 13,
-            }}
-          >
-            {workspaces.map((workspace) => (
-              <option key={workspace.workspace_id} value={workspace.workspace_id}>
-                {workspace.workspace_name} · {role_labels[workspace.role]}
-              </option>
-            ))}
-          </select>
-        ) : null}
         <div className={styles.userRow}>
           <span className={styles.userAvatar}>{user.initials}</span>
           <span className={styles.userCopy}>

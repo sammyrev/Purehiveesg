@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
+import { WorkspaceSheet } from "./WorkspaceMenu";
 import styles from "./MobileFooter.module.css";
 
 export type MobileFooterTab = "home" | "sites" | "issues" | "contracts" | "more" | "capture" | "records" | "profile";
@@ -26,7 +27,17 @@ const iconPaths = {
 
 function FooterIcon({ name, size = 20 }: { name: keyof typeof iconPaths; size?: number }) {
   return (
-    <svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+    <svg
+      aria-hidden="true"
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
       {iconPaths[name]}
     </svg>
   );
@@ -80,35 +91,41 @@ export function MobileFooter({ role = "admin", activeTab }: { role?: "admin" | "
   const tabs = role === "operator" ? operatorTabs : role === "supervisor" ? supervisorTabs : adminTabs;
   const pathname = usePathname() ?? "";
   const currentTab = activeTab ?? tabForPath(pathname, tabs);
+  const [sheet_open, setSheetOpen] = useState(false);
   return (
-    <nav className={`${styles.nav} ${role === "supervisor" ? styles.supervisorNav : ""}`} aria-label="Primary mobile navigation">
-      {tabs.map((tab) => {
-        const isCapture = tab.id === "capture";
-        const className = `${styles.item}${currentTab === tab.id ? ` ${styles.active}` : ""}${isCapture ? ` ${styles.capture}` : ""}`;
-        const content: ReactNode = isCapture ? (
-          <>
-            <span className={styles.captureButton}><FooterIcon name={tab.icon} size={24} /></span>
-            <span>{tab.label}</span>
-          </>
-        ) : (
-          <>
-            <FooterIcon name={tab.icon} />
-            <span>{tab.label}</span>
-          </>
-        );
-        if (tab.href) {
-          return (
-            <Link className={className} href={tab.href} key={tab.id} aria-current={currentTab === tab.id ? "page" : undefined}>
-              {content}
-            </Link>
+    <>
+      <nav className={`${styles.nav} ${role === "supervisor" ? styles.supervisorNav : ""}`} aria-label="Primary mobile navigation">
+        {tabs.map((tab) => {
+          const isCapture = tab.id === "capture";
+          const className = `${styles.item}${currentTab === tab.id ? ` ${styles.active}` : ""}${isCapture ? ` ${styles.capture}` : ""}`;
+          const content: ReactNode = isCapture ? (
+            <>
+              <span className={styles.captureButton}>
+                <FooterIcon name={tab.icon} size={24} />
+              </span>
+              <span>{tab.label}</span>
+            </>
+          ) : (
+            <>
+              <FooterIcon name={tab.icon} />
+              <span>{tab.label}</span>
+            </>
           );
-        }
-        return (
-          <button className={className} type="button" key={tab.id}>
-            {content}
-          </button>
-        );
-      })}
-    </nav>
+          if (tab.href) {
+            return (
+              <Link className={className} href={tab.href} key={tab.id} aria-current={currentTab === tab.id ? "page" : undefined}>
+                {content}
+              </Link>
+            );
+          }
+          return (
+            <button className={className} type="button" key={tab.id} aria-haspopup="dialog" onClick={() => setSheetOpen(true)}>
+              {content}
+            </button>
+          );
+        })}
+      </nav>
+      <WorkspaceSheet open={sheet_open} onClose={() => setSheetOpen(false)} />
+    </>
   );
 }

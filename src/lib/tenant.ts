@@ -39,18 +39,32 @@ export const safe_next_path = (value: string | null | undefined): string =>
 const pending_workspace_key = "purehive:login_workspace";
 const last_workspace_key = "purehive:last_workspace";
 
-export const remember_pending_workspace = (slug: string): void => {
+/** A workspace asked for on the sign-in form. "strict" means the person typed it, so it must match their account; a prefilled one is only a hint. */
+export type PendingWorkspace = { slug: string; strict: boolean };
+
+export const remember_pending_workspace = (slug: string, strict: boolean): void => {
   try {
-    window.sessionStorage.setItem(pending_workspace_key, slug);
-    window.localStorage.setItem(last_workspace_key, slug);
+    window.sessionStorage.setItem(pending_workspace_key, JSON.stringify({ slug, strict } satisfies PendingWorkspace));
   } catch {
-    // Storage can be blocked; the person is then taken to their first workspace instead.
+    // Storage can be blocked; the person is then asked to choose instead.
   }
 };
 
-export const read_pending_workspace = (): string | null => {
+/** Remembers the workspace a person opened, so the sign-in form can offer it next time. */
+export const remember_workspace = (slug: string): void => {
   try {
-    return window.sessionStorage.getItem(pending_workspace_key);
+    window.localStorage.setItem(last_workspace_key, slug);
+  } catch {
+    // Nothing to remember.
+  }
+};
+
+export const read_pending_workspace = (): PendingWorkspace | null => {
+  try {
+    const raw = window.sessionStorage.getItem(pending_workspace_key);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<PendingWorkspace>;
+    return typeof parsed.slug === "string" && parsed.slug ? { slug: parsed.slug, strict: parsed.strict === true } : null;
   } catch {
     return null;
   }

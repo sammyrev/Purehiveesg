@@ -1,5 +1,5 @@
 import { api_request } from "@/lib/api";
-import { workspace_origin } from "@/lib/tenant";
+import { remember_workspace, workspace_origin } from "@/lib/tenant";
 
 /**
  * Opens a path on a workspace's own address already signed in. Each address is a separate browser origin, so the session cannot be
@@ -7,5 +7,6 @@ import { workspace_origin } from "@/lib/tenant";
  */
 export const go_to_workspace = async (slug: string, path: string, token: string): Promise<void> => {
   const { code } = await api_request<{ code: string }>("/api/workspaces/handoff", { method: "POST", body: { slug }, token });
+  remember_workspace(slug);
   window.location.assign(`${workspace_origin(slug)}/auth/handoff?next=${encodeURIComponent(path)}#code=${encodeURIComponent(code)}`);
 };

@@ -11,6 +11,7 @@ import { home_path_for } from "@/lib/home_path";
 import { ApiError } from "@/lib/api";
 import {
   address_suffix,
+  clear_pending_workspace,
   current_subdomain,
   normalise_workspace_input,
   read_last_workspace,
@@ -58,20 +59,30 @@ export default function LoginPage() {
   const [showPassword, setShowPassword] = useState(false);
   // On the main site (not a workspace's own address) the person says which workspace they are signing in to.
   const ask_workspace = tenancy_enabled && typeof window !== "undefined" && current_subdomain() === null;
-  const [workspace_value, set_workspace_value] = useState(() => (typeof window === "undefined" ? "" : read_last_workspace()));
+  const [prefilled] = useState(() => (typeof window === "undefined" ? "" : read_last_workspace()));
+  const [workspace_value, set_workspace_value] = useState(prefilled);
   const { submit_login, signing_in, error } = useLogin({
     before: ask_workspace
       ? async (form) => {
           const slug = normalise_workspace_input(form_text(form, "workspace"));
-          if (!slug) return "Enter your workspace address.";
-          try {
-            await api_request(`/api/workspaces/public/${encodeURIComponent(slug)}`, { workspace_id: null });
-          } catch (problem) {
-            return problem instanceof ApiError && problem.status === 404
-              ? "We couldn't find a workspace with that address. Check it with your admin."
-              : "We couldn't check that workspace. Please try again.";
+          // Leaving it blank is allowed: someone who hasn't set up a workspace yet signs in and finishes setup, and anyone else is
+          // taken to the workspace they last used.
+          if (!slug) {
+            clear_pending_workspace();
+            return null;
           }
-          remember_pending_workspace(slug);
+          // The remembered address is only a hint: if the person left it as it was, it may belong to someone else who used this browser.
+          const typed = slug !== prefilled;
+          if (typed) {
+            try {
+              await api_request(`/api/workspaces/public/${encodeURIComponent(slug)}`, { workspace_id: null });
+            } catch (problem) {
+              return problem instanceof ApiError && problem.status === 404
+                ? "We couldn't find a workspace with that address. Check it with your admin."
+                : "We couldn't check that workspace. Please try again.";
+            }
+          }
+          remember_pending_workspace(slug, typed);
           return null;
         }
       : undefined,
@@ -103,7 +114,7 @@ export default function LoginPage() {
           <div className={sharedStyles.fields}>
             {ask_workspace ? (
               <label className={sharedStyles.field} htmlFor="workspace">
-                <span>Workspace</span>
+                <span>Workspace (optional)</span>
                 <input
                   id="workspace"
                   name="workspace"
@@ -114,11 +125,11 @@ export default function LoginPage() {
                   autoComplete="organization"
                   autoCapitalize="none"
                   spellCheck={false}
-                  required
                 />
                 <small style={{ color: "#8b879a", fontSize: 12, lineHeight: "16px" }}>
-                  {normalise_workspace_input(workspace_value) || "your-company"}
-                  {address_suffix()}
+                  {normalise_workspace_input(workspace_value)
+                    ? `${normalise_workspace_input(workspace_value)}${address_suffix()}`
+                    : "Leave blank if you haven't created a workspace yet."}
                 </small>
               </label>
             ) : null}
